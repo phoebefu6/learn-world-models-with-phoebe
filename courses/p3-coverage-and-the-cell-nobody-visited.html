@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Practitioner session 3 of 10. Coverage and the cell nobody visited: write a coverage report for the movement logs of Gullhaven Freight Yard, a constructed container yard. Per cell and per move, counts, never logged and thinly logged; 28.2, 0.0 and 51.9 percent of pairs never logged; why the same 3,000 moves cover different worlds, and what the planner does with the gap. Python build-along.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Coverage and the cell nobody visited - learn world models with phoebe">
+<meta property="og:description" content="Practitioner session 3 of 10. A coverage report per cell and per move, the logging policy that decides it, and the planner that walks straight into the cells nobody logged.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/courses/p3-coverage-and-the-cell-nobody-visited.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Coverage and the cell nobody visited - learn world models with phoebe">
+<meta name="twitter:description" content="Count what the logs saw, mark what they never saw, and check the route the planner wants against both.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Practitioner session 3 · Coverage and the cell nobody visited - learn world models with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=2">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-world-models-with-phoebe</a> / Practitioner session 3 of 10</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn World Models with Phoebe · Practitioner session 3 of 10</div>
+    <h1>Coverage and the cell <span class="accent">nobody visited</span></h1>
+    <p class="sub">Last session's held-out score could not tell a random log from a habitual one. Tonight you measure the thing it missed. Gullhaven Freight Yard is a constructed container yard and every number about it is synthetic and computed: you write a coverage report for its movement logs, per cell and per move, with the pairs never logged and the pairs logged too thinly to trust, see why two logs of the same size describe different yards, and check the route a planner wants against the cells nobody visited.</p>
+    <div class="chip-row">
+      <span class="chip level">🟡 Working depth</span>
+      <span class="chip audience">Analysts and engineers who will build the model</span>
+      <span class="chip audience">Anyone who has profiled a table for nulls</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-15 · The report, and who chose the moves</span>
+      <span class="a3" style="flex:3">15-23 · Coverage meets the planner</span>
+      <span class="a4" style="flex:7">23-45 · Build-along and Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ INTRO ============ -->
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>The rows that are not there</h2>
+    </div>
+    <p class="lede">A data profile tells you how many nulls a column has. A world model needs the same profile for a stranger kind of gap: the rows that were never written, because nobody ever made that move from that cell. The count model from practitioner session 2 answers for those pairs anyway, with its stated fallback, and nothing in its output says which answers were counted and which were guessed. A coverage report is how you tell them apart, before a planner leans on the guesses.</p>
+
+    <div class="legend">
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">🔍 Every diagram zooms</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A coverage report for any movement log: for each of Gullhaven's 156 cell-and-move pairs, how many logged moves stand behind it, which were never logged and which were logged too thinly to trust, broken down per move and drawn per cell. The three canon numbers that frame it: 28.2 percent of pairs never logged after 300 random moves, 0.0 after 3,000 random moves, 51.9 after 3,000 moves along the old depot route. And the check that matters most: the route the planner wants, pair by pair, against the report.</p>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Why coverage is its own report<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Practitioner session 2 ended on an uncomfortable result: a log of 3,000 moves along the depot route scored the same 92.8 percent one-step accuracy as a random log of 3,000, with half of its pairs never logged. The score averages over uniformly drawn moves, so it cannot see where the log never went. A coverage report does not score the model at all. It counts the evidence behind each answer the model gives, so you can see the blanks before anyone builds on them.</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Janner et al. (2019) described data generated by a learned model as cheap but biased, and trusted the model only for short rollouts branched from real logged states. Read that as a coverage rule: stay close to where the logs actually went, because that is where the model's answers are counts and not guesses. Tonight you make "where the logs went" a table you can print.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Two sets of numbers on this page<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>The canon.</strong> The figures and the widget use the bench engine with seed 1219: 28.2, 0.0 and 51.9 percent of pairs never logged; 100.0 percent imagined against 41.7 percent real for the planner on the depot-route model. The widget recomputes the coverage numbers in your browser.</li>
+          <li><strong>Your Python.</strong> The build-along uses Python's own random numbers, so it draws different logs. Its output is shown exactly as it ran, and your numbers will differ from the canon. The pattern should not.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 1 ============ -->
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers the coverage report, per cell and per move</span>
+      <h2>Count the evidence behind every answer</h2>
+      <span class="tag concept">6 min live</span>
+    </div>
+    <p class="lede">The report starts from the full list of questions the model can be asked: 39 cells a tractor can start a move in, four moves each, 156 pairs. For each pair it counts the logged moves. Zero means the model has never seen that move from that cell and answers with its fallback. A small number means it has seen it, but too few times to estimate a one-in-five gust. Everything else is evidence. Then the same counts are rolled up two ways: per cell, to draw on the map, and per move, to catch a log that never tried, say, north.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 410" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn coverage report for the depot-route log of 3,000 moves, seed 1219, constructed. A 10 by 6 grid of the yard shows logged moves starting in each cell. Sixteen cells, in coral, have no logged move: five on the top row, one below it, and ten in the two crosswind lane rows. Six more lane cells have between 1 and 7 logged moves. The west column, the wet south row and the east column each have about 100 to 190. The report beside the map: 81 of 156 pairs never logged, 51.9 percent; 37 pairs thinly logged with 1 to 4 moves; 57 of 64 lane pairs never logged; never logged by move, north 21, east 19, south 22, west 19; thin by move, north 7, east 8, south 8, west 14.">
+        <defs>
+          <filter id="gulp3aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="41" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp3aHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp3aAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp3aH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp3aL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp3aS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp3aV { font: 800 16px Inter, sans-serif; fill: #034A64; }
+          .gulp3aW { font: 800 12px Inter, sans-serif; fill: #FFFFFF; }
+          .gulp3aN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <text class="gulp3aH" x="30" y="30">COVERAGE REPORT: DEPOT-ROUTE LOG, 3,000 MOVES, SEED 1219 (CONSTRUCTED)</text>
+
+        <g filter="url(#gulp3aSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="60" y="62" width="46" height="38" rx="4" transform="rotate(-0.4 83 81)" fill="#C3D4DB"/>
+          <rect x="112" y="62" width="46" height="38" rx="4" transform="rotate(0.4 135 81)" fill="#C3D4DB"/>
+          <rect x="164" y="62" width="46" height="38" rx="4" transform="rotate(-0.4 187 81)" fill="#C3D4DB"/>
+          <rect x="216" y="62" width="46" height="38" rx="4" transform="rotate(0.4 239 81)" fill="#C3D4DB"/>
+          <rect x="268" y="62" width="46" height="38" rx="4" transform="rotate(-0.4 291 81)" fill="#E8835F"/>
+          <rect x="320" y="62" width="46" height="38" rx="4" transform="rotate(0.4 343 81)" fill="#E8835F"/>
+          <rect x="372" y="62" width="46" height="38" rx="4" transform="rotate(-0.4 395 81)" fill="#E8835F"/>
+          <rect x="424" y="62" width="46" height="38" rx="4" transform="rotate(0.4 447 81)" fill="#E8835F"/>
+          <rect x="476" y="62" width="46" height="38" rx="4" transform="rotate(-0.4 499 81)" fill="#E8835F"/>
+          <rect x="528" y="62" width="46" height="38" rx="4" transform="rotate(0.4 551 81)" fill="#034A64"/>
+          <rect x="60" y="106" width="46" height="38" rx="4" transform="rotate(0.4 83 125)" fill="#C3D4DB"/>
+          <rect x="112" y="106" width="46" height="38" rx="4" transform="rotate(-0.4 135 125)" fill="#C3D4DB"/>
+          <rect x="164" y="106" width="46" height="38" rx="4" transform="rotate(0.4 187 125)" fill="#C3D4DB"/>
+          <rect x="216" y="106" width="46" height="38" rx="4" transform="rotate(-0.4 239 125)" fill="#C3D4DB"/>
+          <rect x="268" y="106" width="46" height="38" rx="4" transform="rotate(0.4 291 125)" fill="#E8835F"/>
+          <rect x="320" y="106" width="46" height="38" rx="4" transform="rotate(-0.4 343 125)" fill="#C3D4DB"/>
+          <rect x="372" y="106" width="46" height="38" rx="4" transform="rotate(0.4 395 125)" fill="#C3D4DB"/>
+          <rect x="424" y="106" width="46" height="38" rx="4" transform="rotate(-0.4 447 125)" fill="#C3D4DB"/>
+          <rect x="476" y="106" width="46" height="38" rx="4" transform="rotate(0.4 499 125)" fill="#C3D4DB"/>
+          <rect x="528" y="106" width="46" height="38" rx="4" transform="rotate(-0.4 551 125)" fill="#FFFFFF"/>
+          <rect x="60" y="150" width="46" height="38" rx="4" transform="rotate(-0.4 83 169)" fill="#FFFFFF"/>
+          <rect x="112" y="150" width="46" height="38" rx="4" transform="rotate(0.4 135 169)" fill="#FCEEE8"/>
+          <rect x="164" y="150" width="46" height="38" rx="4" transform="rotate(-0.4 187 169)" fill="#E8835F"/>
+          <rect x="216" y="150" width="46" height="38" rx="4" transform="rotate(0.4 239 169)" fill="#E8835F"/>
+          <rect x="268" y="150" width="46" height="38" rx="4" transform="rotate(-0.4 291 169)" fill="#E8835F"/>
+          <rect x="320" y="150" width="46" height="38" rx="4" transform="rotate(0.4 343 169)" fill="#E8835F"/>
+          <rect x="372" y="150" width="46" height="38" rx="4" transform="rotate(-0.4 395 169)" fill="#E8835F"/>
+          <rect x="424" y="150" width="46" height="38" rx="4" transform="rotate(0.4 447 169)" fill="#FCEEE8"/>
+          <rect x="476" y="150" width="46" height="38" rx="4" transform="rotate(-0.4 499 169)" fill="#FCEEE8"/>
+          <rect x="528" y="150" width="46" height="38" rx="4" transform="rotate(0.4 551 169)" fill="#FFFFFF"/>
+          <rect x="60" y="194" width="46" height="38" rx="4" transform="rotate(0.4 83 213)" fill="#FFFFFF"/>
+          <rect x="112" y="194" width="46" height="38" rx="4" transform="rotate(-0.4 135 213)" fill="#FCEEE8"/>
+          <rect x="164" y="194" width="46" height="38" rx="4" transform="rotate(0.4 187 213)" fill="#E8835F"/>
+          <rect x="216" y="194" width="46" height="38" rx="4" transform="rotate(-0.4 239 213)" fill="#E8835F"/>
+          <rect x="268" y="194" width="46" height="38" rx="4" transform="rotate(0.4 291 213)" fill="#E8835F"/>
+          <rect x="320" y="194" width="46" height="38" rx="4" transform="rotate(-0.4 343 213)" fill="#E8835F"/>
+          <rect x="372" y="194" width="46" height="38" rx="4" transform="rotate(0.4 395 213)" fill="#E8835F"/>
+          <rect x="424" y="194" width="46" height="38" rx="4" transform="rotate(-0.4 447 213)" fill="#FCEEE8"/>
+          <rect x="476" y="194" width="46" height="38" rx="4" transform="rotate(0.4 499 213)" fill="#FCEEE8"/>
+          <rect x="528" y="194" width="46" height="38" rx="4" transform="rotate(-0.4 551 213)" fill="#FFFFFF"/>
+          <rect x="60" y="238" width="46" height="38" rx="4" transform="rotate(-0.4 83 257)" fill="#FFFFFF"/>
+          <rect x="112" y="238" width="46" height="38" rx="4" transform="rotate(0.4 135 257)" fill="#C3D4DB"/>
+          <rect x="164" y="238" width="46" height="38" rx="4" transform="rotate(-0.4 187 257)" fill="#C3D4DB"/>
+          <rect x="216" y="238" width="46" height="38" rx="4" transform="rotate(0.4 239 257)" fill="#C3D4DB"/>
+          <rect x="268" y="238" width="46" height="38" rx="4" transform="rotate(-0.4 291 257)" fill="#C3D4DB"/>
+          <rect x="320" y="238" width="46" height="38" rx="4" transform="rotate(0.4 343 257)" fill="#C3D4DB"/>
+          <rect x="372" y="238" width="46" height="38" rx="4" transform="rotate(-0.4 395 257)" fill="#C3D4DB"/>
+          <rect x="424" y="238" width="46" height="38" rx="4" transform="rotate(0.4 447 257)" fill="#C3D4DB"/>
+          <rect x="476" y="238" width="46" height="38" rx="4" transform="rotate(-0.4 499 257)" fill="#C3D4DB"/>
+          <rect x="528" y="238" width="46" height="38" rx="4" transform="rotate(0.4 551 257)" fill="#FFFFFF"/>
+          <rect x="60" y="282" width="46" height="38" rx="4" transform="rotate(0.4 83 301)" fill="#FFFFFF"/>
+          <rect x="112" y="282" width="46" height="38" rx="4" transform="rotate(-0.4 135 301)" fill="#FFFFFF"/>
+          <rect x="164" y="282" width="46" height="38" rx="4" transform="rotate(0.4 187 301)" fill="#FFFFFF"/>
+          <rect x="216" y="282" width="46" height="38" rx="4" transform="rotate(-0.4 239 301)" fill="#FFFFFF"/>
+          <rect x="268" y="282" width="46" height="38" rx="4" transform="rotate(0.4 291 301)" fill="#FFFFFF"/>
+          <rect x="320" y="282" width="46" height="38" rx="4" transform="rotate(-0.4 343 301)" fill="#FFFFFF"/>
+          <rect x="372" y="282" width="46" height="38" rx="4" transform="rotate(0.4 395 301)" fill="#FFFFFF"/>
+          <rect x="424" y="282" width="46" height="38" rx="4" transform="rotate(-0.4 447 301)" fill="#FFFFFF"/>
+          <rect x="476" y="282" width="46" height="38" rx="4" transform="rotate(0.4 499 301)" fill="#FFFFFF"/>
+          <rect x="528" y="282" width="46" height="38" rx="4" transform="rotate(-0.4 551 301)" fill="#FFFFFF"/>
+          <path d="M54 150 L46 150 L46 232 L54 232"/>
+          <rect x="600" y="62" width="250" height="258" rx="10" transform="rotate(0.4 725 191)" fill="#EAF5F9"/>
+          <rect x="60" y="334" width="12" height="12" rx="2" fill="#E8835F"/>
+          <rect x="330" y="334" width="12" height="12" rx="2" fill="#FCEEE8"/>
+          <rect x="480" y="334" width="12" height="12" rx="2" fill="#C3D4DB"/>
+          <!-- doodle: a crosswind streak -->
+          <path d="M640 338 C670 328 700 348 730 338 C760 328 790 348 820 338"/>
+          <path d="M670 352 C700 342 730 362 760 352"/>
+        </g>
+
+        <text class="gulp3aS" x="60" y="52">logged moves that start in each cell</text>
+        <text class="gulp3aL" x="291" y="86" text-anchor="middle">0</text>
+        <text class="gulp3aL" x="343" y="86" text-anchor="middle">0</text>
+        <text class="gulp3aL" x="395" y="86" text-anchor="middle">0</text>
+        <text class="gulp3aL" x="447" y="86" text-anchor="middle">0</text>
+        <text class="gulp3aL" x="499" y="86" text-anchor="middle">0</text>
+        <text class="gulp3aW" x="551" y="86" text-anchor="middle">G</text>
+        <text class="gulp3aL" x="291" y="130" text-anchor="middle">0</text>
+        <text class="gulp3aL" x="551" y="130" text-anchor="middle">176</text>
+        <text class="gulp3aL" x="83" y="174" text-anchor="middle">S 182</text>
+        <text class="gulp3aL" x="135" y="174" text-anchor="middle">2</text>
+        <text class="gulp3aL" x="187" y="174" text-anchor="middle">0</text>
+        <text class="gulp3aL" x="239" y="174" text-anchor="middle">0</text>
+        <text class="gulp3aL" x="291" y="174" text-anchor="middle">0</text>
+        <text class="gulp3aL" x="343" y="174" text-anchor="middle">0</text>
+        <text class="gulp3aL" x="395" y="174" text-anchor="middle">0</text>
+        <text class="gulp3aL" x="447" y="174" text-anchor="middle">1</text>
+        <text class="gulp3aL" x="499" y="174" text-anchor="middle">2</text>
+        <text class="gulp3aL" x="551" y="174" text-anchor="middle">184</text>
+        <text class="gulp3aL" x="83" y="218" text-anchor="middle">183</text>
+        <text class="gulp3aL" x="135" y="218" text-anchor="middle">4</text>
+        <text class="gulp3aL" x="187" y="218" text-anchor="middle">0</text>
+        <text class="gulp3aL" x="239" y="218" text-anchor="middle">0</text>
+        <text class="gulp3aL" x="291" y="218" text-anchor="middle">0</text>
+        <text class="gulp3aL" x="343" y="218" text-anchor="middle">0</text>
+        <text class="gulp3aL" x="395" y="218" text-anchor="middle">0</text>
+        <text class="gulp3aL" x="447" y="218" text-anchor="middle">1</text>
+        <text class="gulp3aL" x="499" y="218" text-anchor="middle">7</text>
+        <text class="gulp3aL" x="551" y="218" text-anchor="middle">183</text>
+        <text class="gulp3aL" x="83" y="262" text-anchor="middle">190</text>
+        <text class="gulp3aL" x="551" y="262" text-anchor="middle">182</text>
+        <text class="gulp3aL" x="83" y="306" text-anchor="middle">186</text>
+        <text class="gulp3aL" x="135" y="306" text-anchor="middle">181</text>
+        <text class="gulp3aL" x="187" y="306" text-anchor="middle">180</text>
+        <text class="gulp3aL" x="239" y="306" text-anchor="middle">188</text>
+        <text class="gulp3aL" x="291" y="306" text-anchor="middle">186</text>
+        <text class="gulp3aL" x="343" y="306" text-anchor="middle">97</text>
+        <text class="gulp3aL" x="395" y="306" text-anchor="middle">139</text>
+        <text class="gulp3aL" x="447" y="306" text-anchor="middle">178</text>
+        <text class="gulp3aL" x="499" y="306" text-anchor="middle">187</text>
+        <text class="gulp3aL" x="551" y="306" text-anchor="middle">181</text>
+        <text class="gulp3aS" x="12" y="195">lane</text>
+
+        <text class="gulp3aL" x="616" y="86">The report, per pair</text>
+        <text class="gulp3aV" x="616" y="114">81 of 156</text>
+        <text class="gulp3aS" x="616" y="132">pairs never logged (51.9%)</text>
+        <text class="gulp3aV" x="616" y="162">37</text>
+        <text class="gulp3aS" x="616" y="180">pairs thinly logged, 1 to 4 moves</text>
+        <text class="gulp3aV" x="616" y="210">57 of 64</text>
+        <text class="gulp3aS" x="616" y="228">lane pairs never logged</text>
+        <text class="gulp3aL" x="616" y="258">Per move</text>
+        <text class="gulp3aS" x="616" y="278">never: N 21 · E 19 · S 22 · W 19</text>
+        <text class="gulp3aS" x="616" y="298">thin: N 7 · E 8 · S 8 · W 14</text>
+
+        <text class="gulp3aS" x="78" y="344">no logged move: 16 cells, 10 in the lane</text>
+        <text class="gulp3aS" x="348" y="344">1 to 19 moves</text>
+        <text class="gulp3aS" x="498" y="344">stack</text>
+
+        <text class="gulp3aN" x="30" y="376">Coral cells: the model has never seen one move there and answers with its fallback, calm and no slide.</text>
+        <text class="gulp3aN" x="30" y="394">Thin cells: counts exist, but too few to estimate a one-in-five gust. Both belong in the report.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral cells are the answers the model makes up; ten of them sit in the crosswind lane, where the risk is.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>The four lines of a coverage report<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>Never logged.</strong> Pairs with zero logged moves, as a count and a share of all pairs. Canon, seed 1219: 28.2 percent after 300 random moves, 0.0 percent after 3,000 random moves, 51.9 percent after 3,000 moves along the depot route. At the widget's default, the depot-route log, that is 81 of 156.</li>
+          <li><strong>Thinly logged.</strong> Pairs with some moves but fewer than a threshold you state. Five is a sensible floor here: with four logged moves a one-in-five gust is as likely to be missed entirely as to be seen once. The depot-route log has 37 such pairs.</li>
+          <li><strong>Per move.</strong> The never-logged pairs split by north, east, south and west. A log that never moves north from somewhere will show it here before it shows anywhere else. The depot-route log is spread evenly, 21, 19, 22 and 19: its gap is a place, not a direction.</li>
+          <li><strong>Per cell, on the map.</strong> The same counts summed per cell and drawn on the yard. Sixteen cells have no logged move at all, 10 of them in the crosswind lane. A map turns a percentage into a place someone can recognise.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Why "logged once" is not "covered"<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Practitioner session 1 counted 24 rows of the true table where a crash is possible but not certain, all of them in the lane, each with a one-in-five chance. A pair logged three times will usually have seen no gust at all, and its counts will say the move is perfectly safe, with the same confidence as a pair logged three hundred times. That is why a report needs a thin line as well as a zero line, and why the threshold belongs in the report header: it encodes the smallest risk you care about.</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Yu et al. (2020) framed the same problem for offline model-based reinforcement learning: a policy trained in a learned model drifts towards regions where the model is unreliable, often far from the logged data, and they characterised the trade-off between the gain from leaving the data's support and the risk of doing so. A coverage report is the plainest possible map of that support.</p>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 2 ============ -->
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers why the same 3,000 moves cover different worlds</span>
+      <h2>Who chose the moves decides the world you learn</h2>
+      <span class="tag concept">6 min live</span>
+    </div>
+    <p class="lede">Two logs of exactly 3,000 moves, from the same yard, with the same physics. One was written by random moves from random cells. The other was written by tractors following the old depot route: down the west side, east along the wet south row, up the east side to the quay crane, with one move in ten random. The first leaves 0.0 percent of pairs never logged. The second leaves 51.9 percent. The row count is identical; the world each log describes is not. A log is not a sample of the yard. It is a record of whatever policy wrote it.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 356" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn pair of pipelines, seed 1219, constructed. Top: random moves from random cells write 3,000 logged moves; 43.5 percent of them start in a crosswind lane cell; 0.0 percent of pairs are never logged. Bottom: the old depot route with 10 percent random moves writes 3,000 logged moves; 0.6 percent start in a lane cell; 51.9 percent of pairs are never logged, in coral.">
+        <defs>
+          <filter id="gulp3bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="43" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp3bHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp3bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp3bH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp3bL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp3bS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp3bK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gulp3bV { font: 800 16px Inter, sans-serif; fill: #034A64; }
+          .gulp3bN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <text class="gulp3bH" x="30" y="30">SAME YARD, SAME 3,000 MOVES, TWO LOGGING POLICIES (SEED 1219, CONSTRUCTED)</text>
+
+        <g filter="url(#gulp3bSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="62" width="200" height="80" rx="10" transform="rotate(-0.5 130 102)" fill="#FFFFFF"/>
+          <rect x="270" y="70" width="150" height="64" rx="6" transform="rotate(0.5 345 102)" fill="url(#gulp3bHc)"/>
+          <rect x="460" y="94" width="200" height="18" rx="3" fill="#FFFFFF"/>
+          <rect x="460" y="94" width="87" height="18" rx="3" fill="#B5DDEB"/>
+          <rect x="700" y="62" width="150" height="80" rx="10" transform="rotate(0.4 775 102)" fill="#EAF5F9"/>
+          <path d="M232 102 L266 102" marker-end="url(#gulp3bAr)"/>
+          <path d="M422 102 L456 102" marker-end="url(#gulp3bAr)"/>
+          <path d="M664 102 L696 102" marker-end="url(#gulp3bAr)"/>
+
+          <rect x="30" y="172" width="200" height="80" rx="10" transform="rotate(0.5 130 212)" fill="#FFFFFF"/>
+          <rect x="270" y="180" width="150" height="64" rx="6" transform="rotate(-0.5 345 212)" fill="url(#gulp3bHc)"/>
+          <rect x="460" y="204" width="200" height="18" rx="3" fill="#FFFFFF"/>
+          <rect x="460" y="204" width="3" height="18" rx="1" fill="#B5DDEB"/>
+          <rect x="700" y="172" width="150" height="80" rx="10" transform="rotate(-0.4 775 212)" fill="#E8835F"/>
+          <path d="M232 212 L266 212" marker-end="url(#gulp3bAr)"/>
+          <path d="M422 212 L456 212" marker-end="url(#gulp3bAr)"/>
+          <path d="M664 212 L696 212" marker-end="url(#gulp3bAr)"/>
+          <!-- doodle: a yard tractor -->
+          <rect x="60" y="272" width="50" height="22" rx="3" fill="#FFFFFF"/>
+          <rect x="110" y="262" width="22" height="32" rx="3" fill="#B5DDEB"/>
+          <circle cx="74" cy="300" r="6" fill="#FFFFFF"/>
+          <circle cx="100" cy="300" r="6" fill="#FFFFFF"/>
+          <circle cx="122" cy="300" r="6" fill="#FFFFFF"/>
+        </g>
+
+        <text class="gulp3bL" x="46" y="88">Random moves</text>
+        <text class="gulp3bS" x="46" y="110">any cell, any move</text>
+        <text class="gulp3bS" x="46" y="128">20 moves per episode</text>
+        <text class="gulp3bK" x="286" y="98">3,000 logged</text>
+        <text class="gulp3bK" x="286" y="118">moves</text>
+        <text class="gulp3bS" x="460" y="84">moves that start in the lane</text>
+        <text class="gulp3bV" x="460" y="136">43.5%</text>
+        <text class="gulp3bL" x="716" y="90">pairs never logged</text>
+        <text class="gulp3bV" x="716" y="120">0.0%</text>
+
+        <text class="gulp3bL" x="46" y="198">The old depot route</text>
+        <text class="gulp3bS" x="46" y="220">down west, along wet row</text>
+        <text class="gulp3bS" x="46" y="238">1 move in 10 random</text>
+        <text class="gulp3bK" x="286" y="208">3,000 logged</text>
+        <text class="gulp3bK" x="286" y="228">moves</text>
+        <text class="gulp3bS" x="460" y="194">moves that start in the lane</text>
+        <text class="gulp3bV" x="460" y="246">0.6%</text>
+        <text class="gulp3bL" x="716" y="200">pairs never logged</text>
+        <text class="gulp3bH" x="716" y="230">51.9%</text>
+
+        <text class="gulp3bS" x="146" y="290">the policy that drove</text>
+        <text class="gulp3bN" x="30" y="326">Same size, same physics. The policy that wrote each log decided which cells it describes.</text>
+        <text class="gulp3bN" x="30" y="344">Lane shares: the widget below at its default. Never-logged shares: bench canon.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral box is what the habit cost: half the yard's questions with no evidence behind them, and the row count never shows it.</figcaption>
+    </figure>
+
+    <div class="wk" id="gulp3-report">
+      <div class="wk-head">
+        <b>Live</b>
+        <span class="wk-hint">Synthetic and constructed, declared here: Gullhaven yard (seed 1219), 10 by 6 cells, gate S, quay crane G, a two-row crosswind lane of 16 cells, two wet cells on the south row; 39 cells a move can start from, 156 pairs. Random logs start at random cells, 20 moves per episode; the depot-route log starts at S and follows the old route with 10 percent random moves. Real: the log, the counts and the report, all computed by the bench engine in your browser. Pick a log and a thin threshold; the second column is the other logging policy at the same size.</span>
+      </div>
+      <div class="wk-body">
+        <div class="gulp3-grid">
+          <div><label class="sql-label" for="gulp3-pol">Logging policy</label>
+          <select class="sql-code" id="gulp3-pol">
+            <option value="habit" selected>habitual: the old depot route</option>
+            <option value="random">random moves from random cells</option>
+          </select></div>
+          <div><label class="sql-label" for="gulp3-n">Logged moves</label>
+          <select class="sql-code" id="gulp3-n">
+            <option value="300">300</option>
+            <option value="1000">1,000</option>
+            <option value="3000" selected>3,000</option>
+            <option value="10000">10,000</option>
+          </select></div>
+          <div><label class="sql-label" for="gulp3-thin">Thin means fewer than</label>
+          <select class="sql-code" id="gulp3-thin">
+            <option value="2">2 logged moves</option>
+            <option value="5" selected>5 logged moves</option>
+            <option value="10">10 logged moves</option>
+          </select></div>
+        </div>
+        <div id="gulp3-out"></div>
+        <div id="gulp3-moves"></div>
+        <div id="gulp3-yard"></div>
+        <p class="sql-note" id="gulp3-verdict">...</p>
+      </div>
+      <div class="wk-foot" id="gulp3-self">...</div>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Same size, different world<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>Read the lane row.</strong> At the default, 43.5 percent of the random log's moves start in a lane cell, because the lane holds 16 of the 39 cells a move can start from and random moves wander there. Only 0.6 percent of the depot-route log's moves do: the habit avoids the lane by design, and only the occasional random move strays in. Everything else in the report follows from that one line.</p>
+        <p><strong>More of the same does not fix it.</strong> Set the depot-route log to 10,000 moves. The never-logged share falls, because more random strays land in the lane, but the strays are spread thin: most of the lane pairs it adds stay below the thin threshold. More data from the same policy mostly re-counts what the policy already visits.</p>
+        <p><strong>What fixes it is a different policy.</strong> The random log of the same size covers every pair. In a real yard you rarely get to drive at random, so the practical moves are to log deliberately in the places the report marks, or to keep the model from relying on them. Part 3 shows why one of the two is not optional.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Logs are written by a policy, always<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Sutton (1991) is reported to have described Dyna as one loop of learning, planning and reacting: a learned model of the effects of actions is used to plan, and real experience keeps updating the model. In that loop, coverage repairs itself, because the agent's own new moves land where its plans go. A model fitted once on historical logs has no such loop. Whatever the old policy avoided stays dark until someone collects it on purpose.</p>
+        </div>
+        <ul>
+          <li><strong>Ask who drove.</strong> Before reading any count, write down the policy that generated the log: a fixed route, human drivers, an earlier planner, random exploration. It predicts the shape of the gaps.</li>
+          <li><strong>Ask what changed since.</strong> A planner that will choose different moves from the logging policy is, by construction, asking about pairs the log under-represents.</li>
+          <li><strong>Choosing what to log next</strong> is exploration, a topic of value learning and reinforcement learning, covered in a planned reinforcement learning sibling.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 3 ============ -->
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers how coverage interacts with the planner</span>
+      <h2>The planner goes where nobody logged</h2>
+      <span class="tag concept">8 min live</span>
+    </div>
+    <p class="lede">A gap in coverage is harmless if nothing ever asks about it. A planner asks about everything. It searches over moves for the route the model scores best, and the shortest route from the gate to the crane runs straight along the crosswind lane. On the depot-route model, most of that lane is answered by the fallback: the move goes where it points, no gust. So the planner sees a calm, short road, and takes it. Canon, seed 1219, replanning every move: the model imagined 100.0 percent of routes reaching the crane; the yard delivered 41.7 percent.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 452" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn yard, seed 1219, constructed. Light coral cells are the sixteen cells the depot-route log never visited, ten of them in the crosswind lane. A dashed path shows the depot route: down the west column, east along the wet south row, up the east column to the crane. A thick coral path shows the planner's 11-move route: east along the lane from the gate, then north to the crane; 6 of its 11 moves were never logged. Bars: with the depot-route log and replanning every move, imagined success 100.0 percent, real 41.7 percent, a gap of 58.3 points. With a random log and an ensemble of 5, imagined 86.7 percent, real 86.7 percent, a gap of 0.0 points. Two remedies named for practitioner session 8: penalise the planner for uncertainty, Yu et al. 2020; plan in a pessimistic model, Kidambi et al. 2020.">
+        <defs>
+          <filter id="gulp3cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="45" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp3cHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp3cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp3cH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp3cL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp3cS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp3cV { font: 800 16px Inter, sans-serif; fill: #034A64; }
+          .gulp3cW { font: 800 12px Inter, sans-serif; fill: #FFFFFF; }
+          .gulp3cN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+          .gulp3cB { font: 800 12px Inter, sans-serif; fill: #991B1B; }
+        </style>
+
+        <text class="gulp3cH" x="30" y="30">WHERE THE PLANNER GOES ON THE DEPOT-ROUTE MODEL (SEED 1219, CONSTRUCTED)</text>
+
+        <g filter="url(#gulp3cSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="56" width="36" height="36" rx="3" transform="rotate(-0.4 48 74)" fill="#C3D4DB"/>
+          <rect x="70" y="56" width="36" height="36" rx="3" transform="rotate(0.4 88 74)" fill="#C3D4DB"/>
+          <rect x="110" y="56" width="36" height="36" rx="3" transform="rotate(-0.4 128 74)" fill="#C3D4DB"/>
+          <rect x="150" y="56" width="36" height="36" rx="3" transform="rotate(0.4 168 74)" fill="#C3D4DB"/>
+          <rect x="190" y="56" width="36" height="36" rx="3" transform="rotate(-0.4 208 74)" fill="#FCEEE8"/>
+          <rect x="230" y="56" width="36" height="36" rx="3" transform="rotate(0.4 248 74)" fill="#FCEEE8"/>
+          <rect x="270" y="56" width="36" height="36" rx="3" transform="rotate(-0.4 288 74)" fill="#FCEEE8"/>
+          <rect x="310" y="56" width="36" height="36" rx="3" transform="rotate(0.4 328 74)" fill="#FCEEE8"/>
+          <rect x="350" y="56" width="36" height="36" rx="3" transform="rotate(-0.4 368 74)" fill="#FCEEE8"/>
+          <rect x="390" y="56" width="36" height="36" rx="3" transform="rotate(0.4 408 74)" fill="#034A64"/>
+          <rect x="30" y="96" width="36" height="36" rx="3" transform="rotate(0.4 48 114)" fill="#C3D4DB"/>
+          <rect x="70" y="96" width="36" height="36" rx="3" transform="rotate(-0.4 88 114)" fill="#C3D4DB"/>
+          <rect x="110" y="96" width="36" height="36" rx="3" transform="rotate(0.4 128 114)" fill="#C3D4DB"/>
+          <rect x="150" y="96" width="36" height="36" rx="3" transform="rotate(-0.4 168 114)" fill="#C3D4DB"/>
+          <rect x="190" y="96" width="36" height="36" rx="3" transform="rotate(0.4 208 114)" fill="#FCEEE8"/>
+          <rect x="230" y="96" width="36" height="36" rx="3" transform="rotate(-0.4 248 114)" fill="#C3D4DB"/>
+          <rect x="270" y="96" width="36" height="36" rx="3" transform="rotate(0.4 288 114)" fill="#C3D4DB"/>
+          <rect x="310" y="96" width="36" height="36" rx="3" transform="rotate(-0.4 328 114)" fill="#C3D4DB"/>
+          <rect x="350" y="96" width="36" height="36" rx="3" transform="rotate(0.4 368 114)" fill="#C3D4DB"/>
+          <rect x="390" y="96" width="36" height="36" rx="3" transform="rotate(-0.4 408 114)" fill="#FFFFFF"/>
+          <rect x="30" y="136" width="36" height="36" rx="3" transform="rotate(-0.4 48 154)" fill="#FFFFFF"/>
+          <rect x="70" y="136" width="36" height="36" rx="3" transform="rotate(0.4 88 154)" fill="#FFFFFF"/>
+          <rect x="110" y="136" width="36" height="36" rx="3" transform="rotate(-0.4 128 154)" fill="#FCEEE8"/>
+          <rect x="150" y="136" width="36" height="36" rx="3" transform="rotate(0.4 168 154)" fill="#FCEEE8"/>
+          <rect x="190" y="136" width="36" height="36" rx="3" transform="rotate(-0.4 208 154)" fill="#FCEEE8"/>
+          <rect x="230" y="136" width="36" height="36" rx="3" transform="rotate(0.4 248 154)" fill="#FCEEE8"/>
+          <rect x="270" y="136" width="36" height="36" rx="3" transform="rotate(-0.4 288 154)" fill="#FCEEE8"/>
+          <rect x="310" y="136" width="36" height="36" rx="3" transform="rotate(0.4 328 154)" fill="#FFFFFF"/>
+          <rect x="350" y="136" width="36" height="36" rx="3" transform="rotate(-0.4 368 154)" fill="#FFFFFF"/>
+          <rect x="390" y="136" width="36" height="36" rx="3" transform="rotate(0.4 408 154)" fill="#FFFFFF"/>
+          <rect x="30" y="176" width="36" height="36" rx="3" transform="rotate(0.4 48 194)" fill="#FFFFFF"/>
+          <rect x="70" y="176" width="36" height="36" rx="3" transform="rotate(-0.4 88 194)" fill="#FFFFFF"/>
+          <rect x="110" y="176" width="36" height="36" rx="3" transform="rotate(0.4 128 194)" fill="#FCEEE8"/>
+          <rect x="150" y="176" width="36" height="36" rx="3" transform="rotate(-0.4 168 194)" fill="#FCEEE8"/>
+          <rect x="190" y="176" width="36" height="36" rx="3" transform="rotate(0.4 208 194)" fill="#FCEEE8"/>
+          <rect x="230" y="176" width="36" height="36" rx="3" transform="rotate(-0.4 248 194)" fill="#FCEEE8"/>
+          <rect x="270" y="176" width="36" height="36" rx="3" transform="rotate(0.4 288 194)" fill="#FCEEE8"/>
+          <rect x="310" y="176" width="36" height="36" rx="3" transform="rotate(-0.4 328 194)" fill="#FFFFFF"/>
+          <rect x="350" y="176" width="36" height="36" rx="3" transform="rotate(0.4 368 194)" fill="#FFFFFF"/>
+          <rect x="390" y="176" width="36" height="36" rx="3" transform="rotate(-0.4 408 194)" fill="#FFFFFF"/>
+          <rect x="30" y="216" width="36" height="36" rx="3" transform="rotate(-0.4 48 234)" fill="#FFFFFF"/>
+          <rect x="70" y="216" width="36" height="36" rx="3" transform="rotate(0.4 88 234)" fill="#C3D4DB"/>
+          <rect x="110" y="216" width="36" height="36" rx="3" transform="rotate(-0.4 128 234)" fill="#C3D4DB"/>
+          <rect x="150" y="216" width="36" height="36" rx="3" transform="rotate(0.4 168 234)" fill="#C3D4DB"/>
+          <rect x="190" y="216" width="36" height="36" rx="3" transform="rotate(-0.4 208 234)" fill="#C3D4DB"/>
+          <rect x="230" y="216" width="36" height="36" rx="3" transform="rotate(0.4 248 234)" fill="#C3D4DB"/>
+          <rect x="270" y="216" width="36" height="36" rx="3" transform="rotate(-0.4 288 234)" fill="#C3D4DB"/>
+          <rect x="310" y="216" width="36" height="36" rx="3" transform="rotate(0.4 328 234)" fill="#C3D4DB"/>
+          <rect x="350" y="216" width="36" height="36" rx="3" transform="rotate(-0.4 368 234)" fill="#C3D4DB"/>
+          <rect x="390" y="216" width="36" height="36" rx="3" transform="rotate(0.4 408 234)" fill="#FFFFFF"/>
+          <rect x="30" y="256" width="36" height="36" rx="3" transform="rotate(0.4 48 274)" fill="#FFFFFF"/>
+          <rect x="70" y="256" width="36" height="36" rx="3" transform="rotate(-0.4 88 274)" fill="#FFFFFF"/>
+          <rect x="110" y="256" width="36" height="36" rx="3" transform="rotate(0.4 128 274)" fill="#FFFFFF"/>
+          <rect x="150" y="256" width="36" height="36" rx="3" transform="rotate(-0.4 168 274)" fill="#FFFFFF"/>
+          <rect x="190" y="256" width="36" height="36" rx="3" transform="rotate(0.4 208 274)" fill="#FFFFFF"/>
+          <rect x="230" y="256" width="36" height="36" rx="3" transform="rotate(-0.4 248 274)" fill="#FFFFFF"/>
+          <rect x="270" y="256" width="36" height="36" rx="3" transform="rotate(0.4 288 274)" fill="#FFFFFF"/>
+          <rect x="310" y="256" width="36" height="36" rx="3" transform="rotate(-0.4 328 274)" fill="#FFFFFF"/>
+          <rect x="350" y="256" width="36" height="36" rx="3" transform="rotate(0.4 368 274)" fill="#FFFFFF"/>
+          <rect x="390" y="256" width="36" height="36" rx="3" transform="rotate(-0.4 408 274)" fill="#FFFFFF"/>
+          <path d="M44 162 L44 274 L398 274 L398 100" stroke-dasharray="6 6"/>
+          <path d="M52 154 L408 154 L408 100" stroke="#E8835F" stroke-width="5"/>
+          <path d="M399 110 L408 99 L417 110" stroke="#E8835F" stroke-width="3"/>
+
+          <rect x="560" y="81" width="240" height="18" rx="3" fill="url(#gulp3cHc)"/>
+          <rect x="560" y="107" width="100" height="18" rx="3" fill="#FFFFFF"/>
+          <rect x="560" y="193" width="208" height="18" rx="3" fill="url(#gulp3cHc)"/>
+          <rect x="560" y="219" width="208" height="18" rx="3" fill="#B5DDEB"/>
+
+          <rect x="30" y="308" width="12" height="12" rx="2" fill="#FCEEE8"/>
+          <path d="M266 314 L296 314" stroke="#E8835F" stroke-width="5"/>
+          <path d="M494 314 L524 314" stroke-dasharray="6 6"/>
+          <!-- doodle: a crosswind streak -->
+          <path d="M690 310 C720 300 750 320 780 310 C800 303 820 316 840 310"/>
+
+          <rect x="30" y="340" width="400" height="56" rx="10" transform="rotate(-0.4 230 368)" fill="#FFFFFF"/>
+          <rect x="450" y="340" width="400" height="56" rx="10" transform="rotate(0.4 650 368)" fill="#EAF5F9"/>
+        </g>
+
+        <text class="gulp3cL" x="36" y="149">S</text>
+        <text class="gulp3cW" x="403" y="79">G</text>
+
+        <text class="gulp3cL" x="460" y="70">Depot-route log, replanning every move</text>
+        <text class="gulp3cS" x="460" y="94">imagined</text>
+        <text class="gulp3cV" x="808" y="96">100.0%</text>
+        <text class="gulp3cS" x="460" y="120">real</text>
+        <text class="gulp3cV" x="668" y="122">41.7%</text>
+        <text class="gulp3cB" x="560" y="146">gap: +58.3 points</text>
+
+        <text class="gulp3cL" x="460" y="182">Random log, ensemble of 5</text>
+        <text class="gulp3cS" x="460" y="206">imagined</text>
+        <text class="gulp3cV" x="776" y="208">86.7%</text>
+        <text class="gulp3cS" x="460" y="232">real</text>
+        <text class="gulp3cV" x="776" y="234">86.7%</text>
+        <text class="gulp3cS" x="560" y="256">gap: 0.0 points</text>
+
+        <text class="gulp3cS" x="48" y="318">never logged by the depot route</text>
+        <text class="gulp3cS" x="304" y="318">the planner's 11-move route</text>
+        <text class="gulp3cS" x="532" y="318">the depot route</text>
+
+        <text class="gulp3cL" x="46" y="362">Penalise the unknown (Yu et al. 2020)</text>
+        <text class="gulp3cS" x="46" y="382">plan score minus uncertainty; practitioner session 8</text>
+        <text class="gulp3cL" x="466" y="362">Plan in a pessimistic model (Kidambi et al. 2020)</text>
+        <text class="gulp3cS" x="466" y="382">unlogged moves lead to a dead end; practitioner session 8</text>
+
+        <text class="gulp3cN" x="30" y="420">The fallback calls the unlogged lane calm, so the planner routes through it: 6 of 11 moves never logged.</text>
+        <text class="gulp3cN" x="30" y="438">Bench canon, seed 1219, 60 routes per setting. Route counts: the widget above at its default.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral line is the plan: the shortest road on the map runs exactly where the log is blank, and the bars show what that costs.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Check the route against the report<span class="mini">5 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>The route check.</strong> List the pairs on the route the planner wants: east from the gate along row 2 to column 9, then north twice to the crane, 11 moves. Look each one up in the report. At the widget's default, 6 of the 11 were never logged, and the fewest logged moves behind any of them is 0. On the random log of the same size, none of the 11 is blank and the thinnest has 4 logged moves.</p>
+        <p><strong>Why the planner finds the gap.</strong> The planner is not malicious. It maximises imagined success, and the fallback is optimistic in exactly the place the real yard is dangerous: it never imagines a gust. Any optimistic error on a short route is a magnet. That is why coverage and planning cannot be judged separately: the same 51.9 percent would cost nothing if the blanks were in a corner the planner never wants.</p>
+        <p><strong>What the numbers say.</strong> On the depot-route model the planner imagined 100.0 percent and the yard delivered 41.7, a gap of 58.3 points. On a random log with an ensemble of 5 whose disagreement is penalised, it imagined 86.7 and delivered 86.7. The held-out one-step accuracy was 92.8 percent in both cases. The coverage report would have flagged the first model before any tractor moved; the one-step score could not.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Two remedies, named tonight, built later<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Yu et al. (2020) penalise the reward a planner sees by an estimate of the model's uncertainty, so plans avoid the regions where the model is unreliable; they show this maximises a lower bound on the true return. Kidambi et al. (2020) learn a pessimistic version of the world from the logs and plan inside it, so that performance in the real world is approximately lower bounded by performance in the pessimistic model, which removes the planner's reward for exploiting the model's mistakes.</p>
+        </div>
+        <ul>
+          <li><strong>Uncertainty penalty.</strong> Score a plan by what the model predicts minus how unsure it is. At Gullhaven the uncertainty can come from the coverage report itself or from an ensemble's disagreement.</li>
+          <li><strong>Pessimism.</strong> Treat an unlogged pair as a dead end, so a plan that needs it scores badly, and the planner stays inside what the logs saw.</li>
+          <li><strong>Both need the report.</strong> Each remedy is a rule about where the data is thin. Practitioner session 8 builds them on the bench and watches the gap close.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ BUILD-ALONG ============ -->
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>A coverage report over a log, in Python</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">You continue session 2's yard.py. Open it and delete everything from <code>test = held_out(600, seed=909)</code> to the end; keep YARD, MOVES, the session 1 functions and every function from session 2 (CELLS, true_step, make_log, fit, nominal, the two predicts, held_out). Then append the four blocks below, in order, and run <code>python3 yard.py</code> after each. Your numbers will differ from the canon on this page, because Python draws its own random logs; the pattern should not.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn pipeline of the build-along. depot_route finds, for every cell, the first move of the shortest path to the crane that avoids the lane, and feeds make_habit_log. make_log and make_habit_log write logs. coverage counts logged moves per pair. report prints never logged, thinly logged, never by move and cells with no logged move. cell_map draws logged moves per cell. The route check, in coral, prints the logged moves behind each of the planner's 11 moves.">
+        <defs>
+          <filter id="gulp3dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="47" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp3dHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp3dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp3dH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp3dL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp3dS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp3dK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gulp3dN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <text class="gulp3dH" x="30" y="30">WHAT YOUR yard.py DOES TONIGHT</text>
+
+        <g filter="url(#gulp3dSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="66" width="190" height="84" rx="10" transform="rotate(-0.5 125 108)" fill="#FFFFFF"/>
+          <rect x="260" y="66" width="160" height="84" rx="10" transform="rotate(0.5 340 108)" fill="url(#gulp3dHc)"/>
+          <rect x="460" y="66" width="190" height="84" rx="10" transform="rotate(-0.4 555 108)" fill="#EAF5F9"/>
+          <rect x="690" y="66" width="160" height="84" rx="10" transform="rotate(0.5 770 108)" fill="#FFFFFF"/>
+          <rect x="30" y="190" width="190" height="70" rx="10" transform="rotate(0.5 125 225)" fill="#B5DDEB"/>
+          <rect x="460" y="190" width="190" height="70" rx="10" transform="rotate(-0.4 555 225)" fill="#E8835F"/>
+          <path d="M222 108 L256 108" marker-end="url(#gulp3dAr)"/>
+          <path d="M422 108 L456 108" marker-end="url(#gulp3dAr)"/>
+          <path d="M652 108 L686 108" marker-end="url(#gulp3dAr)"/>
+          <path d="M125 188 L125 156" marker-end="url(#gulp3dAr)"/>
+          <path d="M360 152 L456 206" marker-end="url(#gulp3dAr)"/>
+          <!-- doodle: a container -->
+          <rect x="700" y="206" width="140" height="44" rx="3" fill="#FFFFFF"/>
+          <path d="M724 212 L724 244 M748 212 L748 244 M772 212 L772 244 M796 212 L796 244 M820 212 L820 244"/>
+        </g>
+
+        <text class="gulp3dL" x="46" y="94">make_log, or</text>
+        <text class="gulp3dL" x="46" y="114">make_habit_log</text>
+        <text class="gulp3dS" x="46" y="136">who chose the moves</text>
+        <text class="gulp3dL" x="276" y="94">coverage(log)</text>
+        <text class="gulp3dK" x="276" y="116">a count per pair,</text>
+        <text class="gulp3dK" x="276" y="136">never and thin lists</text>
+        <text class="gulp3dL" x="476" y="94">report(name, log)</text>
+        <text class="gulp3dS" x="476" y="116">never, thin, by move</text>
+        <text class="gulp3dS" x="476" y="136">cells with no move</text>
+        <text class="gulp3dL" x="706" y="94">cell_map(n)</text>
+        <text class="gulp3dS" x="706" y="116">moves per cell</text>
+        <text class="gulp3dS" x="706" y="136">"." = nobody logged</text>
+        <text class="gulp3dL" x="46" y="218">depot_route()</text>
+        <text class="gulp3dK" x="46" y="240">shortest path, no lane</text>
+        <text class="gulp3dL" x="476" y="218">the route check</text>
+        <text class="gulp3dK" x="476" y="240">counts behind 11 moves</text>
+
+        <text class="gulp3dN" x="30" y="284">The route check matters most: coverage judged where the planner wants to go, not averaged over the yard.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral box turns a yard-wide percentage into a question about one plan: is there evidence behind every move it makes?</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step"><div>
+        <h4>Write the habit that wrote the log</h4>
+        <p>depot_route is a breadth-first search back from the crane that refuses to enter the lane, so each cell gets the first move of the shortest lane-free path: the route drivers learned before the yard was automated. make_habit_log follows it from the gate, with one move in ten random, 30 moves per episode at most, as the bench engine does. Append it; nothing prints yet.</p>
+        <div class="prompt-box good"><span class="label">yard.py, appended: the habit</span># ---- session 3: coverage ----
+from collections import deque
+
+def depot_route():
+    """The old habit: from each cell, the first move of the shortest path to G
+    that never enters the crosswind lane."""
+    gx, gy = 9, 0
+    dist, todo = {(gx, gy): 0}, deque([(gx, gy)])
+    while todo:
+        x, y = todo.popleft()
+        for dx, dy in MOVES.values():
+            nx, ny = x + dx, y + dy
+            if blocked(nx, ny) or lane(nx, ny) or (nx, ny) in dist:
+                continue
+            dist[(nx, ny)] = dist[(x, y)] + 1
+            todo.append((nx, ny))
+    plan = {}
+    for (x, y) in CELLS:
+        options = [(dist.get((x + dx, y + dy), 999), m)
+                   for m, (dx, dy) in MOVES.items() if not blocked(x + dx, y + dy)]
+        plan[(x, y)] = min(options)[1]
+    return plan
+
+def make_habit_log(n, seed, eps=0.1):
+    """From the gate S, follow the depot route; 10 percent of moves are random."""
+    rng, log, t, habit = random.Random(seed), [], 0, depot_route()
+    x, y = 0, 2
+    for _ in range(n):
+        move = rng.choice("NESW") if rng.random() &lt; eps else habit[(x, y)]
+        nx, ny, crash = true_step(x, y, move, rng)
+        log.append(((x, y), move, (nx, ny, crash)))
+        t += 1
+        if t == 30 or YARD[ny][nx] == "G":
+            t, (x, y) = 0, (0, 2)
+        else:
+            x, y = nx, ny
+    return log</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Count the evidence and print the report</h4>
+        <p>coverage counts logged moves per pair, then splits the 156 pairs into never logged and thinly logged (1 to 4 moves). report prints the four lines of Part 1 for three logs: 300 random, 3,000 random, 3,000 along the depot route. Run it.</p>
+        <div class="prompt-box good"><span class="label">yard.py, appended: the report</span>def coverage(log, thin=5):
+    """How many logged moves stand behind every (cell, move) pair."""
+    n = Counter((cell, move) for cell, move, _ in log)
+    pairs = [(c, m) for c in CELLS for m in "NESW"]
+    never = [p for p in pairs if n[p] == 0]
+    thinly = [p for p in pairs if 0 &lt; n[p] &lt; thin]
+    return n, never, thinly
+
+def report(name, log):
+    n, never, thinly = coverage(log)
+    lane_never = sum(1 for (c, m) in never if lane(*c))
+    dark = [c for c in CELLS if all(n[(c, m)] == 0 for m in "NESW")]
+    print(f"{name}: {len(log)} moves")
+    print(f"  never logged : {len(never):&gt;3} of 156 pairs ({len(never) / 156:.1%}),"
+          f" {lane_never} of 64 in the lane")
+    print(f"  thinly logged: {len(thinly):&gt;3} pairs with 1 to 4 moves")
+    print("  never, by move:", {m: sum(1 for (_, mm) in never if mm == m) for m in "NESW"})
+    print(f"  cells with no logged move: {len(dark)},"
+          f" {sum(1 for c in dark if lane(*c))} of them in the lane")
+    return n
+
+logs = {"random 300": make_log(300, seed=2),
+        "random 3000": make_log(3000, seed=2),
+        "depot 3000": make_habit_log(3000, seed=2)}
+counts = {name: report(name, log) for name, log in logs.items()}</div>
+        <div class="prompt-box good"><span class="label">Output</span>random 300: 300 moves
+  never logged :  30 of 156 pairs (19.2%), 10 of 64 in the lane
+  thinly logged: 119 pairs with 1 to 4 moves
+  never, by move: {'N': 8, 'E': 6, 'S': 13, 'W': 3}
+  cells with no logged move: 1, 0 of them in the lane
+random 3000: 3000 moves
+  never logged :   0 of 156 pairs (0.0%), 0 of 64 in the lane
+  thinly logged:   0 pairs with 1 to 4 moves
+  never, by move: {'N': 0, 'E': 0, 'S': 0, 'W': 0}
+  cells with no logged move: 0, 0 of them in the lane
+depot 3000: 3000 moves
+  never logged :  75 of 156 pairs (48.1%), 49 of 64 in the lane
+  thinly logged:  37 pairs with 1 to 4 moves
+  never, by move: {'N': 22, 'E': 14, 'S': 20, 'W': 19}
+  cells with no logged move: 12, 6 of them in the lane</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Draw it on the yard</h4>
+        <p>cell_map sums the counts per cell and prints the yard, with "." for a cell nobody logged. Append it and run the file again; the three reports print first, then the map.</p>
+        <div class="prompt-box good"><span class="label">yard.py, appended: the map</span>def cell_map(n):
+    """Logged moves per cell; '.' marks a cell nobody logged, '#' a stack."""
+    for y in range(6):
+        row = []
+        for x in range(10):
+            if YARD[y][x] in "#G":
+                row.append(f"{YARD[y][x]:&gt;4}")
+            else:
+                total = sum(n[((x, y), m)] for m in "NESW")
+                row.append(f"{total if total else '.':&gt;4}")
+        print("".join(row))
+
+cell_map(counts["depot 3000"])</div>
+        <div class="prompt-box good"><span class="label">Output (the last six lines)</span>   #   #   #   #   .   .   .   .   .   G
+   #   #   #   #   .   #   #   #   # 177
+ 182   4   .   .   .   .   .   .   1 180
+ 185  10   1   1   1   1   2   4   9 182
+ 183   #   #   #   #   #   #   #   # 175
+ 178 185 191 183 185  90 141 188 181 180</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Check the planner's route</h4>
+        <p>The route a planner wants runs east along the lane from S, then north to G. Print the logged moves behind each of its 11 moves, for both 3,000-move logs.</p>
+        <div class="prompt-box good"><span class="label">yard.py, appended: the route check</span># The route a planner wants: east along the lane from S, then north to G.
+route = [((x, 2), "E") for x in range(9)] + [((9, 2), "N"), ((9, 1), "N")]
+for name in ("random 3000", "depot 3000"):
+    n = counts[name]
+    print(f"{name:&gt;11}:", [n[p] for p in route])</div>
+        <div class="prompt-box good"><span class="label">Output (the last two lines)</span>random 3000: [27, 21, 24, 16, 12, 13, 12, 16, 18, 23, 7]
+ depot 3000: [5, 0, 0, 0, 0, 0, 0, 0, 1, 166, 163]</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Read what you built</h4>
+        <p>The shape matches the canon even though the numbers do not. Python's depot log left 48.1 percent of pairs never logged, where the canon's left 51.9; its map shows 12 dark cells where the canon shows 16; its route check finds 7 of the 11 moves never logged, where the widget finds 6. In every version the random log of the same size covers everything, the gap sits in the lane, and the planner's shortest route crosses it. Notice also the fourth row of your map (y = 3): most lane cells there were logged once or twice. A report with only a "never" line would call them covered.</p>
+      </div></div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>The habit to keep.</strong> Ship every learned dynamics model with its coverage report beside it: never logged, thinly logged with the threshold stated, per move and on the map. And before anyone trusts a plan, run the route check: the logged moves behind every move the plan makes. A yard-wide percentage tells you about the log; the route check tells you about the decision.</p>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">Two Gullhaven logs (constructed) both hold 3,000 moves. One leaves 0.0 percent of pairs never logged, the other 51.9 percent. What explains the difference?</p>
+      <button class="qopt" type="button">A · One log was cleaned and the other was not</button>
+      <button class="qopt" type="button">B · The 51.9 percent log was recorded on a windier day</button>
+      <button class="qopt" type="button">C · The policy that chose the moves: random moves spread over the yard, the depot route avoids the lane</button>
+      <p class="qwhy">Same size, same physics. 43.5 percent of the random log's moves start in a lane cell against 0.6 percent of the depot-route log's, at the widget's default. A log describes whatever its policy visited.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">Why does a coverage report need a "thinly logged" line as well as a "never logged" line?</p>
+      <button class="qopt" type="button">A · A pair logged a few times has usually seen no one-in-five gust, so its counts look safe with no evidence of safety</button>
+      <button class="qopt" type="button">B · Thin pairs use the fallback, just like unseen pairs</button>
+      <button class="qopt" type="button">C · Thin pairs lower the one-step accuracy score</button>
+      <p class="qwhy">A thin pair answers from its counts, not the fallback, and those counts can easily contain zero gusts. The threshold you choose states the smallest risk you want the report to be able to see.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">The planner on the depot-route model imagined 100.0 percent success and delivered 41.7 percent. What made the gap?</p>
+      <button class="qopt" type="button">A · The planner's search was too short to find the safe route</button>
+      <button class="qopt" type="button">B · The shortest route runs through the lane the log never visited, where the fallback imagines no gust, so the planner chose exactly the moves it had no evidence for</button>
+      <button class="qopt" type="button">C · The model's one-step accuracy was lower than the random model's</button>
+      <p class="qwhy">One-step accuracy was 92.8 percent for both models. The gap comes from coverage meeting an optimiser: 6 of the route's 11 moves were never logged. Yu et al. (2020) and Kidambi et al. (2020) answer it with an uncertainty penalty and a pessimistic model, built in practitioner session 8.</p>
+    </div>
+
+    <div class="quiz-score"></div>
+  </section>
+
+  <!-- ============ HOMEWORK ============ -->
+  <section class="section" id="homework">
+    <div class="section-kicker">
+      <span class="klabel">Before session 4</span>
+      <h2>Homework</h2>
+    </div>
+    <ol>
+      <li>Change the depot log's seed from 2 to three other values. Write down the never-logged share, the dark cells and the route check each time. Which of the three moves most from seed to seed, and which never changes its story?</li>
+      <li>Add a second route to the route check: the depot route itself, from S down the west side, along the wet row and up the east side. How thin is the evidence behind it in each log? Which log would you trust to plan it?</li>
+      <li>In the widget, set the thin threshold to 10 and step the depot-route log from 300 to 10,000 moves. Read the lane rows at each size. At what point, if any, would you sign off the lane?</li>
+      <li>For a model you know, write one line naming the policy that generated its training data, and one line naming a decision the model will be used for that the policy never made.</li>
+    </ol>
+  </section>
+
+  <!-- ============ OFFICIAL ============ -->
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Covered tonight</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">A coverage report per cell and per move: counts, never logged, thinly logged</span><span class="note">Gullhaven's bench engine, constructed; the widget computes it in the browser; the Python output above was run and copied exactly, and differs by design.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Pairs never logged: 28.2% (300 random), 0.0% (3,000 random), 51.9% (3,000 depot route)</span><span class="note">Bench canon, seed 1219, as recorded in the source map.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">The logging policy, not the row count, decides coverage</span><span class="note">Bench canon and the widget at its default: the same 3,000 moves, 43.5% against 0.6% starting in the lane.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Coverage meets the planner: imagined 100.0%, real 41.7%</span><span class="note">Bench canon, depot-route log with replanning, seed 1219; the random log with an ensemble of 5 reads 86.7% and 86.7%.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Stay close to where the data went</span><span class="note">Janner et al. (2019), "When to Trust Your Model: Model-Based Policy Optimization". Read at source.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">Uncertainty penalties for leaving the data's support</span><span class="note">Yu et al. (2020), offline model-based reinforcement learning. Read at source. Named tonight; built in practitioner session 8.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">Pessimism: plan inside a pessimistic model</span><span class="note">Kidambi et al. (2020), offline model-based reinforcement learning. Read at source. Named tonight; built in practitioner session 8.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">Real experience keeps updating the model</span><span class="note">Sutton (1991), "Dyna, an integrated architecture for learning, planning, and reacting". Reported; described as the idea only.</span></div>
+      <div class="covered-row"><span class="status pill light">○</span><span class="name">Exploration: choosing what to log next</span><span class="note">A topic of value learning and reinforcement learning, for a planned reinforcement learning sibling. How networks generalise across neighbouring cells: <a href="https://phoebefu6.github.io/learn-deep-learning-with-phoebe/">learn deep learning</a>.</span></div>
+    </div>
+    <p class="mono">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <!-- ============ CHEAT SHEET ============ -->
+  <section class="section" id="cheatsheet">
+    <div class="section-kicker">
+      <span class="klabel">Take this with you</span>
+      <h2>Cheat sheet</h2>
+    </div>
+    <div class="cheat">
+      <div class="cheat-item"><strong>The question list.</strong> 39 cells x 4 moves = 156 pairs the model can be asked about.</div>
+      <div class="cheat-item"><strong>Never logged.</strong> 28.2% (300 random), 0.0% (3,000 random), 51.9% (3,000 depot route).</div>
+      <div class="cheat-item"><strong>Thinly logged.</strong> Some moves, below a stated threshold; counts that look safe without evidence.</div>
+      <div class="cheat-item"><strong>Per move, per cell.</strong> Split by direction to catch a missing move; map it to find the place.</div>
+      <div class="cheat-item"><strong>The policy decides.</strong> Same 3,000 moves; 43.5% vs 0.6% start in the lane.</div>
+      <div class="cheat-item"><strong>More of the same.</strong> Re-counts what the habit already visits; the lane stays thin.</div>
+      <div class="cheat-item"><strong>The route check.</strong> Logged moves behind every move of the plan: 6 of 11 blank on the depot log.</div>
+      <div class="cheat-item"><strong>The cost.</strong> Imagined 100.0%, real 41.7%; penalty or pessimism next (Yu 2020, Kidambi 2020).</div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p><strong>Latent state.</strong> Real tractors do not report a grid cell. Compress what the sensors see into a state a model can learn, and keep the coverage question with you.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <div class="wrap">
+      <p>Practitioner session 3 of 10 · learn-world-models-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></p>
+      <nav class="pagenav">
+        <a href="p2-learning-the-dynamics-from-logs.html">← Prev: Learning the dynamics from logs</a>
+        <a href="p4-latent-state.html">Next: Latent state →</a>
+      </nav>
+    </div>
+  </footer>
+
+</main>
+
+<script src="../assets/wmx-live.js?v=2"></script>
+<script src="../assets/app.js?v=1"></script>
+<script>
+(function () {
+  if (typeof WMX === "undefined") return;
+  var $ = function (id) { return document.getElementById(id); };
+  var polSel = $("gulp3-pol"), nSel = $("gulp3-n"), thinSel = $("gulp3-thin");
+  var out = $("gulp3-out"), movesBox = $("gulp3-moves"), yardBox = $("gulp3-yard"), verdict = $("gulp3-verdict"), self = $("gulp3-self");
+  if (!polSel || !nSel || !thinSel || !out) return;
+  var SEED = 1219;
+  var CELLS = WMX.FREE.filter(function (c) { return c !== WMX.GOAL; });
+  var LANE = CELLS.filter(function (c) { return WMX.GUST[c]; });
+  // The planner's shortest route: east along row 2 from S, then north twice to G. Actions 0 N, 1 E.
+  var ROUTE = [];
+  for (var rx = 0; rx < 9; rx++) ROUTE.push([20 + rx, 1]);
+  ROUTE.push([29, 0]); ROUTE.push([19, 0]);
+
+  function pct(x) { return (100 * x).toFixed(1) + "%"; }
+  function report(n, pol, thin) {
+    var log = WMX.makeLog(SEED, n, pol), m = WMX.fit(log, null, -1);
+    var r = { m: m, never: 0, thin: 0, laneNever: 0, dark: 0, darkLane: 0, laneMoves: 0, n: n,
+      byNever: [0, 0, 0, 0], byThin: [0, 0, 0, 0], cell: {}, routeNever: 0, routeMin: Infinity };
+    log.forEach(function (row) { if (WMX.GUST[row[0]]) r.laneMoves++; });
+    CELLS.forEach(function (c) {
+      var t = 0, z = 0, th = 0;
+      for (var a = 0; a < 4; a++) {
+        var k = m.tot[c * 4 + a];
+        t += k;
+        if (!k) { z++; r.never++; r.byNever[a]++; if (WMX.GUST[c]) r.laneNever++; }
+        else if (k < thin) { th++; r.thin++; r.byThin[a]++; }
+      }
+      r.cell[c] = t;
+      if (z === 4) { r.dark++; if (WMX.GUST[c]) r.darkLane++; }
+    });
+    ROUTE.forEach(function (p) {
+      var k = m.tot[p[0] * 4 + p[1]];
+      if (!k) r.routeNever++;
+      if (k < r.routeMin) r.routeMin = k;
+    });
+    r.unseen = WMX.unseenShare(m);
+    return r;
+  }
+  function render() {
+    out.innerHTML = '<p class="sql-note">Logging, counting and writing the report in your browser...</p>';
+    setTimeout(function () {
+      var n = Number(nSel.value), pol = polSel.value, thin = Number(thinSel.value);
+      var other = pol === "habit" ? "random" : "habit";
+      var A = report(n, pol, thin), B = report(n, other, thin);
+      var name = function (p) { return p === "habit" ? "depot route" : "random"; };
+      var rows = [
+        ["Pairs never logged, of 156", function (r) { return r.never + " (" + pct(r.unseen) + ")"; }],
+        ["Pairs thinly logged (1 to " + (thin - 1) + " moves)", function (r) { return String(r.thin); }],
+        ["Crosswind lane pairs never logged, of " + LANE.length * 4, function (r) { return String(r.laneNever); }],
+        ["Cells with no logged move (in the lane, of " + LANE.length + ")", function (r) { return r.dark + " (" + r.darkLane + ")"; }],
+        ["Logged moves that start in a lane cell", function (r) { return pct(r.laneMoves / r.n); }],
+        ["The planner's 11-move route: moves never logged", function (r) { return r.routeNever + " of 11"; }],
+        ["... fewest logged moves behind one of its moves", function (r) { return String(r.routeMin); }]
+      ];
+      var head = n.toLocaleString("en-US") + " moves, ";
+      var h = '<table class="sql-table"><thead><tr><th>Coverage report</th><th>' + head + name(pol) + "</th><th>" + head + name(other) + "</th></tr></thead><tbody>";
+      rows.forEach(function (row) { h += "<tr><td>" + row[0] + "</td><td><b>" + row[1](A) + "</b></td><td>" + row[1](B) + "</td></tr>"; });
+      out.innerHTML = h + "</tbody></table>";
+
+      var mv = '<table class="sql-table"><thead><tr><th>Per move, ' + name(pol) + " log</th><th>North</th><th>East</th><th>South</th><th>West</th></tr></thead><tbody>";
+      mv += "<tr><td>Never logged</td><td>" + A.byNever.join("</td><td>") + "</td></tr>";
+      mv += "<tr><td>Thinly logged</td><td>" + A.byThin.join("</td><td>") + "</td></tr>";
+      movesBox.innerHTML = mv + "</tbody></table>";
+
+      var g = '<p class="sql-note">Your log, per cell: logged moves that start there. Coral: no logged move. Light coral: fewer than ' + (4 * thin) + ' logged moves, under the thin threshold on average across its four moves. Blue: lane cell, logged above that.</p>';
+      g += '<table class="gulp3-yard" aria-label="Logged moves per cell of the constructed yard"><tbody>';
+      for (var y = 0; y < WMX.MAP.length; y++) {
+        g += "<tr>";
+        for (var x = 0; x < 10; x++) {
+          var c = y * 10 + x, ch = WMX.MAP[y].charAt(x);
+          if (ch === "#") { g += '<td class="gulp3-stack">stack</td>'; continue; }
+          if (c === WMX.GOAL) { g += '<td class="gulp3-goal">G</td>'; continue; }
+          var cls = A.cell[c] === 0 ? "gulp3-none" : A.cell[c] < 4 * thin ? "gulp3-thin" : (WMX.GUST[c] ? "gulp3-lane" : "");
+          g += "<td" + (cls ? ' class="' + cls + '"' : "") + ">" + (c === WMX.START ? "S " : "") + A.cell[c] + "</td>";
+        }
+        g += "</tr>";
+      }
+      yardBox.innerHTML = g + "</tbody></table>";
+
+      var canon = pol === "habit" && n === 3000 && thin === 5;
+      var v = "The " + name(pol) + " log leaves " + pct(A.unseen) + " of pairs never logged and " + A.routeNever + " of the planner's 11 route moves blank; the " + name(other) + " log of the same size leaves " + pct(B.unseen) + " and " + B.routeNever + ". ";
+      v += A.laneMoves / n < 0.05 ? "Almost none of its moves start in the lane, so the shortest route to the crane is answered mostly by the fallback." : "Its moves reach the lane, so the question becomes how thick the counts are there, not whether they exist.";
+      v += canon ? " This is the default: the numbers quoted in the prose." : " Not the default setting: these numbers are constructed for exploration and will differ from the prose.";
+      verdict.textContent = v;
+    }, 30);
+  }
+  polSel.addEventListener("change", render);
+  nSel.addEventListener("change", render);
+  thinSel.addEventListener("change", render);
+  render();
+  var st = WMX.selfTestResult || WMX.selfTest();
+  self.textContent = st.pass
+    ? "Synthetic and constructed: Gullhaven yard and every logged move are generated (seed 1219). The engine's " + st.checks.length + " self-checks pass in this browser."
+    : "The engine's self-check did not pass in this browser, so nothing above should be believed.";
+})();
+</script>
+<style>
+  #gulp3-report .sql-code { border: 1px solid var(--hairline); border-radius: 8px; width: 100%; max-width: 20rem; }
+  #gulp3-report .gulp3-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .2rem .9rem; margin-top: .4rem; }
+  #gulp3-report table.sql-table { margin: .6rem 0 .2rem; font-size: .85rem; }
+  #gulp3-report #gulp3-yard { overflow-x: auto; }
+  #gulp3-report table.gulp3-yard { border-collapse: separate; border-spacing: 3px; margin: .4rem 0; font-size: .72rem; }
+  #gulp3-report table.gulp3-yard td { width: 3.1rem; height: 2rem; text-align: center; background: #fff; border: 1px solid var(--hairline); border-radius: 4px; color: var(--ink); }
+  #gulp3-report table.gulp3-yard td.gulp3-stack { background: var(--indigo-50); color: var(--muted); }
+  #gulp3-report table.gulp3-yard td.gulp3-lane { background: var(--indigo-soft); }
+  #gulp3-report table.gulp3-yard td.gulp3-none { background: var(--amber); color: var(--ink); font-weight: 700; }
+  #gulp3-report table.gulp3-yard td.gulp3-thin { background: var(--amber-50); color: var(--ink); }
+  #gulp3-report table.gulp3-yard td.gulp3-goal { background: var(--indigo-deep); color: #fff; font-weight: 700; }
+</style>
+</body>
+</html>

@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Practitioner session 7 of 10. Planning inside the model: random shooting proposes 64 sticky move sequences of 8 moves, imagines each 3 times in a learned model of Gullhaven Freight Yard, a constructed container yard, scores them and acts. Replanning after every move takes real success from 23.3 to 58.3 percent with the same model. Python build-along.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Planning inside the model - learn world models with phoebe">
+<meta property="og:description" content="Practitioner session 7 of 10. Random shooting, the score a plan is judged by, and model-predictive control: plan, drive one move, plan again.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/courses/p7-planning-inside-the-model.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Planning inside the model - learn world models with phoebe">
+<meta name="twitter:description" content="Try 64 plans in imagination, drive the first move of the best one, and plan again.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Practitioner session 7 · Planning inside the model - learn world models with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=2">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-world-models-with-phoebe</a> / Practitioner session 7 of 10</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn World Models with Phoebe · Practitioner session 7 of 10</div>
+    <h1>Planning inside the <span class="accent">model</span></h1>
+    <p class="sub">A world model earns its keep when something plans with it. Tonight the tractors of Gullhaven Freight Yard, a constructed container yard, stop following a fixed route and start choosing their moves by imagination: propose 64 random move sequences, roll each one out inside the learned model, score them, act. You will read the exact score the planner uses, see why the same model delivers 23.3 percent of routes when it drives whole plans and 58.3 percent when it replans after every move, and code a random-shooting planner over the count model from sessions 1 and 2. The yard, its logs and every number on this page are constructed and computed in the page.</p>
+    <div class="chip-row">
+      <span class="chip level">🟠 Advanced</span>
+      <span class="chip audience">Analysts and engineers who will build the model</span>
+      <span class="chip audience">Anyone who has tuned a search or an optimiser</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:3">3-18 · Random shooting and the score</span>
+      <span class="a3" style="flex:2">18-23 · Replanning</span>
+      <span class="a4" style="flex:5">23-45 · Build-along and Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ INTRO ============ -->
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>From predicting to deciding</h2>
+    </div>
+    <p class="lede">Sessions 1 to 6 built a model that answers one question: from this cell, after this move, what happens next? A planner asks that question thousands of times a second, chains the answers into imagined futures, and picks the move whose future looks best. Nothing about the model changes tonight. What changes is that something now acts on it, in the true yard, where a wrong answer ends in a stack.</p>
+
+    <div class="legend">
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">🔍 Every diagram zooms</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> The four steps of random shooting: propose K random move sequences of horizon H, roll each out inside the model, score each, act. The exact score Gullhaven's planner uses: minus the distance to the crane after every imagined move, plus 30 for reaching it, a crash penalty of 60 plus the distance charged for every move left, three imagined rollouts per sequence judged by their mean minus half their spread. Model-predictive control: drive only the first move, then plan again. With the same model and 3,000 logged moves, that one change takes real success from 23.3 to 58.3 percent (seed 1219). And a planner in Python that you can run tonight.</p>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Why plan inside a model at all<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>A crash in the true yard costs a tractor, a container and an afternoon. A crash inside the model costs a few microseconds. So the planner does its trying and failing in imagination: it can test 64 candidate routes, three times each, before every single move, and it never has to learn by hitting a stack. The price is that every imagined crash it avoids and every imagined success it chases is only as true as the model's rows.</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>The idea is old. Craik (1943) is reported to have described a mind that carries a small-scale model of external reality and uses it to try out alternatives before acting on any of them. Sutton (1991) made it an algorithm, Dyna: a learned model of action effects, used to plan between real steps, with real experience updating the model. Tonight's planner is the plainest modern version of that loop: no learned policy at all, only search through the model at the moment of decision.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>The words a planner uses<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>Horizon H</strong> - how many moves ahead each imagined sequence reaches. Gullhaven's canon: 8.</li>
+          <li><strong>Proposal</strong> - one candidate sequence of moves. K is how many the planner draws per decision; the canon draws 64.</li>
+          <li><strong>Rollout</strong> - one imagined run of a proposal through the model, sampling every outcome from the logged counts. The canon rolls each proposal out 3 times.</li>
+          <li><strong>Objective</strong> - the number a rollout earns. It is written by people, and practitioner session 8 shows the planner reading it more literally than they meant.</li>
+          <li><strong>Receding horizon</strong> - another name for model-predictive control: the 8-move window slides forward one move each time the tractor moves.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 1 ============ -->
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers random shooting: propose, imagine, score, act</span>
+      <h2>Random shooting</h2>
+      <span class="tag concept">7 min live</span>
+    </div>
+    <p class="lede">Random shooting is the bluntest planner there is, and that is its virtue: no gradients, no learned policy, nothing to train. Draw K random sequences of H moves. Roll each one out inside the model. Score every rollout. Keep the best sequence and drive it. If the model is right and K is large enough, the best of many random guesses is a good route.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn four-step pipeline of random shooting for one decision at the gate. Step 1, propose 64 random sequences of 8 moves, for example E E E E N N E E. Step 2, roll each sequence out 3 times inside the learned model, drawn as three imagined paths fanning out. Step 3, score each sequence and keep the best: E E E E N N E E, with one crashing rollout, scores minus 125.3; E E E E E E E E, clean in all three rollouts, scores minus 52 and is kept, in coral. Scores illustrative. Step 4, drive the kept plan in the true yard.">
+        <defs>
+          <filter id="gulp7aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="71" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp7aHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp7aAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp7aH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp7aL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp7aS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp7aK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gulp7aN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gulp7aSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="60" width="200" height="200" rx="10" transform="rotate(-0.4 130 160)" fill="#FFFFFF"/>
+          <rect x="44" y="112" width="172" height="26" rx="4" fill="#EAF5F9"/>
+          <rect x="44" y="146" width="172" height="26" rx="4" fill="#EAF5F9"/>
+          <rect x="44" y="180" width="172" height="26" rx="4" fill="#EAF5F9"/>
+          <rect x="270" y="60" width="230" height="200" rx="10" transform="rotate(0.4 385 160)" fill="url(#gulp7aHc)"/>
+          <path d="M300 190 C360 180 420 150 476 134"/>
+          <path d="M300 190 C360 190 420 190 476 190"/>
+          <path d="M300 190 C360 200 420 230 476 240"/>
+          <rect x="540" y="60" width="170" height="200" rx="10" transform="rotate(-0.5 625 160)" fill="#FFFFFF"/>
+          <rect x="554" y="112" width="142" height="26" rx="4" fill="#EAF5F9"/>
+          <rect x="554" y="146" width="142" height="26" rx="4" fill="#E8835F"/>
+          <rect x="554" y="180" width="142" height="26" rx="4" fill="#EAF5F9"/>
+          <rect x="750" y="60" width="100" height="200" rx="10" transform="rotate(0.5 800 160)" fill="#EAF5F9"/>
+          <path d="M232 160 L264 160" marker-end="url(#gulp7aAr)"/>
+          <path d="M502 160 L534 160" marker-end="url(#gulp7aAr)"/>
+          <path d="M712 160 L744 160" marker-end="url(#gulp7aAr)"/>
+          <!-- doodle: a yard tractor -->
+          <rect x="772" y="196" width="56" height="24" rx="4" fill="#FFFFFF"/>
+          <rect x="806" y="184" width="22" height="12" rx="2" fill="#FFFFFF"/>
+          <circle cx="784" cy="226" r="6" fill="#FFFFFF"/>
+          <circle cx="816" cy="226" r="6" fill="#FFFFFF"/>
+        </g>
+
+        <text class="gulp7aH" x="30" y="30">RANDOM SHOOTING: ONE DECISION AT THE GATE (CONSTRUCTED)</text>
+        <text class="gulp7aL" x="44" y="86">1 · Propose K = 64</text>
+        <text class="gulp7aS" x="44" y="103">random sequences, H = 8</text>
+        <text class="gulp7aK" x="54" y="129">E E E E N N E E</text>
+        <text class="gulp7aK" x="54" y="163">E E E E E E E E</text>
+        <text class="gulp7aK" x="54" y="197">... 62 more</text>
+        <text class="gulp7aS" x="44" y="238">each a guess, no learning</text>
+        <text class="gulp7aK" x="286" y="86">2 · Imagine each one</text>
+        <text class="gulp7aK" x="286" y="103">3 times, inside the model</text>
+        <text class="gulp7aL" x="554" y="86">3 · Score, keep best</text>
+        <text class="gulp7aS" x="554" y="103">one number per sequence</text>
+        <text class="gulp7aK" x="564" y="129">first: -125.3</text>
+        <text class="gulp7aK" x="564" y="163">second: -52.0, kept</text>
+        <text class="gulp7aK" x="564" y="197">... 62 more</text>
+        <text class="gulp7aS" x="554" y="238">Part 2 has the rule</text>
+        <text class="gulp7aL" x="762" y="86">4 · Act</text>
+        <text class="gulp7aK" x="762" y="103">drive it in</text>
+        <text class="gulp7aK" x="762" y="120">the true yard</text>
+
+        <text class="gulp7aN" x="30" y="292">Scores illustrative: the first is worked in Part 2; the second assumes all 3 of its rollouts stay clean.</text>
+        <text class="gulp7aN" x="30" y="312">Up to 64 x 3 x 8 = 1,536 imagined moves per real move. How many kept moves to drive is Part 3's question.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral row is the only thing the planner keeps: the best-scoring guess; everything else it imagined is thrown away.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Four steps, one decision<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>Propose.</strong> 64 sequences of 8 moves each, drawn at random. Nothing clever: the planner does not know the yard, only how to ask the model about it.</p>
+        <p><strong>Imagine.</strong> Each sequence is rolled out inside the learned count model three times. Every imagined move draws its outcome from the logged counts for that cell and move, so a lane move that the logs saw crash now and then crashes in roughly that share of rollouts.</p>
+        <p><strong>Score.</strong> Each rollout earns a number; each sequence earns one number from its three rollouts (Part 2).</p>
+        <p><strong>Act.</strong> The best-scoring sequence is driven in the true yard. Whether all 8 moves or only the first is driven, before planning again, is the difference between 23.3 and 58.3 percent of routes delivered (Part 3).</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Hafner et al. (2019) learned latent dynamics from pixels, with deterministic and stochastic parts, and planned online in the latent space: no policy network chose the actions; a search through imagined latent futures did, at every step. That is tonight's loop with a learned latent state (practitioner session 4) in place of Gullhaven's cell, and they reported needing far fewer episodes than model-free methods.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>K and H are a compute budget<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Every decision costs K x rollouts x H imagined moves: 1,536 in the canon. Doubling K doubles the cost and raises the chance that one of the guesses is good. Doubling H doubles the cost and makes every guess harder to get right, because a random sequence of 16 moves is much less likely to be sensible than one of 8, and because the model's errors compound along it (practitioner session 6). Refinements keep the budget and spend it better: draw a first batch, then resample around the best few and repeat (the cross-entropy method is the common one). The widget in Part 3 lets you move K and H and see what the yard does; read the result, do not assume it.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 2 ============ -->
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers the score, sticky proposals and several rollouts per plan</span>
+      <h2>What the planner is told to want</h2>
+      <span class="tag concept">8 min live</span>
+    </div>
+    <p class="lede">The planner wants exactly what its score rewards, nothing more. Gullhaven's engine scores one imagined rollout like this: after every imagined move, subtract the shortest-route distance from the tractor to the crane, so early progress counts more than late progress; on reaching the crane, add 30 and stop; on a crash, subtract 60 plus the distance from the cell the move started in, charged once for every move left in the horizon including the crashing one, and stop, because a crashed tractor stays put. Each sequence is rolled out three times, and its score is the mean of the three minus half their spread.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 370" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn scoring of one plan, E E E E N N E E from the gate, horizon 8. Rollout 1 is clean: after each move the distance to the crane is 10, 9, 8, 7, 6, 5, 4, 3, so it scores minus 52. Rollout 2 meets a gust at move 2 that pushes the tractor to a cell 10 moves from the crane, then crashes at move 3: minus 60 minus 10 times the 6 moves left, minus 120, in coral, total minus 140. With a third rollout equal to the first, the plan's three rollouts are minus 52, minus 140, minus 52: mean minus 81.3, spread 88, score minus 81.3 minus 44, which is minus 125.3.">
+        <defs>
+          <filter id="gulp7bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="73" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp7bHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp7bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp7bH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp7bL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp7bS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp7bK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gulp7bV { font: 800 16px Inter, sans-serif; fill: #034A64; }
+          .gulp7bA { font: 700 11px Inter, sans-serif; fill: #046B90; }
+          .gulp7bN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gulp7bSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="130" y="80" width="70" height="36" rx="4" fill="url(#gulp7bHc)"/>
+          <rect x="208" y="80" width="70" height="36" rx="4" fill="url(#gulp7bHc)"/>
+          <rect x="286" y="80" width="70" height="36" rx="4" fill="url(#gulp7bHc)"/>
+          <rect x="364" y="80" width="70" height="36" rx="4" fill="url(#gulp7bHc)"/>
+          <rect x="442" y="80" width="70" height="36" rx="4" fill="url(#gulp7bHc)"/>
+          <rect x="520" y="80" width="70" height="36" rx="4" fill="url(#gulp7bHc)"/>
+          <rect x="598" y="80" width="70" height="36" rx="4" fill="url(#gulp7bHc)"/>
+          <rect x="676" y="80" width="70" height="36" rx="4" fill="url(#gulp7bHc)"/>
+          <rect x="130" y="144" width="70" height="36" rx="4" fill="url(#gulp7bHc)"/>
+          <rect x="208" y="144" width="70" height="36" rx="4" fill="url(#gulp7bHc)"/>
+          <rect x="286" y="144" width="460" height="36" rx="4" fill="#E8835F"/>
+          <!-- doodle: a crosswind gust, between the rows -->
+          <path d="M214 130 C226 124 238 136 250 130 C258 126 266 132 272 129"/>
+          <rect x="130" y="216" width="616" height="84" rx="10" transform="rotate(0.3 438 258)" fill="#FFFFFF"/>
+        </g>
+
+        <text class="gulp7bH" x="30" y="30">SCORING ONE PLAN FROM THE GATE: E E E E N N E E (CONSTRUCTED EXAMPLE)</text>
+        <text class="gulp7bA" x="140" y="70">move 1</text>
+        <text class="gulp7bA" x="218" y="70">move 2</text>
+        <text class="gulp7bA" x="296" y="70">move 3</text>
+        <text class="gulp7bA" x="374" y="70">move 4</text>
+        <text class="gulp7bA" x="452" y="70">move 5</text>
+        <text class="gulp7bA" x="530" y="70">move 6</text>
+        <text class="gulp7bA" x="608" y="70">move 7</text>
+        <text class="gulp7bA" x="686" y="70">move 8</text>
+        <text class="gulp7bL" x="30" y="103">Rollout 1</text>
+        <text class="gulp7bK" x="146" y="103">E  -10</text>
+        <text class="gulp7bK" x="224" y="103">E  -9</text>
+        <text class="gulp7bK" x="302" y="103">E  -8</text>
+        <text class="gulp7bK" x="380" y="103">E  -7</text>
+        <text class="gulp7bK" x="458" y="103">N  -6</text>
+        <text class="gulp7bK" x="536" y="103">N  -5</text>
+        <text class="gulp7bK" x="614" y="103">E  -4</text>
+        <text class="gulp7bK" x="692" y="103">E  -3</text>
+        <text class="gulp7bV" x="770" y="105">-52</text>
+        <text class="gulp7bL" x="30" y="160">Rollout 2</text>
+        <text class="gulp7bS" x="30" y="176">gust at move 2</text>
+        <text class="gulp7bK" x="146" y="167">E  -10</text>
+        <text class="gulp7bK" x="224" y="167">E  -10</text>
+        <text class="gulp7bK" x="302" y="167">move 3: gust into a stack. Crash: -60 - 10 x 6 moves left = -120</text>
+        <text class="gulp7bV" x="770" y="169">-140</text>
+        <text class="gulp7bS" x="284" y="134">pushed south: still 10 from the crane</text>
+        <text class="gulp7bL" x="146" y="240">The plan's score = mean of its 3 rollouts - half their spread</text>
+        <text class="gulp7bK" x="146" y="262">Rollouts -52, -140 and -52 (a third, clean like the first): mean -81.3, spread 88</text>
+        <text class="gulp7bK" x="146" y="284">Score -81.3 - 44 = -125.3. The same plan, never crashing in any rollout: -52.</text>
+        <text class="gulp7bL" x="30" y="262">Judge</text>
+
+        <text class="gulp7bN" x="30" y="326">Distance = shortest-route moves to the crane G; the gate is 11 away. Reaching G adds +30 and ends it.</text>
+        <text class="gulp7bN" x="30" y="346">Every value here follows the engine's rule; the two rollouts are a worked example, not a logged run.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral bar is the crash: one gusted rollout in three turns a -52 plan into a -125.3 plan, which is how the planner learns to fear the lane.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Reading the score term by term<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>Minus the distance after every move.</strong> Not just at the end. A plan that closes in early collects smaller penalties on every later move, so among plans that end in the same cell, the one that got there sooner wins.</li>
+          <li><strong>Plus 30 at the crane.</strong> Reaching G stops the rollout and adds a bonus, so no plan prefers to hover one cell short. From the gate, G is 11 moves away, so an 8-move plan from the gate can never collect it; it matters in the last stretch.</li>
+          <li><strong>A crash: minus 60 plus the distance for every move left.</strong> The tractor stays where it was hit, so the rule charges the distance from the cell where the fatal move began, once for each remaining move of the horizon, on top of the flat 60. A crash at move 3 of 8 costs 60 plus 6 times that distance; a crash at move 8 costs 60 plus 1 times it. An early crash is the worst thing a plan can do.</li>
+          <li><strong>Mean minus half the spread.</strong> Three rollouts of the same sequence can disagree, because the model samples gusts and slides. The score is their mean minus half of (best minus worst), so a plan that crashes in one rollout of three is punished twice: once in the mean and once in the spread. With an ensemble of models (practitioner session 8) the same formula also punishes disagreement between members.</li>
+        </ul>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Chua et al. (2018) made the "several rollouts per candidate" idea central: probabilistic ensembles of dynamics models, with uncertainty propagated through the plan by sampling, so every candidate is judged on a spread of imagined futures rather than one. They reported matching model-free performance at the end of training on several benchmarks with far fewer samples; on one benchmark, 8 and 125 times fewer than two model-free baselines.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Sticky proposals<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Uniform random moves make poor routes: each move matches the previous one only one time in four, so a random 8-move sequence zigzags. Routes in a yard are mostly straight runs. Gullhaven's proposal therefore keeps the first move random and then, for each later move, repeats the previous move with probability 0.5 and otherwise draws a fresh random move (which may also match). By that rule a move repeats its predecessor with probability 0.5 + 0.5 x 0.25 = 0.625 instead of 0.25. This is a prior over plans, written by hand: it costs nothing and makes 64 guesses go much further. It is also a choice someone should write on the planner's card, because it decides which routes the planner can find at all.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>The score is a design decision with consequences<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Every number in the rule (the 30, the 60, the half on the spread) is a choice. Raise the crash penalty and the planner should trade speed for distance from the stacks; lower it and it should accept more risk for a shorter route. Homework 3 lets you check which actually happens. None of these choices fixes the deeper problem: the score is computed inside the model, so a row the model gets wrong is a row the score gets wrong. A row with no logs, which falls back to the nominal move with no gust, looks perfectly safe to this score. Practitioner session 8 shows a planner finding exactly those rows.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 3 ============ -->
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers model-predictive control: drive one move, plan again</span>
+      <h2>Drive one move, then plan again</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">An 8-move plan is made before the first gust. If the tractor drives all 8 moves, a gust at move 2 leaves it in a cell the plan never expected, and the next 6 moves are driven blind. Model-predictive control drives only the first move of the best plan, looks at where the tractor actually is, and plans again from there. Same model, same score, same budget per decision: on seed 1219, real success goes from 23.3 percent of 60 routes to 58.3 percent.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn contrast of two ways to drive the same plans. Left: execute 8, then plan again; one plan made at move 1 covers moves 1 to 8, a gust at move 3 is never answered; real success 23.3 percent, crashes 76.7 percent. Right: replan after every move; a fresh 8-move plan starts at every move and only its first move, in coral, is driven; real success 58.3 percent, crashes 41.7 percent. Same learned model from 3,000 logged moves, seed 1219, 60 routes.">
+        <defs>
+          <filter id="gulp7cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="75" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp7cHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp7cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp7cH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp7cL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp7cS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp7cA { font: 700 11px Inter, sans-serif; fill: #046B90; }
+          .gulp7cV { font: 800 18px Inter, sans-serif; fill: #034A64; }
+          .gulp7cN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gulp7cSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="48" width="400" height="200" rx="10" transform="rotate(-0.3 230 148)" fill="#FFFFFF"/>
+          <rect x="450" y="48" width="400" height="200" rx="10" transform="rotate(0.3 650 148)" fill="#EAF5F9"/>
+          <rect x="54" y="100" width="352" height="14" rx="3" fill="url(#gulp7cHc)"/>
+          <circle cx="66" cy="196" r="8" fill="#FFFFFF"/>
+          <circle cx="110" cy="196" r="8" fill="#FFFFFF"/>
+          <circle cx="154" cy="196" r="8" fill="#B5DDEB"/>
+          <circle cx="198" cy="196" r="8" fill="#FFFFFF"/>
+          <circle cx="242" cy="196" r="8" fill="#FFFFFF"/>
+          <circle cx="286" cy="196" r="8" fill="#FFFFFF"/>
+          <circle cx="330" cy="196" r="8" fill="#FFFFFF"/>
+          <circle cx="374" cy="196" r="8" fill="#FFFFFF"/>
+          <!-- doodle: the gust that nobody answers -->
+          <path d="M138 172 C146 166 154 178 162 172 C166 169 170 174 174 172"/>
+          <rect x="474" y="92" width="364" height="12" rx="3" fill="url(#gulp7cHc)"/>
+          <rect x="518" y="110" width="320" height="12" rx="3" fill="url(#gulp7cHc)"/>
+          <rect x="562" y="128" width="276" height="12" rx="3" fill="url(#gulp7cHc)"/>
+          <rect x="606" y="146" width="232" height="12" rx="3" fill="url(#gulp7cHc)"/>
+          <rect x="650" y="164" width="188" height="12" rx="3" fill="url(#gulp7cHc)"/>
+          <rect x="474" y="92" width="36" height="12" rx="3" fill="#E8835F"/>
+          <rect x="518" y="110" width="36" height="12" rx="3" fill="#E8835F"/>
+          <rect x="562" y="128" width="36" height="12" rx="3" fill="#E8835F"/>
+          <rect x="606" y="146" width="36" height="12" rx="3" fill="#E8835F"/>
+          <rect x="650" y="164" width="36" height="12" rx="3" fill="#E8835F"/>
+          <circle cx="492" cy="196" r="8" fill="#FFFFFF"/>
+          <circle cx="536" cy="196" r="8" fill="#FFFFFF"/>
+          <circle cx="580" cy="196" r="8" fill="#FFFFFF"/>
+          <circle cx="624" cy="196" r="8" fill="#FFFFFF"/>
+          <circle cx="668" cy="196" r="8" fill="#FFFFFF"/>
+          <circle cx="712" cy="196" r="8" fill="#FFFFFF"/>
+          <circle cx="756" cy="196" r="8" fill="#FFFFFF"/>
+          <circle cx="800" cy="196" r="8" fill="#FFFFFF"/>
+        </g>
+
+        <text class="gulp7cH" x="30" y="30">THE SAME MODEL, DRIVEN TWO WAYS (CONSTRUCTED, SEED 1219)</text>
+        <text class="gulp7cL" x="54" y="76">Execute 8, then plan again</text>
+        <text class="gulp7cS" x="54" y="94">one plan, made at move 1</text>
+        <text class="gulp7cA" x="54" y="226">moves 1 to 8</text>
+        <text class="gulp7cS" x="186" y="176">gust at move 3: plan unchanged</text>
+        <text class="gulp7cL" x="474" y="76">Replan after every move</text>
+        <text class="gulp7cA" x="474" y="226">a fresh 8-move plan each move; only move 1 is driven</text>
+        <text class="gulp7cV" x="54" y="282">23.3% delivered</text>
+        <text class="gulp7cS" x="54" y="302">76.7% crashed; rung 2 of the bench</text>
+        <text class="gulp7cV" x="474" y="282">58.3% delivered</text>
+        <text class="gulp7cS" x="474" y="302">41.7% crashed; rung 3 of the bench</text>
+
+        <text class="gulp7cN" x="30" y="336">Both: 3,000 logged random moves, K = 64, H = 8, 3 rollouts each, 60 routes. Only how often it plans differs.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral stubs are model-predictive control: of every plan, only the first move is ever driven; the rest is a forecast, thrown away one move later.</figcaption>
+    </figure>
+
+    <div class="wk" id="gulp7-plan">
+      <div class="wk-head">
+        <b>Live</b>
+        <span class="wk-hint">Synthetic and constructed, declared here: Gullhaven yard (10 by 6 cells, crosswind lane with a push south with probability 0.20, two wet cells that slide one extra cell with probability 0.50), a count model learned from 3,000 random logged moves, seed 1219, a single model. Real: random shooting with sticky proposals, 3 imagined rollouts per sequence, the score described in Part 2, 60 seeded routes in the true yard and 60 inside the model. At the default settings your row is rung 3 of the bench. Away from them, your numbers will differ from the prose.</span>
+      </div>
+      <div class="wk-body">
+        <div class="gulp7-grid">
+          <div><label class="sql-label" for="gulp7-k">Proposals per decision, K</label>
+          <select class="sql-code" id="gulp7-k"><option value="8">8</option><option value="16">16</option><option value="64" selected>64, the canon</option><option value="256">256</option></select></div>
+          <div><label class="sql-label" for="gulp7-h">Horizon, H</label>
+          <select class="sql-code" id="gulp7-h"><option value="4">4 moves</option><option value="8" selected>8 moves, the canon</option><option value="16">16 moves</option><option value="24">24 moves</option></select></div>
+          <div><label class="sql-label" for="gulp7-rep">Replanning</label>
+          <select class="sql-code" id="gulp7-rep"><option value="on" selected>on: drive one move, plan again</option><option value="off">off: drive the whole plan, then plan</option></select></div>
+        </div>
+        <div id="gulp7-out"></div>
+        <p class="sql-note" id="gulp7-verdict">...</p>
+      </div>
+      <div class="wk-foot" id="gulp7-self">...</div>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Why replanning wins in this yard<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>Gusts are answered.</strong> Of every 8-move plan, the gusts that will happen are unknown when it is made. A replanning tractor sees the push and plans from the cell it is really in. Look at the bench's own counts: with replanning, the tractors take more gusts per route (1.60 against 1.03) and still crash far less, because a gust is now a detour rather than the start of a blind run into a stack.</p>
+        <p><strong>The wet row is avoided more often.</strong> Slides per route drop from 0.27 to 0.02: a planner that looks again every move keeps choosing the routes it can recover on.</p>
+        <p><strong>The plan's tail stops mattering.</strong> Moves 5 to 8 of each plan are the least reliable part of it: furthest into imagination, most compounded (practitioner session 6). Under replanning they are never driven; they only help choose move 1. Hafner et al. (2019) plan the same way in a latent space: plan, take the first action, observe, plan again.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Longer horizon or replanning?<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The bench's second anti-lever answers it: plan 24 moves ahead and drive the whole plan, and 1.7 percent of routes reach the crane (seed 1219). A longer plan is not a better plan when nobody looks again. Replanning is what makes a short horizon enough: 8 moves of lookahead, refreshed every move, covers an 11-move route.</p>
+        <p>What a short horizon cannot see is everything past move 8. The standard fix is to learn a value function that estimates how good the cell at the end of the plan is, and add it to the score, so the horizon can stay short and the planner still aims at the crane. Learning value functions belongs to reinforcement learning, which a planned reinforcement learning sibling track covers; here the distance-to-crane term plays that role by hand.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Imagined success is not real success<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The bench also drives the same planner inside the model itself and counts imagined deliveries. At rung 3 the model imagines 68.3 percent of routes delivered against 58.3 percent in the true yard: a gap of 10 points, in the model's favour. A planner searches for the plans the model likes best, so wherever the model is a little too optimistic, the planner finds it. Practitioner session 8 widens that gap on purpose with a habitual log, then closes it with an ensemble (86.7 percent real at rung 4). Seeds other than 1219 move the replanning result between 56.7 and 63.3 percent; your numbers move with the seed.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ BUILD-ALONG ============ -->
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>A random-shooting planner over the count model</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">You continue yard.py from sessions 1 and 2. Keep its definitions (YARD through predict_sample, including true_step, make_log, fit and nominal) and delete every line that prints. If you added code in later sessions, start from a copy that has only sessions 1 and 2's definitions. Then append the blocks below in order and run <code>python3 yard.py</code>. Python draws its own logs and routes, so your numbers will differ from the bench canon; the pattern should not.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn flow of the build-along code. propose draws one sticky random sequence. imagine rolls it out once in the count model and scores it. plan draws K proposals, imagines each 3 times, scores mean minus half the spread, and keeps the best. drive, in coral, runs routes in the true yard with true_step; with replan set to True it calls plan again after every move, drawn as a loop back to plan.">
+        <defs>
+          <filter id="gulp7dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="77" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp7dHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp7dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp7dH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp7dL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp7dS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp7dK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gulp7dN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gulp7dSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="70" width="160" height="90" rx="10" transform="rotate(-0.5 110 115)" fill="#FFFFFF"/>
+          <rect x="220" y="70" width="190" height="90" rx="10" transform="rotate(0.4 315 115)" fill="url(#gulp7dHc)"/>
+          <rect x="440" y="70" width="170" height="90" rx="10" transform="rotate(-0.4 525 115)" fill="#EAF5F9"/>
+          <rect x="640" y="70" width="210" height="90" rx="10" transform="rotate(0.4 745 115)" fill="#E8835F"/>
+          <path d="M192 115 L214 115" marker-end="url(#gulp7dAr)"/>
+          <path d="M412 115 L434 115" marker-end="url(#gulp7dAr)"/>
+          <path d="M612 115 L634 115" marker-end="url(#gulp7dAr)"/>
+          <path d="M745 164 C745 212 525 212 525 168" marker-end="url(#gulp7dAr)"/>
+          <!-- doodle: the quay crane -->
+          <path d="M800 58 L800 20 L850 20 M800 28 L842 20 M834 20 L834 34"/>
+          <rect x="828" y="34" width="12" height="8" rx="1" fill="#FFFFFF"/>
+        </g>
+
+        <text class="gulp7dH" x="30" y="30">THE FOUR FUNCTIONS YOU WRITE TONIGHT</text>
+        <text class="gulp7dL" x="46" y="98">propose()</text>
+        <text class="gulp7dS" x="46" y="118">one random sequence</text>
+        <text class="gulp7dS" x="46" y="136">sticky: repeat, p 0.5</text>
+        <text class="gulp7dL" x="236" y="98">imagine()</text>
+        <text class="gulp7dK" x="236" y="118">one rollout in the model</text>
+        <text class="gulp7dK" x="236" y="136">score: Part 2's rule</text>
+        <text class="gulp7dL" x="456" y="98">plan()</text>
+        <text class="gulp7dS" x="456" y="118">K proposals x 3 each</text>
+        <text class="gulp7dS" x="456" y="136">mean - half the spread</text>
+        <text class="gulp7dL" x="656" y="98">drive()</text>
+        <text class="gulp7dK" x="656" y="118">the TRUE yard, true_step</text>
+        <text class="gulp7dK" x="656" y="136">60 routes, 40 moves at most</text>
+        <text class="gulp7dS" x="560" y="232">replan=True: back to plan() after every move</text>
+
+        <text class="gulp7dN" x="30" y="270">Three functions never touch the true yard; drive() alone does, through true_step.</text>
+        <text class="gulp7dN" x="30" y="290">replan=False drives the whole kept plan before plan() is called again.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral box is the only place the truth enters: everything left of it is imagination, and the loop decides how often the truth gets a say.</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step"><div>
+        <h4>Distances and proposals</h4>
+        <p>distances is a breadth-first search back from the crane: the score's "distance to G" for every free cell. propose draws one sticky sequence: the first move at random, each later one repeating the previous with probability 0.5.</p>
+        <div class="prompt-box good"><span class="label">yard.py, appended: distances and proposals</span># ---- session 7: plan inside the model ----
+from collections import deque
+
+START, GOAL = (0, 2), (9, 0)
+
+def distances():
+    """Shortest number of moves from every free cell to the crane (a breadth-first search)."""
+    dist, todo = {GOAL: 0}, deque([GOAL])
+    while todo:
+        x, y = todo.popleft()
+        for dx, dy in MOVES.values():
+            n = (x + dx, y + dy)
+            if not blocked(*n) and n not in dist:
+                dist[n] = dist[(x, y)] + 1
+                todo.append(n)
+    return dist
+
+DIST = distances()
+
+def propose(horizon, rng, stick=0.5):
+    """One random action sequence; each move repeats the last one with probability `stick`."""
+    seq = [rng.choice("NESW")]
+    while len(seq) &lt; horizon:
+        seq.append(seq[-1] if rng.random() &lt; stick else rng.choice("NESW"))
+    return seq</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Imagine and plan</h4>
+        <p>imagine is Part 2's rule, line for line, using predict_sample from session 2 so every imagined gust is drawn from the logged counts. plan is random shooting: K proposals, three rollouts each, mean minus half the spread, keep the best.</p>
+        <div class="prompt-box good"><span class="label">yard.py, appended: the planner</span>def imagine(model, cell, seq, rng):
+    """Roll one sequence out once inside the learned model and score it."""
+    score = 0
+    for t, move in enumerate(seq):
+        x, y, crash = predict_sample(model, cell, move, rng)
+        if crash:                                  # crash: big penalty, then stuck here
+            return score - 60 - DIST[cell] * (len(seq) - t)
+        cell = (x, y)
+        if cell == GOAL:
+            return score + 30
+        score -= DIST[cell]                        # minus the distance after every move
+    return score
+
+def plan(model, cell, K, horizon, rng, rollouts=3):
+    """Random shooting: K proposals, each imagined `rollouts` times; keep the best."""
+    best, best_j = None, float("-inf")
+    for _ in range(K):
+        seq = propose(horizon, rng)
+        scores = [imagine(model, cell, seq, rng) for _ in range(rollouts)]
+        j = sum(scores) / rollouts - (max(scores) - min(scores)) / 2
+        if j &gt; best_j:
+            best, best_j = seq, j
+    return best</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Drive it in the true yard, both ways</h4>
+        <p>drive runs 60 routes from the gate. The environment has its own random generator, so the planner cannot see the gusts coming. With replan=False the kept plan is driven to the end before the next plan; with replan=True only its first move is. Run the file.</p>
+        <div class="prompt-box good"><span class="label">yard.py, appended: drive</span>def drive(model, K, horizon, replan, routes=60, seed=505):
+    """Drive routes in the TRUE yard with the planner; return success and crash shares."""
+    env, rng = random.Random(seed), random.Random(seed + 202)
+    ok = crashed = 0
+    for _ in range(routes):
+        cell, queue = START, []
+        for _ in range(40):
+            if replan or not queue:
+                queue = plan(model, cell, K, horizon, rng)
+            x, y, crash = true_step(*cell, queue.pop(0), env)
+            if crash:
+                crashed += 1
+                break
+            cell = (x, y)
+            if cell == GOAL:
+                ok += 1
+                break
+    return ok / routes, crashed / routes
+
+model = fit(make_log(3000, seed=2))
+for replan in (False, True):
+    ok, crashed = drive(model, K=64, horizon=8, replan=replan)
+    label = "replan every move" if replan else "execute 8, then plan"
+    print(f"{label:&lt;21} success {ok:.1%}  crashed {crashed:.1%}")</div>
+        <div class="prompt-box good"><span class="label">Output</span>execute 8, then plan  success 20.0%  crashed 80.0%
+replan every move     success 63.3%  crashed 36.7%</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Look at one plan, then move K</h4>
+        <p>Append these lines and run the file again. They print the first plan the planner makes at the gate, then drive with replanning at three values of K.</p>
+        <div class="prompt-box good"><span class="label">yard.py, appended: one plan and K</span>rng = random.Random(7)
+print("first plan from the gate:", "".join(plan(model, START, 64, 8, rng)))
+for K in (8, 64, 256):
+    ok, crashed = drive(model, K=K, horizon=8, replan=True)
+    print(f"K = {K:&gt;3}, replanning: success {ok:.1%}  crashed {crashed:.1%}")</div>
+        <div class="prompt-box good"><span class="label">Output (the whole file)</span>execute 8, then plan  success 20.0%  crashed 80.0%
+replan every move     success 63.3%  crashed 36.7%
+first plan from the gate: EEEEENSW
+K =   8, replanning: success 13.3%  crashed 86.7%
+K =  64, replanning: success 63.3%  crashed 36.7%
+K = 256, replanning: success 75.0%  crashed 25.0%</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Read what you built</h4>
+        <p>The shape matches the bench even though the numbers do not: driving whole plans delivers about one route in five, replanning about three in five, with the same model. Look at the first plan: five moves east are sensible, but if no gust has pushed the tractor, a move north from (5, 2) runs into a stack. 64 random guesses found a good start, not a good whole plan, and under replanning only the first E is ever driven; the tail is thrown away. More proposals help in this run, and 8 proposals are too few to find a safe start. Each row is 60 routes, so a few points either way is noise: change the seeds and run it again before you believe any single difference.</p>
+      </div></div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>The habit to keep.</strong> Ship a planner with its card: K, H, rollouts per proposal, the proposal prior, every term of the score with its weight, and how often it replans. Then report its real success next to its imagined success, on the same routes. The second number without the first is a forecast, not a result.</p>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">At one decision, what does Gullhaven's random-shooting planner do?</p>
+      <button class="qopt" type="button">A · Trains a policy network on the logs, then asks it for a move</button>
+      <button class="qopt" type="button">B · Draws 64 random 8-move sequences, rolls each out 3 times inside the learned model, scores them and keeps the best</button>
+      <button class="qopt" type="button">C · Tries 64 sequences in the true yard and keeps the one that did not crash</button>
+      <p class="qwhy">All the trying happens in imagination; only the kept plan is driven in the true yard. Nothing is trained at decision time: the search itself is the policy.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">With the same model from 3,000 logged moves, real success goes from 23.3 to 58.3 percent (seed 1219). What changed?</p>
+      <button class="qopt" type="button">A · The model was retrained on the routes it drove</button>
+      <button class="qopt" type="button">B · The planner drew more proposals per decision</button>
+      <button class="qopt" type="button">C · It drives only the first move of each plan and plans again from where the tractor really is, so gusts get answered</button>
+      <p class="qwhy">That is model-predictive control. K, H, the score and the model are identical in rungs 2 and 3 of the bench; only how often the planner looks again differs.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">An imagined rollout of an 8-move plan crashes on move 3, starting that move 10 cells from the crane. What does the crash cost in Gullhaven's score?</p>
+      <button class="qopt" type="button">A · 60 plus 10 for each of the 6 moves left, including the crashing one: 120</button>
+      <button class="qopt" type="button">B · 60, whenever the crash happens</button>
+      <button class="qopt" type="button">C · Nothing; the rollout is simply dropped from the mean</button>
+      <p class="qwhy">The crashed tractor stays put, so its distance is charged for every remaining move, on top of a flat 60. An early crash is the most expensive event a plan can contain.</p>
+    </div>
+
+    <div class="quiz-score"></div>
+  </section>
+
+  <!-- ============ HOMEWORK ============ -->
+  <section class="section" id="homework">
+    <div class="section-kicker">
+      <span class="klabel">Before session 8</span>
+      <h2>Homework</h2>
+    </div>
+    <ol>
+      <li>In the widget, keep replanning on and try every horizon at K = 64. Then turn replanning off and do it again. Write down which setting the yard punishes hardest, and why the two columns differ.</li>
+      <li>In yard.py, set stick=0.0 in propose (uniform random moves) and rerun the replanning drive. Does the planner deliver more or fewer routes, and what does that tell you about the proposal prior?</li>
+      <li>Change the crash penalty in imagine from 60 to 10 and rerun both drives. Which number moves more, success or crashes, and what is the planner now willing to try?</li>
+      <li>For a decision system you know, write its "score" in the four terms used tonight: progress per step, a bonus at the goal, a penalty for failure, and how it treats disagreement between imagined outcomes. Mark the term nobody wrote down.</li>
+    </ol>
+  </section>
+
+  <!-- ============ OFFICIAL ============ -->
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Covered tonight</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Planning online in a learned latent space, with replanning</span><span class="note">Hafner et al. (2019), "Learning Latent Dynamics for Planning from Pixels". Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Sampling-based planning with uncertainty propagation</span><span class="note">Chua et al. (2018), probabilistic dynamics models and several rollouts per candidate. Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Random shooting, the score and model-predictive control on Gullhaven</span><span class="note">Constructed; the score is described from the bench engine's code; 23.3 and 58.3 percent are the bench canon; the widget computes in the page; the Python output above was run and copied exactly.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Planning with a learned model between real steps</span><span class="note">Sutton (1991), Dyna; Craik (1943) for the older idea. Both reported from the bibliographic record.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">Errors that grow along the horizon</span><span class="note">Named tonight; practitioner session 6, Lambert et al. (2022).</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">The planner exploiting the model, and ensembles against it</span><span class="note">Named tonight; practitioner session 8, Chua et al. (2018), Janner et al. (2019), Yu et al. (2020), Kidambi et al. (2020).</span></div>
+      <div class="covered-row"><span class="status pill light">○</span><span class="name">Value functions at the end of the horizon</span><span class="note">Reinforcement learning; a planned reinforcement learning sibling track covers value learning.</span></div>
+      <div class="covered-row"><span class="status pill light">○</span><span class="name">Network training</span><span class="note">Networks are black boxes here; see <a href="https://phoebefu6.github.io/learn-deep-learning-with-phoebe/">learn deep learning</a>.</span></div>
+    </div>
+    <p class="mono">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <!-- ============ CHEAT SHEET ============ -->
+  <section class="section" id="cheatsheet">
+    <div class="section-kicker">
+      <span class="klabel">Take this with you</span>
+      <h2>Cheat sheet</h2>
+    </div>
+    <div class="cheat">
+      <div class="cheat-item"><strong>Random shooting.</strong> Propose K sequences of H moves, imagine, score, act.</div>
+      <div class="cheat-item"><strong>Canon budget.</strong> K = 64, H = 8, 3 rollouts: up to 1,536 imagined moves per real move.</div>
+      <div class="cheat-item"><strong>Progress.</strong> Minus the distance to the crane after every imagined move.</div>
+      <div class="cheat-item"><strong>Goal and crash.</strong> +30 at the crane; a crash costs 60 plus the distance per move left.</div>
+      <div class="cheat-item"><strong>Judge a plan.</strong> Mean of its rollouts minus half their spread.</div>
+      <div class="cheat-item"><strong>Sticky proposals.</strong> Repeat the last move with p 0.5: straight runs, cheap prior.</div>
+      <div class="cheat-item"><strong>Replanning.</strong> Same model: 23.3% delivered driving whole plans, 58.3% replanning every move.</div>
+      <div class="cheat-item"><strong>Report both.</strong> Imagined 68.3% against real 58.3%: the planner finds the model's optimism.</div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p><strong>When the planner exploits the model.</strong> Give the planner a habitual log and watch it find the rows nobody logged, then fight back with an ensemble that penalises disagreement.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <div class="wrap">
+      <p>Practitioner session 7 of 10 · learn-world-models-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></p>
+      <nav class="pagenav">
+        <a href="p6-imagining-ahead-compounding-error.html">← Prev: Imagining ahead: compounding error</a>
+        <a href="p8-when-the-planner-exploits-the-model.html">Next: When the planner exploits the model →</a>
+      </nav>
+    </div>
+  </footer>
+
+</main>
+
+<script src="../assets/wmx-live.js?v=2"></script>
+<script src="../assets/app.js?v=1"></script>
+<script>
+(function () {
+  if (typeof WMX === "undefined") return;
+  var $ = function (id) { return document.getElementById(id); };
+  var kSel = $("gulp7-k"), hSel = $("gulp7-h"), repSel = $("gulp7-rep");
+  var out = $("gulp7-out"), verdict = $("gulp7-verdict"), self = $("gulp7-self");
+  if (!kSel || !out) return;
+  var ref = null;
+  function pct(x) { return (100 * x).toFixed(1) + "%"; }
+  function pts(x) { return (x >= 0 ? "+" : "-") + (100 * Math.abs(x)).toFixed(1); }
+  function row(label, r, cls) {
+    return "<tr" + (cls ? ' class="' + cls + '"' : "") + "><td>" + label + "</td><td>" + pct(r.imagined) + "</td><td><b>" + pct(r.real) + "</b></td><td>" + pts(r.gap) + "</td><td>" + pct(r.collisions) + "</td><td>" + r.moves.toFixed(1) + "</td></tr>";
+  }
+  function render() {
+    out.innerHTML = '<p class="sql-note">Computing: planning and driving 60 routes in your browser...</p>';
+    verdict.textContent = "...";
+    setTimeout(function () {
+      if (!ref) ref = { whole: WMX.run({ seed: 1219, logN: 3000, replan: false }), replan: WMX.run({ seed: 1219, logN: 3000, replan: true }) };
+      var K = Number(kSel.value), H = Number(hSel.value), rep = repSel.value === "on";
+      var you = WMX.run({ seed: 1219, logN: 3000, ensemble: 1, K: K, horizon: H, replan: rep });
+      var canon = K === 64 && H === 8;
+      var html = '<table class="sql-table"><thead><tr><th>Setting</th><th>Imagined</th><th>Real</th><th>Gap, pts</th><th>Crashes</th><th>Moves/route</th></tr></thead><tbody>';
+      html += row("Rung 2 · K 64, H 8, drive whole plans", ref.whole);
+      html += row("Rung 3 · K 64, H 8, replan every move", ref.replan);
+      html += row("Your setting · K " + K + ", H " + H + ", " + (rep ? "replan every move" : "drive whole plans"), you, "gulp7-you");
+      html += "</tbody></table>";
+      html += '<p class="sql-note">' + (canon ? "K and H at the canon: your row matches rung " + (rep ? "3" : "2") + "." : "Not the canon K and H: your numbers will differ from the prose.") + " Up to " + (K * 3 * H).toLocaleString("en-US") + " imagined moves per real move. Slides " + you.slides.toFixed(2) + " and gusts " + you.gusts.toFixed(2) + " per route in the true yard.</p>";
+      out.innerHTML = html;
+      var msg = "Your setting delivered " + pct(you.real) + " of 60 routes in the true yard (" + pct(you.collisions) + " crashed); inside the model it imagined " + pct(you.imagined) + ".";
+      if (!rep && H >= 16) msg += " A long plan driven to the end: every gust along it goes unanswered, and the tail of the plan is the least reliable part of the imagination.";
+      else if (!rep) msg += " Whole plans are driven blind between decisions; a gust in between is never answered.";
+      else msg += " Replanning drives only the first move of each plan, so a long horizon mainly changes how move 1 is chosen.";
+      if (K <= 8) msg += " With so few proposals, the best of them is often not safe.";
+      msg += " Each row is 60 routes: treat a difference of a few points as noise.";
+      verdict.textContent = msg;
+    }, 20);
+  }
+  [kSel, hSel, repSel].forEach(function (el) { el.addEventListener("change", render); });
+  var st = WMX.selfTestResult || WMX.selfTest();
+  self.textContent = st.pass
+    ? "Synthetic and constructed (seed 1219). The engine's " + st.checks.length + " self-checks pass in this browser."
+    : "The engine's self-check did not pass in this browser, so nothing above should be believed.";
+  render();
+})();
+</script>
+<style>
+  .gulp7-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .4rem 1rem; margin-bottom: .6rem; }
+  #gulp7-plan .sql-code { border: 1px solid var(--hairline); border-radius: 8px; max-width: 24rem; width: 100%; }
+  #gulp7-plan table.sql-table { margin: .6rem 0 .2rem; font-size: .85rem; }
+  #gulp7-plan tr.gulp7-you td { background: var(--indigo-50); font-weight: 600; }
+</style>
+</body>
+</html>

@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Practitioner session 4 of 10. Latent state: when one camera frame of Gullhaven Freight Yard, a constructed container yard, cannot tell whether a gust front is mid-push, compress the history of observations into a small state. Compressed spatial and temporal representations (Ha and Schmidhuber 2018), deterministic plus stochastic latent models (Hafner et al. 2019), a live widget and a Python build-along.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Latent state - learn world models with phoebe">
+<meta property="og:description" content="Practitioner session 4 of 10. Same frame, different futures: why the current observation is not always a state, and how a small memory of the past fixes the prediction.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/courses/p4-latent-state.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Latent state - learn world models with phoebe">
+<meta name="twitter:description" content="When one frame is not enough to predict the next, compress the past into a small state.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Practitioner session 4 · Latent state - learn world models with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=2">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-world-models-with-phoebe</a> / Practitioner session 4 of 10</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn World Models with Phoebe · Practitioner session 4 of 10</div>
+    <h1>Latent <span class="accent">state</span></h1>
+    <p class="sub">In the yard of sessions 1 to 3, the tractor's cell was the whole state. Tonight the wind gets a memory: gusts arrive in fronts that last several moves, and the camera sees the tractor, never the wind. The same frame can now have two different futures. You will watch the Markov property fail, compress the history of observations into a small state, see in a live widget how much better next-state prediction gets, meet the two learned versions of the idea (Ha and Schmidhuber 2018, Hafner et al. 2019) and build the history-augmented state in Python. Gullhaven Freight Yard and its gust-front variant are constructed; every number is computed in the page.</p>
+    <div class="chip-row">
+      <span class="chip level">🟡 Working depth</span>
+      <span class="chip audience">Analysts and engineers who will build the model</span>
+      <span class="chip audience">Anyone who has worked with event histories</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:3">3-18 · Same frame, two futures</span>
+      <span class="a3" style="flex:2">18-23 · Learned latent state</span>
+      <span class="a4" style="flex:5">23-45 · Build-along and Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ INTRO ============ -->
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>When the camera is not the state</h2>
+    </div>
+    <p class="lede">Gullhaven's yard (constructed) has a new rule tonight. In the main yard a gust in the lane was a fresh coin flip every move: probability 0.20, no memory. In the gust-front variant the wind is either gusting or calm, gusts still arrive one move in five on average, but the wind tends to keep its state from one move to the next. With wind memory 0.8, a gusting wind stays gusting with probability 0.84 and a calm wind starts gusting with probability 0.04. The yard camera records the tractor's cell and whether it crashed. It never records the wind.</p>
+
+    <div class="legend">
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">🔍 Every diagram zooms</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A test for whether an observation is a state: can two identical observations have different futures? A way to fix it: put a compressed piece of the past into the state. The live numbers (constructed, seed 1219, wind memory 0.8, 3,000 logged moves): on the 888 held-out moves where a gust could matter, a model keyed on the cell alone gives the actual outcome probability 0.708 on average; keyed on the cell plus what the last move said about the wind, 0.808; plus how many moves ago that was, 0.832. The raw previous cell, move and crash flag reach 0.799, but need 815 rows where the compressed version needs 250. The two learned versions of the idea, by author and year. And a Python file that builds the history-augmented state on the yard.</p>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Why one frame is often not enough<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Practitioner session 1 chose the state with one rule: it must be enough to predict the next state. The tractor's cell passed that test because every slide and gust was decided fresh on each move. Real worlds rarely cooperate. A single camera frame does not show which way a tractor is moving, how fast, or whether a gust front is halfway through a push. Those are facts about the past that change the future, and the frame has thrown them away.</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Hafner et al. (2019) learn a world model from pixels and plan with it. The model never treats one image as the state. It carries a learned latent state forward through time, updates it with each new image, and plans inside that latent space. They report needing far fewer episodes than model-free methods on image-based control tasks. Tonight's yard is the hand-sized version of the same move: the observation is not the state, so build one.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Words you will meet<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>Observation</strong> - what the sensor records at one step. Here: the cell and the crash flag.</li>
+          <li><strong>Markov property</strong> - the next state depends only on the current state and action, not on anything earlier. It is a property of the state you chose, not of the world.</li>
+          <li><strong>History</strong> - every observation and action so far. Always enough, almost always too big.</li>
+          <li><strong>Latent state</strong> - a small summary of the history, chosen or learned, that is enough to predict what comes next. "Latent" because nobody observes it directly.</li>
+          <li><strong>Partially observed</strong> - the usual name for a world whose observations are not states. A planner in such a world must act on its summary of the past.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 1 ============ -->
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers the Markov property and when it fails</span>
+      <h2>Same frame, two futures</h2>
+      <span class="tag concept">7 min live</span>
+    </div>
+    <p class="lede">Take one frame: a tractor at (4, 3), in the lower row of the crosswind lane, about to move east. If the last move ended one cell south of where it pointed, the wind was gusting a moment ago, and with memory 0.8 it is probably still gusting. If the last move went exactly where it pointed, the wind was calm and probably still is. The frame is identical. The futures are not.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn comparison of two pasts that lead to the same camera frame. Past A: the tractor at (3, 2) moved east and was seen at (4, 3), one cell south of where east points, so the wind was gusting. Past B: the tractor at (3, 3) moved east and was seen at (4, 3), so the wind was calm. Both pasts arrive at the same coral frame, tractor at (4, 3). Moving east next: after past A the crash probability is 0.84, after past B it is 0.04; the cell alone gives 0.20. Constructed gust-front variant, wind memory 0.8.">
+        <defs>
+          <filter id="gulp4aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="41" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp4aHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp4aAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp4aH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp4aL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp4aS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp4aK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gulp4aV { font: 800 16px Inter, sans-serif; fill: #034A64; }
+          .gulp4aN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gulp4aSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="60" width="220" height="76" rx="10" transform="rotate(-0.5 140 98)" fill="#FFFFFF"/>
+          <rect x="30" y="176" width="220" height="76" rx="10" transform="rotate(0.4 140 214)" fill="#FFFFFF"/>
+          <rect x="330" y="122" width="200" height="76" rx="10" transform="rotate(0.5 430 160)" fill="#E8835F"/>
+          <rect x="620" y="60" width="230" height="76" rx="10" transform="rotate(0.4 735 98)" fill="#FFFFFF"/>
+          <rect x="620" y="176" width="230" height="76" rx="10" transform="rotate(-0.4 735 214)" fill="#EAF5F9"/>
+          <path d="M252 104 L326 146" marker-end="url(#gulp4aAr)"/>
+          <path d="M252 208 L326 176" marker-end="url(#gulp4aAr)"/>
+          <path d="M532 146 L616 104" marker-end="url(#gulp4aAr)"/>
+          <path d="M532 176 L616 208" marker-end="url(#gulp4aAr)"/>
+          <!-- doodle: a wind streak the camera cannot see -->
+          <path d="M370 74 C390 64 410 84 430 74 C450 64 470 84 490 74"/>
+        </g>
+
+        <text class="gulp4aH" x="30" y="30">SAME FRAME, TWO PASTS (CONSTRUCTED GUST-FRONT VARIANT)</text>
+        <text class="gulp4aS" x="372" y="102">the wind: never in the frame</text>
+
+        <text class="gulp4aL" x="46" y="86">Past A: pushed</text>
+        <text class="gulp4aS" x="46" y="106">at (3, 2), moved east</text>
+        <text class="gulp4aS" x="46" y="124">seen at (4, 3), one cell south</text>
+        <text class="gulp4aL" x="46" y="202">Past B: calm</text>
+        <text class="gulp4aS" x="46" y="222">at (3, 3), moved east</text>
+        <text class="gulp4aS" x="46" y="240">seen at (4, 3), as pointed</text>
+
+        <text class="gulp4aL" x="346" y="150">The current frame</text>
+        <text class="gulp4aK" x="346" y="170">tractor at (4, 3), no crash</text>
+        <text class="gulp4aK" x="346" y="188">identical after A and B</text>
+
+        <text class="gulp4aL" x="636" y="86">Next move east, after A</text>
+        <text class="gulp4aV" x="636" y="108">crash p 0.84</text>
+        <text class="gulp4aS" x="636" y="126">the gust front is still here</text>
+        <text class="gulp4aL" x="636" y="202">Next move east, after B</text>
+        <text class="gulp4aV" x="636" y="224">crash p 0.04</text>
+        <text class="gulp4aS" x="636" y="242">calm tends to stay calm</text>
+
+        <text class="gulp4aN" x="30" y="284">Wind memory 0.8: gusting one move in five on average, as in the main yard. Keyed on the cell alone: p 0.20.</text>
+        <text class="gulp4aN" x="30" y="302">One frame, two different next-state rows. The cell is no longer a state: the Markov property fails.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral frame is what the camera records; the past that decides the next move is not in it.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>The test: identical observations, different futures<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>Ask it of your own data.</strong> Group logged steps by observation and action. If the spread of next observations inside a group shrinks once you also condition on something earlier, the observation was not a state. In the gust-front yard, conditioning (4, 3) east on the previous move moves the crash probability from 0.20 to 0.84 or 0.04. In the main yard it changes nothing, because the gusts have no memory.</p>
+        <p><strong>The Markov property belongs to your choice of state.</strong> The world is the same either way. Choose the cell and the yard is not Markov; choose the cell plus the wind and it is. The work is finding a state that is Markov and still small.</p>
+        <p><strong>The cost of ignoring it.</strong> A model keyed on the cell alone averages the two pasts into one row: 0.20 crash risk everywhere in the lane. A planner reading that row will drive into a gust front it could have seen coming one move earlier.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Other ways the yard could hide its state<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>Momentum.</strong> If a tractor that slid on the wet row kept sliding next move, the frame would not show whether the last move slid. Same fix: remember the last displacement.</li>
+          <li><strong>A noisy view.</strong> If the camera sometimes reported the neighbouring cell, one frame would be a guess at the cell; several frames together pin it down.</li>
+          <li><strong>A partial view.</strong> If the camera covered only part of the yard, the state would include where the tractor probably is when it is out of sight.</li>
+        </ul>
+        <p>Each is the same pattern: the observation drops information that the past still carries. Tonight's widget covers the wind; the homework asks you to sketch one of the others.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 2 ============ -->
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers compressing a history of observations into a small state</span>
+      <h2>Compress the past into a small state</h2>
+      <span class="tag concept">8 min live</span>
+    </div>
+    <p class="lede">The full history is always a valid state and almost always useless: it never repeats, so a model keyed on it never sees the same row twice. The craft is compression. Keep the part of the past that changes the future, drop the rest. On the yard you can do it by hand, which is the best way to understand what a learned latent state is for.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn two-row pipeline. Top row, the method of Ha and Schmidhuber 2018: observations, a frame every step, go into a spatial code that squeezes each frame into a short vector, then a temporal memory in coral that carries the past forward as a state, with a loop arrow back into itself, then a small controller, state in and action out. Bottom row, the constructed Gullhaven variant: the cell and crash flag, already small, then the last wind evidence and moves since, written by hand, then the planner reading the cell plus memory.">
+        <defs>
+          <filter id="gulp4bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="43" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp4bHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp4bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp4bH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp4bL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp4bS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp4bK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gulp4bA { font: 700 11px Inter, sans-serif; fill: #046B90; }
+          .gulp4bN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gulp4bSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="62" width="160" height="66" rx="10" transform="rotate(-0.5 110 95)" fill="url(#gulp4bHc)"/>
+          <rect x="240" y="62" width="180" height="66" rx="10" transform="rotate(0.4 330 95)" fill="#FFFFFF"/>
+          <rect x="470" y="62" width="180" height="66" rx="10" transform="rotate(-0.4 560 95)" fill="#E8835F"/>
+          <rect x="700" y="62" width="150" height="66" rx="10" transform="rotate(0.5 775 95)" fill="#FFFFFF"/>
+          <path d="M192 95 L236 95" marker-end="url(#gulp4bAr)"/>
+          <path d="M422 95 L466 95" marker-end="url(#gulp4bAr)"/>
+          <path d="M652 95 L696 95" marker-end="url(#gulp4bAr)"/>
+          <path d="M610 130 C610 162 510 162 510 134" marker-end="url(#gulp4bAr)"/>
+          <rect x="30" y="192" width="160" height="66" rx="10" transform="rotate(0.4 110 225)" fill="url(#gulp4bHc)"/>
+          <rect x="240" y="192" width="180" height="66" rx="10" transform="rotate(-0.4 330 225)" fill="#FFFFFF"/>
+          <rect x="470" y="192" width="180" height="66" rx="10" transform="rotate(0.5 560 225)" fill="#EAF5F9"/>
+          <rect x="700" y="192" width="150" height="66" rx="10" transform="rotate(-0.5 775 225)" fill="#FFFFFF"/>
+          <path d="M192 225 L236 225" marker-end="url(#gulp4bAr)"/>
+          <path d="M422 225 L466 225" marker-end="url(#gulp4bAr)"/>
+          <path d="M652 225 L696 225" marker-end="url(#gulp4bAr)"/>
+          <!-- doodle: a stack of frames -->
+          <rect x="812" y="10" width="26" height="18" rx="2" fill="#FFFFFF"/>
+          <rect x="842" y="10" width="26" height="18" rx="2" fill="#FFFFFF"/>
+        </g>
+
+        <text class="gulp4bH" x="30" y="24">COMPRESS EACH FRAME, THEN COMPRESS TIME</text>
+        <text class="gulp4bA" x="200" y="48">the method, Ha and Schmidhuber (2018)</text>
+        <text class="gulp4bA" x="30" y="180">the gust-front yard, compressed by hand (constructed)</text>
+
+        <text class="gulp4bK" x="46" y="90">Observations</text>
+        <text class="gulp4bK" x="46" y="108">a frame every step</text>
+        <text class="gulp4bL" x="256" y="90">Spatial code</text>
+        <text class="gulp4bS" x="256" y="108">each frame squeezed</text>
+        <text class="gulp4bS" x="256" y="122">into a short vector</text>
+        <text class="gulp4bL" x="486" y="90">Temporal memory</text>
+        <text class="gulp4bK" x="486" y="108">carries the past</text>
+        <text class="gulp4bK" x="486" y="122">forward as a state</text>
+        <text class="gulp4bL" x="716" y="90">Small controller</text>
+        <text class="gulp4bS" x="716" y="108">state in, move out</text>
+
+        <text class="gulp4bK" x="46" y="220">Cell, crash flag</text>
+        <text class="gulp4bK" x="46" y="238">what the camera sees</text>
+        <text class="gulp4bL" x="256" y="220">Already small</text>
+        <text class="gulp4bS" x="256" y="238">one cell is one number</text>
+        <text class="gulp4bL" x="486" y="216">Last wind evidence</text>
+        <text class="gulp4bS" x="486" y="234">gust, calm or unknown,</text>
+        <text class="gulp4bS" x="486" y="250">and moves since</text>
+        <text class="gulp4bL" x="716" y="220">The planner</text>
+        <text class="gulp4bS" x="716" y="238">cell plus memory</text>
+
+        <text class="gulp4bN" x="30" y="284">The method learns both compressions with networks. On the yard the memory is written by hand, so you can see it.</text>
+        <text class="gulp4bN" x="30" y="302">The loop under the coral box is the point: the memory reads its own previous value plus the newest code.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral box is the temporal memory; everything the frame forgot has to live there.</figcaption>
+    </figure>
+
+    <div class="wk" id="gulp4-state">
+      <div class="wk-head">
+        <b>Live</b>
+        <span class="wk-hint">Constructed, declared here: the gust-front variant of Gullhaven yard. The yard, slides and stacks are the bench engine's; the wind is gusting or calm, gusting one move in five on average, and keeps its state with the memory you pick (0 is the main yard's memoryless gust). Logs of random moves from random cells, 20 moves each, seed 1219; 3,000 fresh held-out moves. Real: five count models, each keyed on a different state, backing off to the cell-only row when their row was never logged.</span>
+      </div>
+      <div class="wk-body">
+        <div class="gulp4-grid">
+          <div><label class="sql-label" for="gulp4-mem">Wind memory</label>
+          <select class="sql-code" id="gulp4-mem"><option value="0">0, memoryless (the main yard)</option><option value="0.3">0.3</option><option value="0.6">0.6</option><option value="0.8" selected>0.8, gust fronts</option><option value="0.9">0.9</option></select></div>
+          <div><label class="sql-label" for="gulp4-n">Logged moves for training</label>
+          <select class="sql-code" id="gulp4-n"><option value="1000">1,000</option><option value="3000" selected>3,000</option><option value="30000">30,000</option></select></div>
+        </div>
+        <div id="gulp4-out"></div>
+        <p class="sql-note" id="gulp4-verdict">...</p>
+      </div>
+      <div class="wk-foot" id="gulp4-self">...</div>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Reading the widget at its defaults<span class="mini">5 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>The cell alone: 0.708.</strong> On the 888 held-out moves where a gust could change the outcome, that is the average probability the model gave to what actually happened. Its row says "gust one time in five" whatever came before.</li>
+          <li><strong>The raw previous cell, move and crash flag: 0.799.</strong> This holds everything the last move revealed. It also splits the table into 815 rows, many seen only a few times, and 5.5 percent of held-out moves land on a row it never logged.</li>
+          <li><strong>What the last move said about the wind: 0.808.</strong> The part of the raw version that matters, compressed to three values (pushed, calm, could not tell): 250 rows, almost all well filled, and slightly better.</li>
+          <li><strong>That, plus how many moves ago: 0.832.</strong> A memory that survives a move outside the lane. This is the hand-written version of a recurrent latent state.</li>
+          <li><strong>The true wind: 0.992.</strong> The ceiling nobody can reach, because nobody observes the wind. It tells you how much is still left in the past that the summaries miss.</li>
+        </ul>
+        <p>Now set the wind memory to 0. Every history-augmented row falls back to roughly the cell-only score (0.706 for the cell; 0.715, 0.710 and 0.711 with history): in a memoryless yard the past carries nothing, and the cell really is a state. Your numbers will differ if you change the log size; that is the point of the second control.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Why compression matters more when data is short<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>A bigger state makes the model more able to be right and less able to learn. The raw previous cell, move and crash flag contain everything the three-valued wind evidence does, but every extra distinction splits the logged moves into thinner rows. Set the log to 1,000 moves and the raw version backs off on far more held-out moves and falls clearly behind the compressed state; set it to 30,000 and the two meet, the raw one still paying with more than three times the rows. This is the same trade practitioner session 1 named for the tractor's load and the time of day, now applied to time itself.</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Ha and Schmidhuber (2018) split the job in two: a generative model compresses each frame into a short spatial code, and a second model compresses the sequence of codes over time. A very small policy reading those compressed features was enough to solve their tasks, and they could even train the agent entirely inside the model's own generated sequences and transfer it back to the real environment. Compression is what made the controller small.</p>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 3 ============ -->
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers learned latent models with deterministic and stochastic parts</span>
+      <h2>Learning the latent state</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">On the yard you knew which piece of the past mattered, so you wrote the memory by hand. In a world seen through pixels nobody knows, so a network learns the summary. The networks are black boxes here (training them is the subject of <a href="https://phoebefu6.github.io/learn-deep-learning-with-phoebe/">learn deep learning</a>); what matters is the shape of the state they learn and the objective that shapes it.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn latent model unrolled over three steps, t, t plus 1 and t plus 2, after Hafner et al. 2019. Top row: deterministic memory boxes linked left to right by arrows labelled move. Middle row: stochastic samples; the one at t plus 1 is coral and labelled the wind, sampled. Bottom row: the frame at t is observed and feeds the sample at t; the frames at t plus 1 and t plus 2 are hatched, predicted from the samples. Right panel: the multi-step objective scores the state at t on what it predicts one, two and more moves ahead.">
+        <defs>
+          <filter id="gulp4cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="47" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp4cHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp4cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp4cH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp4cL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp4cS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp4cK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gulp4cA { font: 700 11px Inter, sans-serif; fill: #046B90; }
+          .gulp4cN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gulp4cSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="50" y="62" width="140" height="50" rx="8" transform="rotate(-0.5 120 87)" fill="#FFFFFF"/>
+          <rect x="250" y="62" width="140" height="50" rx="8" transform="rotate(0.4 320 87)" fill="#FFFFFF"/>
+          <rect x="450" y="62" width="140" height="50" rx="8" transform="rotate(-0.4 520 87)" fill="#FFFFFF"/>
+          <path d="M192 90 L246 90" marker-end="url(#gulp4cAr)"/>
+          <path d="M392 90 L446 90" marker-end="url(#gulp4cAr)"/>
+          <rect x="50" y="152" width="140" height="50" rx="8" transform="rotate(0.4 120 177)" fill="url(#gulp4cHc)"/>
+          <rect x="250" y="152" width="140" height="50" rx="8" transform="rotate(-0.5 320 177)" fill="#E8835F"/>
+          <rect x="450" y="152" width="140" height="50" rx="8" transform="rotate(0.4 520 177)" fill="url(#gulp4cHc)"/>
+          <path d="M120 114 L120 148" marker-end="url(#gulp4cAr)"/>
+          <path d="M320 114 L320 148" marker-end="url(#gulp4cAr)"/>
+          <path d="M520 114 L520 148" marker-end="url(#gulp4cAr)"/>
+          <path d="M192 168 L246 112" marker-end="url(#gulp4cAr)"/>
+          <path d="M392 168 L446 112" marker-end="url(#gulp4cAr)"/>
+          <rect x="50" y="244" width="140" height="44" rx="8" transform="rotate(-0.4 120 266)" fill="#EAF5F9"/>
+          <rect x="250" y="244" width="140" height="44" rx="8" transform="rotate(0.5 320 266)" fill="url(#gulp4cHc)"/>
+          <rect x="450" y="244" width="140" height="44" rx="8" transform="rotate(-0.5 520 266)" fill="url(#gulp4cHc)"/>
+          <path d="M120 242 L120 206" marker-end="url(#gulp4cAr)"/>
+          <path d="M320 204 L320 240" marker-end="url(#gulp4cAr)"/>
+          <path d="M520 204 L520 240" marker-end="url(#gulp4cAr)"/>
+          <rect x="640" y="62" width="210" height="226" rx="10" transform="rotate(0.4 745 175)" fill="#FFFFFF"/>
+          <!-- doodle: a gust streak -->
+          <path d="M340 222 C350 216 360 228 370 222 C378 217 384 224 388 222"/>
+        </g>
+
+        <text class="gulp4cH" x="30" y="24">A LEARNED LATENT STATE, UNROLLED (AFTER HAFNER ET AL. 2019)</text>
+        <text class="gulp4cA" x="112" y="50">t</text>
+        <text class="gulp4cA" x="300" y="50">t + 1</text>
+        <text class="gulp4cA" x="500" y="50">t + 2</text>
+        <text class="gulp4cA" x="200" y="80">move</text>
+        <text class="gulp4cA" x="400" y="80">move</text>
+
+        <text class="gulp4cL" x="62" y="84">deterministic</text>
+        <text class="gulp4cS" x="62" y="102">memory of the past</text>
+        <text class="gulp4cL" x="262" y="84">deterministic</text>
+        <text class="gulp4cS" x="262" y="102">memory of the past</text>
+        <text class="gulp4cL" x="462" y="84">deterministic</text>
+        <text class="gulp4cS" x="462" y="102">memory of the past</text>
+
+        <text class="gulp4cK" x="62" y="174">stochastic part</text>
+        <text class="gulp4cK" x="62" y="192">fixed by the frame</text>
+        <text class="gulp4cL" x="262" y="174">stochastic part</text>
+        <text class="gulp4cK" x="262" y="192">the wind, sampled</text>
+        <text class="gulp4cK" x="462" y="174">stochastic part</text>
+        <text class="gulp4cK" x="462" y="192">sampled again</text>
+
+        <text class="gulp4cL" x="62" y="264">frame at t</text>
+        <text class="gulp4cS" x="62" y="280">observed</text>
+        <text class="gulp4cK" x="262" y="264">predicted frame</text>
+        <text class="gulp4cK" x="462" y="264">predicted frame</text>
+
+        <text class="gulp4cL" x="656" y="88">Multi-step objective</text>
+        <text class="gulp4cS" x="656" y="108">score the state at t on what</text>
+        <text class="gulp4cS" x="656" y="124">it predicts 1, 2 and more</text>
+        <text class="gulp4cS" x="656" y="140">moves ahead, not only next</text>
+        <text class="gulp4cL" x="656" y="176">Deterministic path</text>
+        <text class="gulp4cS" x="656" y="194">carries memory reliably</text>
+        <text class="gulp4cL" x="656" y="230">Stochastic part</text>
+        <text class="gulp4cS" x="656" y="248">keeps several futures open</text>
+        <text class="gulp4cS" x="656" y="264">instead of averaging them</text>
+
+        <text class="gulp4cN" x="30" y="314">Hatched: what the model imagines. Only the frame at t is data; every later box is the model's own prediction.</text>
+        <text class="gulp4cN" x="30" y="332">Networks are black boxes here; the yard's hand-written memory plays the deterministic part.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral box is the stochastic part: the gust front the model cannot know for certain, sampled rather than averaged.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Two parts, one objective<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>A deterministic part, for memory.</strong> Hafner et al. (2019) give the latent state a path that is updated without randomness, so information about the past can travel many steps without being lost in noise. On the yard it is the "moves since the last wind evidence" counter: it never forgets by accident.</p>
+        <p><strong>A stochastic part, for what cannot be known.</strong> Even with perfect memory, the wind can turn. A purely deterministic model would predict the average of "pushed" and "not pushed", a tractor half a cell south, which never happens. A stochastic part lets the model sample one future at a time, so a planner sees the crash in some rollouts and the clear lane in others.</p>
+        <p><strong>A multi-step objective.</strong> They train the latent state to predict several steps ahead, not only the next one. A state that only has to predict one move can get away with forgetting what matters three moves later; the multi-step objective punishes that. Practitioner session 6 shows what happens to one-step models chained over many moves.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Where the learned latent state goes next<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Once a compact latent state exists, planning and learning can happen inside it. Hafner et al. (2020) learn behaviours by imagining trajectories in the compact latent state space of a learned world model, reported on 20 visual control tasks; practitioner session 7 plans inside the yard's model the same way. What the latent state is trained to reconstruct is a separate, open question: rebuilding every pixel keeps detail the task may not need, and predicting in an embedding space risks collapse. Neither is settled as better in general; practitioner session 5 lays out both sides.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ BUILD-ALONG ============ -->
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Build a history-augmented state for the yard in Python</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">You will write the gust-front yard, log moves the way the camera sees them, turn each observed move into a piece of wind evidence, and score four choices of state on held-out moves. The figure is the heart of it: how one observed move becomes "gust", "calm" or "could not tell".</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn flow of the wind_evidence function. One logged move, cell, move and next cell, is replayed twice: the outcomes if the wind was calm, and the outcomes if it was gusting. If the two sets are the same, the move could not show the wind and the answer is a question mark. Otherwise the observed outcome is in the calm set, so calm, or it is not, so gust, in coral. The answer becomes part of the state for the next move.">
+        <defs>
+          <filter id="gulp4dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="49" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp4dHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp4dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp4dH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp4dL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp4dS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp4dK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gulp4dN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gulp4dSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="104" width="170" height="70" rx="10" transform="rotate(-0.5 115 139)" fill="url(#gulp4dHc)"/>
+          <rect x="250" y="62" width="200" height="56" rx="10" transform="rotate(0.4 350 90)" fill="#FFFFFF"/>
+          <rect x="250" y="160" width="200" height="56" rx="10" transform="rotate(-0.4 350 188)" fill="#FFFFFF"/>
+          <rect x="500" y="110" width="140" height="58" rx="10" transform="rotate(0.5 570 139)" fill="#EAF5F9"/>
+          <rect x="690" y="56" width="160" height="40" rx="8" transform="rotate(-0.4 770 76)" fill="#FFFFFF"/>
+          <rect x="690" y="120" width="160" height="40" rx="8" transform="rotate(0.4 770 140)" fill="#B5DDEB"/>
+          <rect x="690" y="184" width="160" height="40" rx="8" transform="rotate(-0.4 770 204)" fill="#E8835F"/>
+          <path d="M202 128 L246 96" marker-end="url(#gulp4dAr)"/>
+          <path d="M202 150 L246 182" marker-end="url(#gulp4dAr)"/>
+          <path d="M452 96 L496 128" marker-end="url(#gulp4dAr)"/>
+          <path d="M452 182 L496 152" marker-end="url(#gulp4dAr)"/>
+          <path d="M642 128 L686 80" marker-end="url(#gulp4dAr)"/>
+          <path d="M642 139 L686 139" marker-end="url(#gulp4dAr)"/>
+          <path d="M642 150 L686 198" marker-end="url(#gulp4dAr)"/>
+          <!-- doodle: a yard tractor -->
+          <rect x="60" y="200" width="44" height="18" rx="3" fill="#FFFFFF"/>
+          <rect x="88" y="190" width="16" height="10" rx="2" fill="#FFFFFF"/>
+          <circle cx="70" cy="222" r="4" fill="#FFFFFF"/>
+          <circle cx="96" cy="222" r="4" fill="#FFFFFF"/>
+        </g>
+
+        <text class="gulp4dH" x="30" y="30">WHAT wind_evidence() DOES WITH ONE OBSERVED MOVE</text>
+
+        <text class="gulp4dK" x="46" y="132">one logged move</text>
+        <text class="gulp4dK" x="46" y="150">cell, move, next cell</text>
+        <text class="gulp4dL" x="266" y="86">Replay it calm</text>
+        <text class="gulp4dS" x="266" y="104">outcomes with no gust</text>
+        <text class="gulp4dL" x="266" y="184">Replay it gusting</text>
+        <text class="gulp4dS" x="266" y="202">outcomes with a gust</text>
+        <text class="gulp4dL" x="516" y="136">Same two sets?</text>
+        <text class="gulp4dS" x="516" y="154">then the wind hid</text>
+        <text class="gulp4dL" x="706" y="81">"?" could not tell</text>
+        <text class="gulp4dL" x="706" y="145">"calm"</text>
+        <text class="gulp4dL" x="706" y="209">"gust"</text>
+        <text class="gulp4dS" x="120" y="214">tractor</text>
+
+        <text class="gulp4dN" x="30" y="256">Only observed columns go in; the true wind is never read. The answer is stored with the next move as its memory.</text>
+        <text class="gulp4dN" x="30" y="274">Outside the lane both sets match, so most moves say "?". That is why a memory of older evidence helps.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral answer is the one that changes the next prediction most: a gust a moment ago means a gust front now.</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step"><div>
+        <h4>Write the yard with a hidden wind</h4>
+        <p>Save the code below as latent_yard.py in a scratch folder. The yard and the slide rule are the ones from practitioner session 1. The new piece is MEMORY: the wind is gusting or calm, gusting one move in five on average, and keeps its state from move to move. step() takes the wind as an argument, so the yard knows it; nothing you log later will.</p>
+        <div class="prompt-box good"><span class="label">latent_yard.py</span># Gullhaven with gust fronts (constructed): the camera sees the cell, never the wind.
+import random
+from collections import Counter, defaultdict
+
+YARD = ["####.....G",
+        "####.####.",
+        "S.........",
+        "..........",
+        ".########.",
+        "....~~...."]
+MOVES = [(0, -1), (1, 0), (0, 1), (-1, 0)]          # N, E, S, W
+P_SLIDE = 0.50
+MEMORY = 0.8                                          # 0 = the main yard's memoryless gusts
+P_STAY_GUSTY = 0.2 + 0.8 * MEMORY                     # 0.84
+P_START_GUST = 0.2 * (1 - MEMORY)                     # 0.04; gusting 1 move in 5 on average
+
+def blocked(x, y):
+    return not (0 &lt;= x &lt; 10 and 0 &lt;= y &lt; 6) or YARD[y][x] == "#"
+
+def lane(x, y):
+    return y in (2, 3) and 1 &lt;= x &lt;= 8
+
+def step(x, y, a, slide, gusting):
+    """One true move. Returns (x, y, crashed)."""
+    dx, dy = MOVES[a]
+    for _ in range(2 if (YARD[y][x] == "~" and slide) else 1):
+        if blocked(x + dx, y + dy):
+            return x, y, True
+        x, y = x + dx, y + dy
+    if gusting and lane(x, y) and YARD[y][x] != "G":
+        if blocked(x, y + 1):
+            return x, y, True
+        y += 1
+    return x, y, False
+
+def wind_evidence(x, y, a, outcome):
+    """What one observed move says about the wind: 'gust', 'calm' or '?'."""
+    calm = {step(x, y, a, s, False) for s in (False, True)}
+    gust = {step(x, y, a, s, True) for s in (False, True)}
+    if calm == gust:
+        return "?"                                    # the wind could not have shown
+    return "calm" if outcome in calm else "gust"
+
+CELLS = [(x, y) for y in range(6) for x in range(10) if YARD[y][x] not in "#G"]</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Log moves the way the camera sees them</h4>
+        <p>Append make_log(). Each logged row keeps the cell, the move and the next cell, plus three ways of carrying the past: the raw previous cell, move and crash flag, the wind evidence from the previous move, and the true wind, which you keep only to measure the ceiling. Episodes are 20 random moves from a random cell, as in the bench; a new episode starts with no past.</p>
+        <div class="prompt-box good"><span class="label">latent_yard.py, continued</span>def make_log(rng, n):
+    log, gusting, prev, raw, t = [], rng.random() &lt; 0.2, "?", None, 0
+    x, y = rng.choice(CELLS)
+    for _ in range(n):
+        a = rng.randrange(4)
+        out = step(x, y, a, rng.random() &lt; P_SLIDE, gusting)
+        log.append({"cell": (x, y), "a": a, "next": out,
+                    "prev_ev": prev, "prev_raw": raw, "wind": "gust" if gusting else "calm",
+                    "exposed": wind_evidence(x, y, a, out) != "?"})
+        prev, raw = wind_evidence(x, y, a, out), ((x, y), a, out[2])
+        gusting = rng.random() &lt; (P_STAY_GUSTY if gusting else P_START_GUST)
+        t += 1
+        if t == 20 or YARD[out[1]][out[0]] == "G":
+            (x, y), prev, raw, t = rng.choice(CELLS), "?", None, 0
+        else:
+            x, y = out[0], out[1]
+    return log</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Score four choices of state</h4>
+        <p>Append the scoring block and run <code>python3 latent_yard.py</code>. Each choice of state is a function from a logged row to a key; the model is a count table keyed on (state, move), backing off to the cell-only row when its own row was never logged. The score is the average probability the model gave to what actually happened, on the held-out moves a gust could have changed.</p>
+        <div class="prompt-box good"><span class="label">latent_yard.py, continued</span>STATES = {
+    "cell only":                 lambda m: m["cell"],
+    "cell + last cell and move": lambda m: (m["cell"], m["prev_raw"]),
+    "cell + last move's wind":   lambda m: (m["cell"], m["prev_ev"]),
+    "cell + true wind (unseen)": lambda m: (m["cell"], m["wind"]),
+}
+
+rng = random.Random(1219)
+train, test = make_log(rng, 3000), make_log(rng, 3000)
+exposed = [m for m in test if m["exposed"]]
+print(len(exposed), "of", len(test), "held-out moves could be pushed by a gust")
+
+for name, state in STATES.items():
+    table, backup = defaultdict(Counter), defaultdict(Counter)
+    for m in train:
+        table[state(m), m["a"]][m["next"]] += 1
+        backup[m["cell"], m["a"]][m["next"]] += 1
+    p_sum = 0.0
+    for m in exposed:
+        counts = table.get((state(m), m["a"])) or backup[m["cell"], m["a"]]
+        p_sum += counts[m["next"]] / sum(counts.values())
+    print(f"{name:27s} {len(table):4d} rows   p(what happened) = {p_sum / len(exposed):.3f}")</div>
+        <div class="prompt-box good"><span class="label">Output</span>973 of 3000 held-out moves could be pushed by a gust
+cell only                    156 rows   p(what happened) = 0.715
+cell + last cell and move    799 rows   p(what happened) = 0.823
+cell + last move's wind      250 rows   p(what happened) = 0.829
+cell + true wind (unseen)    291 rows   p(what happened) = 0.991</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Read what you built</h4>
+        <p>The ordering matches the widget, though the numbers do not: Python's random stream differs from the page's, so the same yard gives slightly different logs. The cell alone gives the actual outcome 0.715. The raw previous cell, move and crash flag lift it to 0.823, at the price of 799 rows. Compressing the part that matters into one of three words reaches 0.829 with 250 rows. The true wind sits at 0.991, out of reach. Now set MEMORY = 0 and rerun: run it and read the output, and check whether the past still earns its rows. Then try adding a "moves since the last evidence" counter to prev_ev, the hand-written recurrent memory from the widget.</p>
+      </div></div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>The habit to keep.</strong> Before you trust a state, group your logs by it and look for rows whose futures still split on something earlier. If they do, the state is missing a piece of the past. Add the smallest summary that closes the split, and check that your data can still fill the bigger table.</p>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">In the gust-front yard (constructed), two logged moves both start at (4, 3) and move east, yet one crashes far more often depending on the move before. What does that tell you?</p>
+      <button class="qopt" type="button">A · The log has errors and those moves should be dropped</button>
+      <button class="qopt" type="button">B · The cell is not a state here: the Markov property fails, and the past must enter the state</button>
+      <button class="qopt" type="button">C · The crash risk is random, so nothing can predict it</button>
+      <p class="qwhy">Identical observations with different futures is the signature of a missing piece of state. Conditioning on the previous move moves the crash risk from 0.20 to 0.84 or 0.04.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">At the widget's defaults, the raw previous cell, move and crash flag score 0.799 with 815 rows, and the three-valued wind evidence scores 0.808 with 250 rows. Why does the smaller state do at least as well?</p>
+      <button class="qopt" type="button">A · The raw history contains less information</button>
+      <button class="qopt" type="button">B · The wind evidence reads the true wind</button>
+      <button class="qopt" type="button">C · It keeps what changes the future and drops the rest, so 3,000 moves fill 250 rows well instead of 815 rows thinly</button>
+      <p class="qwhy">The raw history holds at least as much information, and the evidence is computed from observations only. Compression keeps pace with a third of the rows because a count model, like any learned model, pays for every row it has to fill; with less data the gap widens in its favour.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">Why does the latent model of Hafner et al. (2019) have a stochastic part as well as a deterministic one?</p>
+      <button class="qopt" type="button">A · So it can sample one of several possible futures instead of predicting their average, while the deterministic path carries memory</button>
+      <button class="qopt" type="button">B · Because randomness makes training faster</button>
+      <button class="qopt" type="button">C · To replace the multi-step objective</button>
+      <p class="qwhy">An average of "pushed" and "not pushed" is a future that never happens. The deterministic path keeps the past reliably; the stochastic part keeps the open futures; the multi-step objective makes both serve predictions several moves ahead.</p>
+    </div>
+
+    <div class="quiz-score"></div>
+  </section>
+
+  <!-- ============ HOMEWORK ============ -->
+  <section class="section" id="homework">
+    <div class="section-kicker">
+      <span class="klabel">Before session 5</span>
+      <h2>Homework</h2>
+    </div>
+    <ol>
+      <li>In the widget, set the log size to 1,000 and then 30,000 at wind memory 0.8. For which state does the score move most with the log size, and why?</li>
+      <li>Add a "moves since the last evidence" counter to prev_ev in latent_yard.py (cap it at 3). Does it beat the plain wind evidence on your run?</li>
+      <li>Sketch, in a few lines of the same step() function, a yard where a tractor that slid keeps sliding next move. What is the smallest piece of the past that would make the cell a state again?</li>
+      <li>For a system you know, find one observation that is not a state: two identical readings with different futures. Write down what from the past would separate them.</li>
+    </ol>
+  </section>
+
+  <!-- ============ OFFICIAL ============ -->
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Covered tonight</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Compressed spatial and temporal representation, small controller</span><span class="note">Ha and Schmidhuber (2018), "World Models". Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Latent dynamics with deterministic and stochastic parts, multi-step objective</span><span class="note">Hafner et al. (2019), "Learning Latent Dynamics for Planning from Pixels". Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">The gust-front variant and its history-augmented states</span><span class="note">Constructed; the widget computes every number in the page; the Python output above was run and copied exactly.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">Imagining inside the latent space</span><span class="note">Named tonight; Hafner et al. (2020), in practitioner sessions 6 and 7.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">What the latent state should predict: pixels or meaning</span><span class="note">Contested; practitioner session 5.</span></div>
+      <div class="covered-row"><span class="status pill light">○</span><span class="name">Network training</span><span class="note">Networks are black boxes here; see <a href="https://phoebefu6.github.io/learn-deep-learning-with-phoebe/">learn deep learning</a>.</span></div>
+    </div>
+    <p class="mono">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <!-- ============ CHEAT SHEET ============ -->
+  <section class="section" id="cheatsheet">
+    <div class="section-kicker">
+      <span class="klabel">Take this with you</span>
+      <h2>Cheat sheet</h2>
+    </div>
+    <div class="cheat">
+      <div class="cheat-item"><strong>Markov test.</strong> Identical observations, different futures: not a state.</div>
+      <div class="cheat-item"><strong>A choice, not a fact.</strong> The Markov property belongs to the state you picked.</div>
+      <div class="cheat-item"><strong>History.</strong> Always enough, never repeats, so a model cannot learn from it raw.</div>
+      <div class="cheat-item"><strong>Latent state.</strong> A small summary of the past that predicts as well as the past.</div>
+      <div class="cheat-item"><strong>Yard, defaults.</strong> Cell 0.708; raw past 0.799; wind evidence 0.808; plus age 0.832 (constructed).</div>
+      <div class="cheat-item"><strong>Memory 0.</strong> History adds nothing; the cell was a state all along.</div>
+      <div class="cheat-item"><strong>Learned version.</strong> Compress frames, then time (Ha and Schmidhuber 2018).</div>
+      <div class="cheat-item"><strong>Two parts.</strong> Deterministic memory, stochastic futures, multi-step objective (Hafner et al. 2019).</div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p><strong>Predict pixels or predict meaning.</strong> What should the latent state be trained to predict: every pixel of the next frame, or its representation? Reconstruction, joint embedding, and the collapse problem.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <div class="wrap">
+      <p>Practitioner session 4 of 10 · learn-world-models-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></p>
+      <nav class="pagenav">
+        <a href="p3-coverage-and-the-cell-nobody-visited.html">← Prev: Coverage and the cell nobody visited</a>
+        <a href="p5-predict-pixels-or-predict-meaning.html">Next: Predict pixels or predict meaning →</a>
+      </nav>
+    </div>
+  </footer>
+
+</main>
+
+<script src="../assets/wmx-live.js?v=2"></script>
+<script src="../assets/app.js?v=1"></script>
+<script>
+(function () {
+  if (typeof WMX === "undefined") return;
+  var memSel = document.getElementById("gulp4-mem"), nSel = document.getElementById("gulp4-n");
+  var out = document.getElementById("gulp4-out"), verdict = document.getElementById("gulp4-verdict"), self = document.getElementById("gulp4-self");
+  if (!memSel || !out) return;
+
+  // The gust-front variant (constructed): the bench yard, with a wind that keeps its state.
+  function latentBench(WMX, opts) {
+    var seed = opts.seed, rho = opts.rho, N = opts.N, NT = opts.NT || 3000;
+    var pGG = 0.2 + 0.8 * rho, pCG = 0.2 * (1 - rho);
+    var FREE = WMX.FREE, GOAL = WMX.GOAL;
+    function calmSet(s, a) {
+      var o = {}, r;
+      r = WMX.trueStep(s, a, 0.0, 0.99, false); o[r.s * 2 + (r.collide ? 1 : 0)] = 1;
+      r = WMX.trueStep(s, a, 0.99, 0.99, false); o[r.s * 2 + (r.collide ? 1 : 0)] = 1;
+      return o;
+    }
+    function gustCanMatter(s, a) {
+      var c = calmSet(s, a);
+      var g1 = WMX.trueStep(s, a, 0.0, 0.0, false), g2 = WMX.trueStep(s, a, 0.99, 0.0, false);
+      return !c[g1.s * 2 + (g1.collide ? 1 : 0)] || !c[g2.s * 2 + (g2.collide ? 1 : 0)];
+    }
+    function makeLog(off, n) {
+      var rng = WMX.mulberry32(seed + off), log = [], s, t = 0, gust = rng() < 0.2, prev = null;
+      var cells = FREE.filter(function (c) { return c !== GOAL; });
+      s = cells[Math.floor(rng() * cells.length)];
+      for (var i = 0; i < n; i++) {
+        var a = Math.floor(rng() * 4), u1 = rng();
+        var r = WMX.trueStep(s, a, u1, gust ? 0.0 : 0.99, false), k = r.s * 2 + (r.collide ? 1 : 0);
+        var ev = prev === null ? "u" : prev.ev;
+        var mem = prev === null ? "u" : prev.mem;
+        log.push({ s: s, a: a, k: k, raw: prev === null ? "start" : prev.s + "," + prev.a + "," + prev.c, ev: ev, mem: mem, w: gust ? "g" : "c", lane: gustCanMatter(s, a) });
+        // what this move says about the wind, from observations only
+        var nev = "u";
+        if (gustCanMatter(s, a)) nev = calmSet(s, a)[k] ? "c" : "g";
+        gust = rng() < (gust ? pGG : pCG);
+        t++;
+        if (t >= 20 || r.s === GOAL) { t = 0; s = cells[Math.floor(rng() * cells.length)]; prev = null; }
+        else {
+          var nmem = nev !== "u" ? nev + "1" : (mem === "u" ? "u" : mem.charAt(0) + Math.min(3, Number(mem.charAt(1)) + 1));
+          s = r.s; prev = { s: log[i].s, a: a, c: k & 1, ev: nev, mem: nmem };
+        }
+      }
+      return log;
+    }
+    var train = makeLog(404, N), test = makeLog(505, NT);
+    var views = {
+      cell: function (m) { return "" + m.s; },
+      raw: function (m) { return m.s + "|" + m.raw; },
+      ev: function (m) { return m.s + "|" + m.ev; },
+      mem: function (m) { return m.s + "|" + m.mem; },
+      oracle: function (m) { return m.s + "|" + m.w; }
+    };
+    function fitV(f) {
+      var tab = {};
+      train.forEach(function (m) { var key = f(m) + "#" + m.a, e = tab[key] || (tab[key] = { tot: 0, c: {} }); e.tot++; e.c[m.k] = (e.c[m.k] || 0) + 1; });
+      return tab;
+    }
+    var cellTab = fitV(views.cell);
+    function nominal(s, a) { var r = WMX.trueStep(s, a, 0.99, 0.99, false); return r.s * 2 + (r.collide ? 1 : 0); }
+    var res = {};
+    Object.keys(views).forEach(function (v) {
+      var f = views[v], tab = v === "cell" ? cellTab : fitV(f), okAll = 0, okL = 0, nL = 0, pL = 0, back = 0;
+      test.forEach(function (m) {
+        var e = tab[f(m) + "#" + m.a];
+        if (!e) { back++; e = cellTab[m.s + "#" + m.a]; }
+        var mode, p;
+        if (!e) { mode = nominal(m.s, m.a); p = mode === m.k ? 1 : 0; }
+        else {
+          var best = -1, bk = 1e9, kk;
+          for (kk in e.c) { var n = e.c[kk], ki = Number(kk); if (n > best || (n === best && ki < bk)) { best = n; bk = ki; } }
+          mode = bk; p = (e.c[m.k] || 0) / e.tot;
+        }
+        if (mode === m.k) okAll++;
+        if (m.lane) { nL++; if (mode === m.k) okL++; pL += p; }
+      });
+      res[v] = { acc: okAll / test.length, laneAcc: okL / nL, laneP: pL / nL, rows: Object.keys(tab).length, backoff: back / test.length, nLane: nL };
+    });
+    return res;
+  }
+
+  var LABELS = [
+    ["cell", "The cell alone (what the camera sees)"],
+    ["raw", "Cell + previous cell, move and crash flag"],
+    ["ev", "Cell + what the last move said about the wind"],
+    ["mem", "Cell + last wind evidence + moves since"],
+    ["oracle", "Cell + the true wind (nobody observes this)"]
+  ];
+  function pct(x) { return (100 * x).toFixed(1) + "%"; }
+
+  function render() {
+    out.innerHTML = '<p class="sql-note">Logging, counting and scoring in your browser...</p>';
+    setTimeout(function () {
+      var rho = Number(memSel.value), N = Number(nSel.value);
+      var r = latentBench(WMX, { seed: 1219, rho: rho, N: N });
+      var html = '<div class="sql-tablewrap"><table class="sql-table"><thead><tr><th>State the model is keyed on</th><th>Rows</th><th>Backed off</th><th>Most likely next cell right, all moves</th><th>Same, gust-exposed moves</th><th>p(what happened), gust-exposed</th></tr></thead><tbody>';
+      LABELS.forEach(function (L) {
+        var x = r[L[0]];
+        html += "<tr" + (L[0] === "oracle" ? ' class="gulp4-ceiling"' : "") + "><td>" + L[1] + "</td><td>" + x.rows + "</td><td>" + pct(x.backoff) + "</td><td>" + pct(x.acc) + "</td><td>" + pct(x.laneAcc) + "</td><td><b>" + x.laneP.toFixed(3) + '</b><span class="gulp4-bar"><span style="width:' + (100 * x.laneP).toFixed(1) + '%"></span></span></td></tr>';
+      });
+      html += "</tbody></table></div>";
+      var isDefault = rho === 0.8 && N === 3000;
+      html += '<p class="sql-note">' + r.cell.nLane + " of 3,000 held-out moves could be changed by a gust. " + (isDefault ? "Default settings: these are the numbers the prose quotes." : "Not the default settings: your numbers will differ from the prose.") + "</p>";
+      out.innerHTML = html;
+      var gain = r.mem.laneP - r.cell.laneP, rawGain = r.raw.laneP - r.cell.laneP;
+      var msg;
+      if (rho === 0) msg = "Memoryless wind: the past carries nothing about the next gust, so no history-augmented state beats the cell by more than noise. The cell is a state here; adding the past only adds rows to fill.";
+      else msg = "Wind memory " + rho + ": compressing the past into wind evidence lifts p(what happened) from " + r.cell.laneP.toFixed(3) + " to " + r.mem.laneP.toFixed(3) + " (" + (gain >= 0 ? "+" : "") + gain.toFixed(3) + "). The raw previous cell, move and crash flag move it by " + (rawGain >= 0 ? "+" : "") + rawGain.toFixed(3) + " with " + r.raw.rows + " rows, backing off on " + pct(r.raw.backoff) + " of moves.";
+      msg += " The true wind's " + r.oracle.laneP.toFixed(3) + " is the ceiling: what a perfect latent state would reach.";
+      verdict.textContent = msg;
+    }, 20);
+  }
+  memSel.addEventListener("change", render);
+  nSel.addEventListener("change", render);
+  render();
+  var st = WMX.selfTestResult || WMX.selfTest();
+  self.textContent = st.pass
+    ? "Synthetic and constructed: the gust-front variant of Gullhaven yard, seed 1219. The bench engine's " + st.checks.length + " self-checks pass in this browser."
+    : "The engine's self-check did not pass in this browser, so nothing above should be believed.";
+})();
+</script>
+<style>
+  #gulp4-state .sql-code { border: 1px solid var(--hairline); border-radius: 8px; max-width: 24rem; }
+  #gulp4-state .gulp4-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .2rem .9rem; margin-bottom: .4rem; }
+  #gulp4-state .gulp4-grid .sql-code { width: 100%; }
+  #gulp4-state table.sql-table { margin: .6rem 0 .2rem; font-size: .8rem; }
+  #gulp4-state table.sql-table td:first-child { min-width: 13rem; }
+  #gulp4-state tr.gulp4-ceiling td { background: var(--indigo-50); color: var(--muted); }
+  #gulp4-state .gulp4-bar { display: block; height: 6px; margin-top: 4px; background: var(--hairline); border-radius: 3px; min-width: 5rem; }
+  #gulp4-state .gulp4-bar span { display: block; height: 6px; background: var(--indigo); border-radius: 3px; }
+</style>
+</body>
+</html>

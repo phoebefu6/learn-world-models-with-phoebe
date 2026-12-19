@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Leader session 2 of 6. Three method families share the name world model: latent dynamics models that imagine in a small learned state, joint-embedding predictive architectures that predict meaning rather than pixels, and generative interactive video worlds that produce the next frame. What each predicts, what each would predict for Gullhaven Freight Yard, a constructed container yard, and the open argument about whether video generators learn physics.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Three families of world model - learn world models with phoebe">
+<meta property="og:description" content="Leader session 2 of 6. Latent dynamics, joint-embedding prediction and generative video worlds: what each predicts, where each is weak, and the disagreement about physics taught as a disagreement.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/courses/a2-three-families-of-world-model.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Three families of world model - learn world models with phoebe">
+<meta name="twitter:description" content="Predict a small state, predict the meaning, or predict the frame: three families, one loop, and one open argument about physics.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Leader session 2 · Three families of world model - learn world models with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=2">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-world-models-with-phoebe</a> / Leader session 2 of 6</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn World Models with Phoebe · Leader session 2 of 6</div>
+    <h1>Three families of <span class="accent">world model</span></h1>
+    <p class="sub">"World model" names three different methods, and a pitch rarely says which one it means. One compresses what it sees into a small state and imagines forward in it. One predicts the meaning of what it cannot see, never the pixels. One learns from video to produce the next frame you would see if you acted. Tonight is what each predicts, what each would predict for Gullhaven Freight Yard (a constructed container yard; every Gullhaven number is generated in the page, not observed), which family Gullhaven's own model belongs to, and the open argument about whether video generators learn physics, taught as an argument. Nothing here is investment advice or a view on any company.</p>
+    <div class="chip-row">
+      <span class="chip level">🟡 Working depth</span>
+      <span class="chip audience">Leaders who fund or approve a world model</span>
+      <span class="chip audience">Data people arriving from the warehouse</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:3">3-18 · Latent dynamics</span>
+      <span class="a3" style="flex:3">18-28 · Meaning, frames, physics</span>
+      <span class="a4" style="flex:4">28-45 · Build-along and Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ INTRO ============ -->
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Three proposals land on the same desk</h2>
+    </div>
+    <p class="lede">Gullhaven Freight Yard is constructed: a grid of cells, a gate, a quay crane, container stacks lining a crosswind lane where a gust can push a tractor sideways, and wet cells on the south row where tractors slide. The analyst's count model from leader session 1 already plans routes. Now three proposals arrive to replace it. One wants to learn a small state from the yard's cameras and imagine forward in it. One wants to learn what a scene means without predicting its pixels. One wants to train a video generator on months of camera footage and let the tractors practise inside the generated yard. All three say "world model". They are not the same thing, and the question a leader should ask each one is different.</p>
+
+    <div class="legend">
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">🔍 Every diagram zooms</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A one-line description of each family by what it predicts: the next small state, the meaning of a hidden part, or the next frame. Where Gullhaven's count model sits (the first family, with the learning of the state left out). What each family would predict for one tractor entering the crosswind lane. The open disagreement about whether video generators learn physical rules or copy the nearest case they saw, with both sides stated fairly. And a family card you can fill in for any world model claim in ten minutes. Nothing here is investment advice or a view on any company.</p>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Sort by what it predicts<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>All three families sit inside the loop from leader session 1: the world writes data, a model learns how things move, something uses the model to choose actions. They differ in the one thing that decides most of the rest: <strong>what the model is trained to predict</strong>.</p>
+        <ul>
+          <li><strong>Latent dynamics.</strong> Predicts the next compact state, learned from observations, given an action. Planning or learning happens inside that state.</li>
+          <li><strong>Joint-embedding predictive.</strong> Predicts the representation (an embedding) of a part of the input it cannot see, not the raw pixels, so it can leave out detail nobody could predict.</li>
+          <li><strong>Generative interactive video.</strong> Predicts the next frame of video, controllable frame by frame, learned from video alone.</li>
+        </ul>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Ha and Schmidhuber (2018), met in leader session 1, already had two of the pieces: a compressed representation of each frame and a model of how that representation moves, with an agent trained inside the model's own dream. The three families tonight are three different answers to the question that paper left open: what, exactly, should the model predict?</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>The words that come back tonight<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>Latent state.</strong> A small vector the model learns to stand for what it has seen so far. "Latent" because nobody labels it; the model invents it (practitioner session 4).</li>
+          <li><strong>Encoder.</strong> The part that turns an observation into that state or embedding. Here a black box; how such networks are trained lives in <a href="https://phoebefu6.github.io/learn-deep-learning-with-phoebe/">learn deep learning</a>.</li>
+          <li><strong>Embedding.</strong> A learned summary of an input. Two inputs that mean the same thing should get nearby embeddings.</li>
+          <li><strong>Collapse.</strong> The failure where an embedding method maps everything to the same summary, which makes every prediction trivially right and useless (practitioner session 5).</li>
+          <li><strong>Latent action.</strong> An action the model infers from how frames change, when the video came with no record of what anyone did.</li>
+          <li><strong>In and out of distribution.</strong> Inside the range of situations the training data covered, or outside it. Most of tonight's argument lives at that border.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 1 ============ -->
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers latent dynamics with imagination</span>
+      <h2>Family one: compress, predict, imagine</h2>
+      <span class="tag concept">15 min live</span>
+    </div>
+    <p class="lede">The first family squeezes each observation into a small learned state, learns how that state moves when an action is taken, and then does its thinking inside the state: either planning online, trying action sequences before each move, or training a policy entirely on imagined paths. It is the family most of the planning results come from, and it is the one Gullhaven's model already belongs to.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 362" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn pipeline of a latent dynamics model. An observation, a camera frame or yard telemetry, goes into an encoder that squeezes it into a small state. A dynamics model with a deterministic part and a stochastic part predicts the next state given an action. From it three imagined paths fan out. Two users of the model sit below: a planner that tries action sequences inside the state and acts on the best, then looks again, as in Hafner et al. 2019; and, in coral, a policy trained only on imagined paths, as in Hafner et al. 2020. A note says Gullhaven's constructed count model is this family with the encoder removed.">
+        <defs>
+          <filter id="gula2aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="21" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gula2aHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gula2aAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gula2aH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gula2aL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gula2aS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gula2aK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gula2aN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gula2aSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="40" y="60" width="150" height="90" rx="10" transform="rotate(-0.6 115 105)" fill="url(#gula2aHc)"/>
+          <rect x="230" y="60" width="150" height="90" rx="10" transform="rotate(0.4 305 105)" fill="#FFFFFF"/>
+          <rect x="420" y="60" width="180" height="90" rx="10" transform="rotate(-0.3 510 105)" fill="#EAF5F9"/>
+          <rect x="706" y="56" width="134" height="28" rx="6" transform="rotate(0.5 773 70)" fill="url(#gula2aHc)"/>
+          <rect x="706" y="91" width="134" height="28" rx="6" transform="rotate(-0.5 773 105)" fill="url(#gula2aHc)"/>
+          <rect x="706" y="126" width="134" height="28" rx="6" transform="rotate(0.4 773 140)" fill="url(#gula2aHc)"/>
+          <rect x="40" y="215" width="330" height="72" rx="10" transform="rotate(0.3 205 251)" fill="#FFFFFF"/>
+          <rect x="420" y="215" width="180" height="72" rx="10" transform="rotate(-0.5 510 251)" fill="#E8835F"/>
+          <path d="M192 105 L226 105" marker-end="url(#gula2aAr)"/>
+          <path d="M382 105 L416 105" marker-end="url(#gula2aAr)"/>
+          <path d="M602 105 L702 70" marker-end="url(#gula2aAr)"/>
+          <path d="M602 105 L702 105" marker-end="url(#gula2aAr)"/>
+          <path d="M602 105 L702 140" marker-end="url(#gula2aAr)"/>
+          <path d="M450 152 L450 190 L205 190 L205 211" marker-end="url(#gula2aAr)"/>
+          <path d="M773 156 L773 251 L604 251" stroke-dasharray="5 5" marker-end="url(#gula2aAr)"/>
+          <!-- doodle: a yard tractor -->
+          <rect x="806" y="16" width="34" height="16" rx="3" fill="#FFFFFF"/>
+          <path d="M826 16 L826 8 L838 8 L840 16"/>
+          <circle cx="814" cy="36" r="4" fill="#FFFFFF"/>
+          <circle cx="834" cy="36" r="4" fill="#FFFFFF"/>
+        </g>
+
+        <text class="gula2aH" x="30" y="30">FAMILY ONE: LATENT DYNAMICS WITH IMAGINATION</text>
+        <text class="gula2aL" x="54" y="86">1 · Observation</text>
+        <text class="gula2aK" x="54" y="108">camera frame or</text>
+        <text class="gula2aK" x="54" y="126">yard telemetry</text>
+        <text class="gula2aL" x="244" y="86">2 · Encoder</text>
+        <text class="gula2aS" x="244" y="108">squeezes it into</text>
+        <text class="gula2aS" x="244" y="126">a small state</text>
+        <text class="gula2aL" x="434" y="86">3 · Dynamics</text>
+        <text class="gula2aS" x="434" y="108">deterministic part plus</text>
+        <text class="gula2aS" x="434" y="126">a stochastic part</text>
+        <text class="gula2aK" x="716" y="75">imagined path 1</text>
+        <text class="gula2aK" x="716" y="110">imagined path 2</text>
+        <text class="gula2aK" x="716" y="145">imagined path 3</text>
+        <text class="gula2aL" x="54" y="240">4 · Plan online (2019)</text>
+        <text class="gula2aS" x="54" y="260">tries action sequences inside the state</text>
+        <text class="gula2aS" x="54" y="278">and acts on the best, then looks again</text>
+        <text class="gula2aL" x="434" y="240">5 · Learn by imagining</text>
+        <text class="gula2aK" x="434" y="260">a policy trained only</text>
+        <text class="gula2aK" x="434" y="278">on imagined paths (2020)</text>
+
+        <text class="gula2aN" x="30" y="322">Gullhaven's count model (constructed) is this family with box 2 removed: the cell is the state, and the</text>
+        <text class="gula2aN" x="30" y="340">dynamics is a table of logged counts rather than a network. Its planner is box 4.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral box is what made the family famous: a policy that learns its skill on paths that never happened.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What the family does, in three papers<span class="mini">6 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>Plan in a learned state.</strong> Hafner et al. (2019) learned the dynamics of a latent state straight from pixels and planned online inside it, choosing actions by searching in the latent space before every step. The latent model has a deterministic part (a memory that carries what has happened) and a stochastic part (room for what cannot be known in advance), and is trained with an objective that spans several steps, not one. They report needing far fewer episodes than model-free methods.</p>
+        <p><strong>Learn by imagining.</strong> Hafner et al. (2020) kept the learned state and changed what uses it: instead of searching before each step, a policy is trained on trajectories imagined in the compact latent space, then acts in the world without searching. They report it on 20 visual control tasks.</p>
+        <p><strong>One recipe, many worlds.</strong> Hafner et al. (2023) ran one configuration of such an agent across more than 150 tasks, without retuning per task.</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>The result from Hafner et al. (2023) that travelled furthest: their agent is reported as the first algorithm to collect diamonds in a block-building game from scratch, without human data. Getting there takes a long chain of steps the agent must discover itself. The agent rehearsed much of that chain in imagination, inside its learned state, rather than only in the game.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Which family is Gullhaven's count model?<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The first family, with the hard part left out. Gullhaven's model predicts the next state given the state and an action, with odds: for each cell and move it keeps counts of where tractors ended up and whether they crashed. Its planner tries 64 imagined action sequences of 8 moves and acts on the best, which is box 4 in the figure. What it lacks is box 2: the state is simply the cell, handed to it, not learned from cameras. That is why it is small enough to check by hand and also why it cannot generalise: it has no idea that two lane cells are alike, because nothing in it represents "the lane". The widget in Part 2 shows what that costs.</p>
+        <p>It is not the second family (it predicts the next cell itself, not an embedding of it) and not the third (it never produces a picture). Practitioner sessions 2, 4 and 7 build it, then give it a learned state, then plan in it.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>What this family would predict for Gullhaven<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Fed the yard's camera frames and telemetry, a latent dynamics model would learn its own small state and predict, for a tractor entering the lane eastbound, a spread of next states: in the constructed yard the truth is that 80 moves in 100 continue along the lane and 20 in 100 are pushed sideways by a gust. Its planner would then avoid or accept the lane according to that spread.</p>
+        <p>The weak point to ask about is the state. If the learned state is too small to hold the thing that matters (wind direction, a wet patch), the model will predict confidently and wrongly, and no amount of planning fixes a state that cannot see the wind. Leader session 3 adds the other weak point: the state is only learned for the parts of the yard the logs visited.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 2 ============ -->
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers joint-embedding prediction, generative video worlds, and the physics disagreement</span>
+      <h2>Predict the meaning, or predict the frame</h2>
+      <span class="tag concept">10 min live</span>
+    </div>
+    <p class="lede">The other two families sit at opposite ends of one choice. A joint-embedding predictive architecture refuses to predict pixels at all: it predicts a summary of what it cannot see. A generative interactive video world predicts every pixel of the next frame. The figure puts the same Gullhaven moment, a tractor entering the crosswind lane heading east, in front of all three families.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 382" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn three panels for one constructed Gullhaven moment, a tractor entering the crosswind lane heading east. Panel one, latent dynamics: predicts the next small state with odds; 80 in 100 along the lane, 20 in 100 pushed sideways; watch for a state too small to hold the wind. Panel two, joint-embedding: predicts the embedding of a hidden part; a summary like pushed toward a stack, no paint or spray; watch for collapse. Panel three, generative video world: predicts the next frame, every pixel; a frame where the tractor drifts, if the clips showed drift; watch for copying the nearest clip. In coral under panel three, the open question: rule learned, or nearest clip copied, Kang et al. 2024.">
+        <defs>
+          <filter id="gula2bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="23" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gula2bHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gula2bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gula2bH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gula2bL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gula2bS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gula2bK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gula2bA { font: 700 11px Inter, sans-serif; fill: #046B90; }
+          .gula2bN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gula2bSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="56" width="260" height="200" rx="12" transform="rotate(-0.4 160 156)" fill="#FFFFFF"/>
+          <rect x="310" y="56" width="260" height="200" rx="12" transform="rotate(0.3 440 156)" fill="#EAF5F9"/>
+          <rect x="590" y="56" width="260" height="200" rx="12" transform="rotate(-0.3 720 156)" fill="url(#gula2bHc)"/>
+          <rect x="590" y="272" width="260" height="52" rx="8" transform="rotate(0.5 720 298)" fill="#E8835F"/>
+          <path d="M720 258 L720 268" marker-end="url(#gula2bAr)"/>
+          <!-- doodle: wind streaks -->
+          <path d="M770 18 C790 12 810 24 830 16"/>
+          <path d="M780 32 C800 26 820 38 848 30"/>
+        </g>
+
+        <text class="gula2bH" x="30" y="30">ONE GULLHAVEN MOMENT, THREE PREDICTIONS (CONSTRUCTED)</text>
+
+        <text class="gula2bH" x="44" y="82">1 · LATENT DYNAMICS</text>
+        <text class="gula2bA" x="44" y="106">predicts</text>
+        <text class="gula2bS" x="44" y="124">the next small state, with odds</text>
+        <text class="gula2bA" x="44" y="150">for the lane, eastbound</text>
+        <text class="gula2bS" x="44" y="168">80 in 100: along the lane</text>
+        <text class="gula2bS" x="44" y="186">20 in 100: pushed sideways</text>
+        <text class="gula2bA" x="44" y="212">watch for</text>
+        <text class="gula2bS" x="44" y="230">a state too small to hold the wind</text>
+
+        <text class="gula2bH" x="324" y="82">2 · JOINT-EMBEDDING</text>
+        <text class="gula2bA" x="324" y="106">predicts</text>
+        <text class="gula2bS" x="324" y="124">the embedding of a hidden part</text>
+        <text class="gula2bA" x="324" y="150">for the lane, eastbound</text>
+        <text class="gula2bS" x="324" y="168">a summary like "pushed toward</text>
+        <text class="gula2bS" x="324" y="186">a stack", no paint, no spray</text>
+        <text class="gula2bA" x="324" y="212">watch for</text>
+        <text class="gula2bS" x="324" y="230">collapse: every summary the same</text>
+
+        <text class="gula2bH" x="604" y="82">3 · GENERATIVE VIDEO WORLD</text>
+        <text class="gula2bL" x="604" y="106">predicts</text>
+        <text class="gula2bK" x="604" y="124">the next frame, every pixel</text>
+        <text class="gula2bL" x="604" y="150">for the lane, eastbound</text>
+        <text class="gula2bK" x="604" y="168">a frame where the tractor drifts,</text>
+        <text class="gula2bK" x="604" y="186">if the clips showed drifting</text>
+        <text class="gula2bL" x="604" y="212">watch for</text>
+        <text class="gula2bK" x="604" y="230">copying the nearest clip</text>
+
+        <text class="gula2bK" x="604" y="294">Open: a rule learned, or the</text>
+        <text class="gula2bK" x="604" y="312">nearest clip copied? Kang et al. 2024</text>
+
+        <text class="gula2bN" x="30" y="352">The 80 and 20 are the constructed yard's true odds. Panels 2 and 3 are what each family is built to output,</text>
+        <text class="gula2bN" x="30" y="370">not measured results; no such models of Gullhaven exist.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral question under panel three is the one nobody has settled, and the reason the third family needs the hardest test.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Family two: predict the meaning, not the pixels<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>LeCun (2022), a position paper reported here from secondary accounts, proposes an architecture for autonomous machine intelligence built around a configurable predictive world model, and argues the predictions should be made in a learned representation: a joint-embedding predictive architecture, trained with energy-based, non-contrastive objectives, that can simply leave out detail nobody could predict. The same paper warns that such training must be kept from collapsing.</p>
+        <p>Assran et al. (2023) built the idea for still images: from one visible block of an image, predict the representations of other, hidden target blocks of the same image, not their pixels. No hand-crafted augmentations are needed, and the targets are made large enough to carry meaning rather than texture.</p>
+        <p><strong>For Gullhaven,</strong> the method would predict a summary like "tractor pushed toward a stack" and skip the spray off a wet cell or the paint on a container, which no model could predict anyway. Be precise about the evidence: the 2023 result is about images and has no actions in it. Turning it into a world model a planner can use, with actions, is the architecture the 2022 paper proposes, not something the 2023 image result shows.</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Assran et al. (2023) is the cleanest public test of the idea: an image model that learns useful representations by predicting meaning in hidden blocks, without being told which image changes do not matter. It is evidence that predicting in embedding space can work; it is not evidence about planning.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Family three: predict the next frame<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Bruce et al. (2024) trained generative interactive environments from unlabelled video, with no record of what actions anyone took. Three parts: a video tokenizer that turns frames into tokens, a latent action model that infers from how frames change what "action" happened in between, and an autoregressive dynamics model that predicts the next frame's tokens given the past and an action. The result is controllable frame by frame: choose an action, see the next frame.</p>
+        <p><strong>For Gullhaven,</strong> the pitch writes itself: months of yard camera footage, no action labels needed, and a generated yard the tractors can practise in. The question it does not answer by itself: when the generated tractor drifts in the lane, has the model learned that crosswinds push things, or has it found the clip that looks most like this moment and continued it?</p>
+      </div>
+    </details>
+
+    <div class="wk" id="gula2-rule">
+      <div class="wk-head">
+        <b>Live</b>
+        <span class="wk-hint">Case by case, or a rule? Synthetic and constructed, declared here: Gullhaven yard, a crosswind lane of 16 cells (rows 2 and 3, columns 0 to 7 where an eastbound move lands in the lane) and a true push sideways on 20 percent of eastbound moves, the same in every lane cell. The engine logs moves (seed 1219) and fits the count model. "Case by case" is the count model itself: each cell uses only its own logged moves, and a cell nobody logged falls back to "no push". "One rule" pools every logged eastbound lane move into one push rate and applies it to all 16 cells. Your numbers move with the setting.</span>
+      </div>
+      <div class="wk-body">
+        <label class="sql-label" for="gula2-pick">Logs the model learned from</label>
+        <select class="sql-code" id="gula2-pick">
+          <option value="random-300" selected>300 random moves from random cells</option>
+          <option value="random-3000">3,000 random moves from random cells</option>
+          <option value="habit-3000">3,000 moves of the old depot route</option>
+        </select>
+        <div id="gula2-out"></div>
+        <p class="sql-note" id="gula2-verdict">...</p>
+      </div>
+      <div class="wk-foot" id="gula2-self">...</div>
+    </div>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Do video generators learn physics? Two findings, both true<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>One side.</strong> Bruce et al. (2024) present controllable worlds generated from unlabelled video as a step towards training generalist agents: if a model can produce a playable world from footage alone, agents could practise in worlds nobody had to build.</p>
+        <p><strong>The other side.</strong> Kang et al. (2024) tested video generation models in a controlled setting: trained on a 2D physics simulator, so the true rules are known. The models generalised well inside the training distribution and improved with scale on new combinations of familiar pieces, but failed out of distribution. They mostly imitated the closest training example rather than learning the rule, and when matching they weighed colour first, then size, then velocity, then shape. The authors conclude that scaling alone appears insufficient to discover physical laws.</p>
+        <p><strong>Why both hold.</strong> Each finding is true about its own test. Generated worlds can be controllable and useful in distribution, and the same kind of model can fail the moment the physics moves outside what it saw. Neither side has a result that settles the general question, and a leader does not need one: what matters is whether a particular model was tested outside its training clips on the situation you care about.</p>
+        <p>The widget shows the same shape in miniature, on a model you can see inside. Gullhaven's count model is case-based by construction: it treats every lane cell as its own case. At the default setting (300 random moves) the case-by-case estimate is off by 29.2 points on average across the 16 lane cells, while one pooled rule is off by 1.8. A rule generalises to cells it barely saw; cases do not. A model whose rule rests on very little data is still guessing, though, as the depot-route setting shows. This is an analogy about the shape of the failure, not a test of any video model.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Pixels or embeddings: also open<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The families also disagree on the objective. Predicting pixels (reconstruction) keeps every detail, including detail the task never needed, such as the exact pattern of spray. Predicting embeddings can drop that detail, but risks collapse and needs extra machinery to prevent it. Neither is settled as better in general. Practitioner session 5 puts the two objectives side by side.</p>
+        <p>A related argument is bigger: whether a separate predictive world model is the path to general intelligence (LeCun 2022), or whether very large sequence models learn enough about the world implicitly. Treat both as positions. How next-token prediction works inside language models is the subject of a planned sibling on how language models work.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 3 ============ -->
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · build-along</span>
+      <h2>A family card for any world model claim</h2>
+      <span class="tag demo">★ 17 min · everyone builds</span>
+    </div>
+    <p class="lede">You will leave with a family card: three lines that place any world model in its family, and the one question that family has to answer before the five questions from leader session 1. Fill it in for the three proposals on Gullhaven's desk, then for one claim from your own world.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 368" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn family card as a grid. Columns: latent dynamics, joint-embedding, video world. Row trained on: logs or frames with actions; images or video, no actions; video, no action labels. Row predicts: the next small state; the embedding of a hidden part; the next frame. Row ask first: does the state hold what matters; what stops collapse, and what turns it into action; was it tested outside its clips, rule or nearest case. In coral across the bottom, the last question for every family: imagined against real, on your task.">
+        <defs>
+          <filter id="gula2cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="27" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gula2cHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gula2cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gula2cH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gula2cL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gula2cS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gula2cK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gula2cN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gula2cSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="60" width="150" height="56" rx="8" transform="rotate(-0.6 105 88)" fill="#EAF5F9"/>
+          <rect x="30" y="126" width="150" height="56" rx="8" transform="rotate(0.5 105 154)" fill="#EAF5F9"/>
+          <rect x="30" y="192" width="150" height="56" rx="8" transform="rotate(-0.4 105 220)" fill="#EAF5F9"/>
+          <rect x="30" y="262" width="150" height="44" rx="8" transform="rotate(0.4 105 284)" fill="#EAF5F9"/>
+          <rect x="200" y="60" width="200" height="56" rx="8" transform="rotate(0.3 300 88)" fill="#FFFFFF"/>
+          <rect x="430" y="60" width="200" height="56" rx="8" transform="rotate(-0.3 530 88)" fill="#FFFFFF"/>
+          <rect x="660" y="60" width="200" height="56" rx="8" transform="rotate(0.4 760 88)" fill="#FFFFFF"/>
+          <rect x="200" y="126" width="200" height="56" rx="8" transform="rotate(-0.4 300 154)" fill="#FFFFFF"/>
+          <rect x="430" y="126" width="200" height="56" rx="8" transform="rotate(0.3 530 154)" fill="#FFFFFF"/>
+          <rect x="660" y="126" width="200" height="56" rx="8" transform="rotate(-0.3 760 154)" fill="#FFFFFF"/>
+          <rect x="200" y="192" width="200" height="56" rx="8" transform="rotate(0.5 300 220)" fill="#FFFFFF"/>
+          <rect x="430" y="192" width="200" height="56" rx="8" transform="rotate(-0.5 530 220)" fill="#FFFFFF"/>
+          <rect x="660" y="192" width="200" height="56" rx="8" transform="rotate(0.3 760 220)" fill="#FFFFFF"/>
+          <rect x="200" y="262" width="660" height="44" rx="8" transform="rotate(-0.2 530 284)" fill="#E8835F"/>
+          <!-- doodle: a quay crane -->
+          <path d="M836 46 L836 10 L862 10 M836 18 L856 10 M856 10 L856 24"/>
+          <rect x="851" y="24" width="10" height="8" rx="1" fill="#FFFFFF"/>
+        </g>
+
+        <text class="gula2cH" x="30" y="28">THE FAMILY CARD (FILL ONE PER CLAIM)</text>
+        <text class="gula2cH" x="212" y="50">Latent dynamics</text>
+        <text class="gula2cH" x="442" y="50">Joint-embedding</text>
+        <text class="gula2cH" x="672" y="50">Video world</text>
+
+        <text class="gula2cL" x="44" y="93">Trained on</text>
+        <text class="gula2cL" x="44" y="159">Predicts</text>
+        <text class="gula2cL" x="44" y="225">Ask first</text>
+        <text class="gula2cL" x="44" y="289">Then, always</text>
+
+        <text class="gula2cS" x="212" y="84">logs or frames, with</text>
+        <text class="gula2cS" x="212" y="102">the actions recorded</text>
+        <text class="gula2cS" x="442" y="84">images or video,</text>
+        <text class="gula2cS" x="442" y="102">no actions needed</text>
+        <text class="gula2cS" x="672" y="84">video with no</text>
+        <text class="gula2cS" x="672" y="102">action labels</text>
+
+        <text class="gula2cS" x="212" y="150">the next small state,</text>
+        <text class="gula2cS" x="212" y="168">with odds</text>
+        <text class="gula2cS" x="442" y="150">the embedding of a</text>
+        <text class="gula2cS" x="442" y="168">hidden part</text>
+        <text class="gula2cS" x="672" y="150">the next frame,</text>
+        <text class="gula2cS" x="672" y="168">every pixel</text>
+
+        <text class="gula2cS" x="212" y="216">does the state hold</text>
+        <text class="gula2cS" x="212" y="234">what matters?</text>
+        <text class="gula2cS" x="442" y="216">what stops collapse, and</text>
+        <text class="gula2cS" x="442" y="234">what turns it into action?</text>
+        <text class="gula2cS" x="672" y="216">tested outside its clips:</text>
+        <text class="gula2cS" x="672" y="234">rule or nearest case?</text>
+
+        <text class="gula2cK" x="214" y="289">Every family, last question: what it imagined against what really happened, on your task</text>
+
+        <text class="gula2cN" x="30" y="334">Name the family from what it predicts, not from what the pitch calls it. Then ask the family's own question</text>
+        <text class="gula2cN" x="30" y="352">before the five from leader session 1. The coral row is the same for all three.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - three families, three different first questions, and one coral last question none of them is excused from.</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step"><div>
+        <h4>Name the family by what it predicts</h4>
+        <p>Read the claim and underline the one sentence that says what the model outputs. A small state with odds is family one; a learned summary of a hidden part is family two; a next frame is family three. If the claim never says, write "family unknown": that is already a finding.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>Write what it was trained on</h4>
+        <p>Logs with actions, images, or video with no action labels. For Gullhaven's three proposals: the camera-and-telemetry model needs the yard's logged moves; the embedding model can learn from footage alone but needs something more to plan with; the video world learns from footage and infers its own actions.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>Ask the family's own question</h4>
+        <p>Family one: does the learned state hold what matters, the wind and the wet cells? Family two: what stops collapse, and what turns the summary into a choice of action? Family three: was it tested outside its training clips, and did it follow the rule or the nearest case? Write the answer you were given, or "not asked yet".</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>Place Gullhaven's count model on the card</h4>
+        <p>Family one, trained on logged moves with actions, predicts the next cell with odds, and its "state" is handed to it. Its family question has a sharp answer: the cell holds nothing about the wind, so when the crosswind flips the model cannot know. Practitioner session 9 measures exactly that.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>End on the coral row</h4>
+        <p>Whatever the family, ask for what the model imagined against what really happened, on your own task. A beautiful generated frame and a high next-step score are both answers to a different question.</p>
+      </div></div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>The habit to keep.</strong> When a pitch says "world model", ask what it predicts before anything else. The answer names the family, and the family tells you which question it is most likely to fail.</p>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">Which family is Gullhaven's count model (constructed) closest to?</p>
+      <button class="qopt" type="button">A · Joint-embedding predictive, because it summarises the yard</button>
+      <button class="qopt" type="button">B · Generative interactive video, because it imagines routes</button>
+      <button class="qopt" type="button">C · Latent dynamics, with the learned state left out: the cell is the state and a planner imagines inside it</button>
+      <p class="qwhy">It predicts the next state given an action, with odds, and a planner searches in it. What it lacks is the learned encoder: its state is the cell, handed to it.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">What separates a joint-embedding predictive architecture from a generative video world?</p>
+      <button class="qopt" type="button">A · It predicts the representation of what it cannot see, not the pixels, so it can leave out detail nobody could predict</button>
+      <button class="qopt" type="button">B · It needs action labels in its training video</button>
+      <button class="qopt" type="button">C · It cannot collapse</button>
+      <p class="qwhy">The defining choice is the target: an embedding, not a frame. The price is the risk of collapse, which the method must actively prevent.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">A supplier shows a generated yard where tractors drift convincingly in the crosswind. What does the published evidence let you conclude?</p>
+      <button class="qopt" type="button">A · The model has learned the physics of wind</button>
+      <button class="qopt" type="button">B · Nothing settled either way: ask whether it was tested outside its training clips, because one line of work shows such models are controllable and another found they copy the nearest case out of distribution</button>
+      <button class="qopt" type="button">C · Video generators never learn anything useful</button>
+      <p class="qwhy">Bruce et al. (2024) and Kang et al. (2024) are each true about their own tests. The disagreement is open; the out-of-distribution test on your situation is the part you can ask for.</p>
+    </div>
+
+    <div class="quiz-score"></div>
+  </section>
+
+  <!-- ============ HOMEWORK ============ -->
+  <section class="section" id="homework">
+    <div class="section-kicker">
+      <span class="klabel">Before session 3</span>
+      <h2>Homework</h2>
+    </div>
+    <p class="lede">Twenty minutes, one card and one guess.</p>
+    <div class="steps">
+      <div class="step"><div>
+        <h4>Fill one family card</h4>
+        <p>Take the public world model claim you used after leader session 1, or a new one. Fill the card: trained on, predicts, the family's own question, and the coral row. Mark every cell the claim leaves empty.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>Name the data each family would need from you</h4>
+        <p>For a system you know, write what each family would have to be trained on: logs with actions, images, or video without actions. Which of the three could you feed today? Leader session 3 starts from where that data comes from and where it never went.</p>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ============ OFFICIAL ============ -->
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Covered tonight</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Planning in a learned latent state</span><span class="note">Hafner et al. (2019), "Learning Latent Dynamics for Planning from Pixels". Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Learning behaviour by latent imagination</span><span class="note">Hafner et al. (2020). Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">One configuration across many tasks</span><span class="note">Hafner et al. (2023). Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Joint-embedding prediction on images</span><span class="note">Assran et al. (2023), "Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture". Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Generative interactive environments from video</span><span class="note">Bruce et al. (2024). Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Video generation and physical law</span><span class="note">Kang et al. (2024), "How Far is Video Generation from World Model: A Physical Law Perspective". Read at source. Taught as a disagreement.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Case by case or one rule</span><span class="note">Constructed and computed in the page from the Gullhaven engine (seed 1219): default setting, case-by-case error 29.2 points against 1.8 for one pooled rule.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">A predictive world model at the centre</span><span class="note">LeCun (2022), a position paper; reported from secondary accounts. Taught as a position, not a finding.</span></div>
+      <div class="covered-row"><span class="status pill light">○</span><span class="name">How the networks are trained</span><span class="note">Live in <a href="https://phoebefu6.github.io/learn-deep-learning-with-phoebe/">learn deep learning</a>.</span></div>
+      <div class="covered-row"><span class="status pill light">○</span><span class="name">Named products, labs or companies</span><span class="note">Out of scope by design. Gullhaven is constructed; nothing here is investment advice or a view on any company.</span></div>
+    </div>
+    <p class="mono">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <!-- ============ CHEAT SHEET ============ -->
+  <section class="section" id="cheatsheet">
+    <div class="section-kicker">
+      <span class="klabel">Take this with you</span>
+      <h2>Cheat sheet</h2>
+    </div>
+    <div class="cheat">
+      <div class="cheat-item"><strong>Sort by output.</strong> Next small state, embedding of a hidden part, or next frame.</div>
+      <div class="cheat-item"><strong>Latent dynamics.</strong> Compress, predict, then plan online or train a policy on imagined paths.</div>
+      <div class="cheat-item"><strong>Joint-embedding.</strong> Predict meaning, skip unpredictable detail; guard against collapse.</div>
+      <div class="cheat-item"><strong>Video world.</strong> Learns from video with no action labels; controllable frame by frame.</div>
+      <div class="cheat-item"><strong>The physics argument.</strong> Controllable in distribution; case-based and failing out of it in one controlled test. Open.</div>
+      <div class="cheat-item"><strong>Gullhaven's model.</strong> Family one with the state handed to it; case by case, so it cannot generalise across the lane (constructed).</div>
+      <div class="cheat-item"><strong>Family questions.</strong> State holds what matters? What stops collapse? Tested outside its clips?</div>
+      <div class="cheat-item"><strong>The last question.</strong> Imagined against real, on your task, for every family.</div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p><strong>Where the world comes from.</strong> Logs, video and simulation as sources; coverage; and the places nobody logged, including the 51.9 percent of Gullhaven's yard the depot-route logs never visited.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <div class="wrap">
+      <p>Leader session 2 of 6 · learn-world-models-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></p>
+      <nav class="pagenav">
+        <a href="a1-what-a-world-model-is.html">← Prev: What a world model is</a>
+        <a href="a3-where-the-world-comes-from.html">Next: Where the world comes from →</a>
+      </nav>
+    </div>
+  </footer>
+
+</main>
+
+<script src="../assets/wmx-live.js?v=2"></script>
+<script src="../assets/app.js?v=1"></script>
+<script>
+(function () {
+  if (typeof WMX === "undefined") return;
+  var sel = document.getElementById("gula2-pick");
+  var out = document.getElementById("gula2-out");
+  var verdict = document.getElementById("gula2-verdict");
+  var self = document.getElementById("gula2-self");
+  if (!sel || !out) return;
+  var SEED = 1219, TRUTH = WMX.WORLD.pGust, cache = {};
+  function pct(x) { return (100 * x).toFixed(1) + "%"; }
+  // For each lane cell (rows 2 and 3, columns 0 to 7), the eastbound move (action 1) lands in the
+  // crosswind lane. Any logged outcome other than the nominal next cell is a push by a gust.
+  function compute(key) {
+    if (cache[key]) return cache[key];
+    var parts = key.split("-"), log = WMX.makeLog(SEED, Number(parts[1]), parts[0]);
+    var m = WMX.fit(log, null, -1), cells = [], pushed = 0, total = 0;
+    for (var y = 2; y <= 3; y++) for (var x = 0; x <= 7; x++) {
+      var s = y * 10 + x, sa = s * 4 + 1, nom = (s + 1) * 2, t = m.tot[sa], g = 0;
+      if (t) for (var i = 0; i < m.keys[sa].length; i++) if (m.keys[sa][i] !== nom) g += m.cnt[sa][i];
+      cells.push({ x: x, y: y, t: t, g: g });
+      pushed += g; total += t;
+    }
+    var rule = total ? pushed / total : 0, caseErr = 0, unseen = 0;
+    cells.forEach(function (c) { caseErr += Math.abs((c.t ? c.g / c.t : 0) - TRUTH); if (!c.t) unseen++; });
+    cache[key] = { cells: cells, rule: rule, pushed: pushed, total: total, caseErr: caseErr / cells.length, ruleErr: Math.abs(rule - TRUTH), unseen: unseen };
+    return cache[key];
+  }
+  function render() {
+    var r = compute(sel.value);
+    var html = '<table class="sql-table"><thead><tr><th>Lane cell</th>';
+    for (var x = 0; x <= 7; x++) html += "<th>col " + x + "</th>";
+    html += "</tr></thead><tbody>";
+    [2, 3].forEach(function (y) {
+      html += "<tr><td>row " + y + ", case by case</td>";
+      r.cells.forEach(function (c) {
+        if (c.y !== y) return;
+        html += c.t ? "<td>" + c.g + "/" + c.t + "<br><b>" + pct(c.g / c.t) + "</b></td>" : "<td>never logged<br><b>0.0%</b></td>";
+      });
+      html += "</tr>";
+    });
+    html += "<tr><td>one rule, every cell</td><td colspan=\"8\"><b>" + pct(r.rule) + "</b> (" + r.pushed + " pushes in " + r.total + " logged eastbound lane moves)</td></tr>";
+    html += "<tr><td>true push rate, every cell</td><td colspan=\"8\">" + pct(TRUTH) + "</td></tr>";
+    html += "</tbody></table>";
+    html += '<table class="sql-table"><thead><tr><th>Measure, 16 lane cells</th><th>Value</th></tr></thead><tbody>' +
+      "<tr><td>Average error, case by case</td><td><b>" + (100 * r.caseErr).toFixed(1) + " points</b></td></tr>" +
+      "<tr><td>Error, one pooled rule</td><td><b>" + (100 * r.ruleErr).toFixed(1) + " points</b></td></tr>" +
+      "<tr><td>Lane cells never logged eastbound</td><td>" + r.unseen + " of 16</td></tr></tbody></table>";
+    out.innerHTML = html;
+    var v;
+    if (r.unseen > 8) v = r.unseen + " of 16 lane cells were never logged, so case by case they fall back to \"no push\". The pooled rule reads " + pct(r.rule) + ", but it rests on " + r.total + " moves: a rule built on almost nothing is still a guess.";
+    else if (r.cells.some(function (c) { return c.t < 5; })) v = "Case by case, cells with a handful of moves read 0% or far above the truth. One rule, pooled across the lane, lands near it: " + (100 * r.caseErr).toFixed(1) + " points of error against " + (100 * r.ruleErr).toFixed(1) + ".";
+    else v = "With more logs the cases close in, but each cell still sees only its own moves: " + (100 * r.caseErr).toFixed(1) + " points of error case by case against " + (100 * r.ruleErr).toFixed(1) + " for the pooled rule.";
+    verdict.textContent = v;
+  }
+  sel.addEventListener("change", render);
+  render();
+  var st = WMX.selfTestResult || WMX.selfTest();
+  self.textContent = st.pass
+    ? "Synthetic and constructed: Gullhaven yard and every logged move are generated (seed 1219), computed in your browser. The engine's " + st.checks.length + " self-checks pass here. An analogy for case-based imitation, not a test of any video model."
+    : "The engine's self-check did not pass in this browser, so nothing above should be believed.";
+})();
+</script>
+<style>
+  #gula2-rule .sql-code { border: 1px solid var(--hairline); border-radius: 8px; max-width: 26rem; }
+  #gula2-rule table.sql-table { margin: .6rem 0 .2rem; font-size: .8rem; }
+  #gula2-rule table.sql-table td { vertical-align: top; }
+</style>
+</body>
+</html>

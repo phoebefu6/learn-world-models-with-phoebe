@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Practitioner session 5 of 10. Predict pixels or predict meaning: train a world model to rebuild every pixel of the next camera frame of Gullhaven Freight Yard, a constructed container yard, or to predict the representation of what comes next. Reconstruction versus joint-embedding objectives (Assran et al. 2023, LeCun 2022), collapse and how to guard against it, a live widget and a Python build-along.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Predict pixels or predict meaning - learn world models with phoebe">
+<meta property="og:description" content="Practitioner session 5 of 10. Where a pixel loss spends its effort, why an embedding loss can score a perfect zero while knowing nothing, and why neither objective is settled as better.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/courses/p5-predict-pixels-or-predict-meaning.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Predict pixels or predict meaning - learn world models with phoebe">
+<meta name="twitter:description" content="Rebuild every pixel, or predict the meaning and risk collapse: both sides of an open choice.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Practitioner session 5 · Predict pixels or predict meaning - learn world models with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=2">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-world-models-with-phoebe</a> / Practitioner session 5 of 10</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn World Models with Phoebe · Practitioner session 5 of 10</div>
+    <h1>Predict pixels or predict <span class="accent">meaning</span></h1>
+    <p class="sub">Session 4 built a latent state. Tonight's question is what that state should be trained to predict. Gullhaven Freight Yard, a constructed container yard, gets a camera: every frame shows the tractor's cell, plus floodlights that flicker and paint marks that come and go at random. You will compare a loss that rebuilds every pixel of the next frame with a loss that predicts only the code an encoder keeps, watch a collapsed encoder score a perfect zero while carrying nothing, and code both objectives and a collapse guard in Python. The camera, the lights, the marks and every number on this page are constructed and computed in the page.</p>
+    <div class="chip-row">
+      <span class="chip level">🟡 Working depth</span>
+      <span class="chip audience">Analysts and engineers who will build the model</span>
+      <span class="chip audience">Anyone who has chosen a loss function</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:3">3-18 · Pixels, codes, the loss</span>
+      <span class="a3" style="flex:2">18-23 · Collapse and the open question</span>
+      <span class="a4" style="flex:5">23-45 · Build-along and Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ INTRO ============ -->
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>A camera that sees too much</h2>
+    </div>
+    <p class="lede">Gullhaven's yard (constructed) now has an overhead camera. Each frame is 120 pixels: 60 tractor pixels, one per cell of the 10 by 6 grid, lit where the tractor stands; 40 floodlight pixels, each on or off with probability 0.5, fresh every frame; and 20 paint-mark pixels, each marked with probability 0.2, fresh every frame. The tractor follows the same rules as before: slides on the wet cells, gusts in the lane. The lights and the marks follow no rule a model could learn. They are noise with a pattern only in their averages.</p>
+
+    <div class="legend">
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">🔍 Every diagram zooms</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> The two objectives a world model can be trained on: reconstruction (predict every pixel of the next observation) and joint-embedding prediction (encode the next observation and predict its code, so the encoder can leave out what nobody can predict). A measured feel for where a pixel loss spends its effort: in the constructed camera at the widget's defaults, 99.6 percent of the best possible model's pixel loss is lights and marks. The failure that comes with the second objective, collapse: an encoder that maps every frame to one point scores an embedding loss of exactly 0.000 and knows nothing. One guard against it, coded. And the honest status: neither objective is settled as better in general.</p>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Why the choice of target matters<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>A world model learns whatever its loss rewards. If the loss is "rebuild the next frame", the model is graded on the floodlights as much as on the tractor, and there are more floodlight pixels than tractor pixels. If the loss is "predict the code of the next frame", the model is graded only on what the encoder keeps, and now the encoder decides what counts as meaning. Both are design decisions, and both have a cost you can measure on a toy before you pay it on a real camera.</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Assran et al. (2023) train a joint-embedding predictive architecture on images: from one visible block of an image, predict the representations of other target blocks of the same image, not their pixels. They use no hand-crafted augmentations, and they choose target blocks large enough to be semantic, so the prediction has to be about content rather than texture. Tonight's yard is the hand-sized version: the target is the code of the next frame, and the code is the tractor's cell.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>The three layers of one frame<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>Tractor pixels (60)</strong> - one per cell, 1 where the tractor stands. Predictable from the previous cell and the move, up to the yard's slide and gust odds.</li>
+          <li><strong>Floodlight pixels (40)</strong> - each on with probability 0.5, independently, every frame. The best any model can do is predict 0.5 and be wrong by 0.5 every time.</li>
+          <li><strong>Paint-mark pixels (20)</strong> - each marked with probability 0.2, independently, every frame. Best guess 0.2.</li>
+          <li><strong>What the planner needs</strong> - only the first layer. The other two are real in the sense that the camera records them, and useless in the sense that nothing about the next route depends on them.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 1 ============ -->
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers reconstruction and joint-embedding objectives</span>
+      <h2>Two things to predict</h2>
+      <span class="tag concept">7 min live</span>
+    </div>
+    <p class="lede">Both objectives start from the same frame and the same move. They differ in what they compare at the end. Reconstruction compares a predicted frame with the real next frame, pixel by pixel. Joint-embedding prediction passes the real next frame through an encoder and compares a predicted code with that target code.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 322" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn comparison of two training objectives on the constructed yard camera. Row A, predict every pixel: frame t goes into a black-box world model, which outputs a predicted frame t plus 1 of all 120 pixels, compared with the real frame t plus 1, whose tractor cell is predictable and whose lights and marks, in coral, nobody can predict. Row B, predict the code: frame t goes through an encoder that keeps the cell, a predictor outputs the next code given the move, compared with the target code, the cell of the real frame t plus 1; lights and marks never reach it.">
+        <defs>
+          <filter id="gulp5aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="51" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp5aHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp5aAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp5aH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp5aL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp5aS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp5aK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gulp5aA { font: 700 11px Inter, sans-serif; fill: #046B90; }
+          .gulp5aN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gulp5aSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="70" width="130" height="70" rx="8" transform="rotate(-0.5 95 105)" fill="#FFFFFF"/>
+          <rect x="200" y="70" width="130" height="70" rx="8" transform="rotate(0.4 265 105)" fill="#EAF5F9"/>
+          <rect x="370" y="70" width="160" height="70" rx="8" transform="rotate(-0.4 450 105)" fill="url(#gulp5aHc)"/>
+          <rect x="570" y="70" width="110" height="70" rx="8" transform="rotate(0.3 625 105)" fill="#FFFFFF"/>
+          <rect x="684" y="70" width="166" height="70" rx="8" transform="rotate(-0.3 767 105)" fill="#E8835F"/>
+          <path d="M162 105 L196 105" marker-end="url(#gulp5aAr)"/>
+          <path d="M332 105 L366 105" marker-end="url(#gulp5aAr)"/>
+          <rect x="30" y="192" width="130" height="70" rx="8" transform="rotate(0.5 95 227)" fill="#FFFFFF"/>
+          <rect x="200" y="192" width="130" height="70" rx="8" transform="rotate(-0.4 265 227)" fill="#EAF5F9"/>
+          <rect x="370" y="192" width="160" height="70" rx="8" transform="rotate(0.4 450 227)" fill="#EAF5F9"/>
+          <rect x="570" y="192" width="280" height="70" rx="8" transform="rotate(-0.3 710 227)" fill="#B5DDEB"/>
+          <path d="M162 227 L196 227" marker-end="url(#gulp5aAr)"/>
+          <path d="M332 227 L366 227" marker-end="url(#gulp5aAr)"/>
+          <!-- doodle: a floodlight on its pole -->
+          <path d="M846 58 L846 24 L830 24"/>
+          <circle cx="825" cy="28" r="5" fill="#FFFFFF"/>
+        </g>
+
+        <text class="gulp5aH" x="30" y="30">TWO THINGS A WORLD MODEL CAN BE TRAINED TO PREDICT (CONSTRUCTED CAMERA)</text>
+        <text class="gulp5aA" x="30" y="58">A · PREDICT EVERY PIXEL (RECONSTRUCTION)</text>
+        <text class="gulp5aL" x="44" y="98">frame t</text>
+        <text class="gulp5aS" x="44" y="116">60 tractor pixels</text>
+        <text class="gulp5aS" x="44" y="132">+ 60 noise pixels</text>
+        <text class="gulp5aL" x="214" y="98">world model</text>
+        <text class="gulp5aS" x="214" y="116">a black box</text>
+        <text class="gulp5aL" x="384" y="98">predicted frame t+1</text>
+        <text class="gulp5aK" x="384" y="116">all 120 pixels</text>
+        <text class="gulp5aL" x="541" y="110">vs</text>
+        <text class="gulp5aL" x="584" y="98">real t+1</text>
+        <text class="gulp5aS" x="584" y="116">tractor cell</text>
+        <text class="gulp5aL" x="698" y="98">lights, marks</text>
+        <text class="gulp5aK" x="698" y="116">nobody can predict</text>
+
+        <text class="gulp5aA" x="30" y="180">B · PREDICT THE CODE (JOINT EMBEDDING)</text>
+        <text class="gulp5aL" x="44" y="220">frame t</text>
+        <text class="gulp5aS" x="44" y="238">same 120 pixels</text>
+        <text class="gulp5aL" x="214" y="220">encoder</text>
+        <text class="gulp5aS" x="214" y="238">keeps the cell</text>
+        <text class="gulp5aL" x="384" y="220">predictor</text>
+        <text class="gulp5aS" x="384" y="238">next code, given move</text>
+        <text class="gulp5aL" x="541" y="232">vs</text>
+        <text class="gulp5aL" x="584" y="220">target code: the cell of real t+1</text>
+        <text class="gulp5aK" x="584" y="238">lights and marks never reach it</text>
+
+        <text class="gulp5aN" x="30" y="290">A is charged for every pixel, even the ones no model can predict.</text>
+        <text class="gulp5aN" x="30" y="308">B is charged only for what the encoder keeps, so the encoder decides what counts as meaning.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral box is the half of the real frame that row A must predict and row B never sees.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Reconstruction, in one sentence each way<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>For it.</strong> Every pixel is a training signal, nothing has to be decided in advance about what matters, and the model's predictions can be looked at: a predicted frame is a picture a person can check. The generative world model of Ha and Schmidhuber (2018) learns a compressed spatial and temporal representation of its environment this way, without labels, and an agent trained entirely inside its generated "dream" transferred back to the real environment.</p>
+        <p><strong>Against it.</strong> The loss cannot tell detail that matters from detail that does not. A flickering floodlight costs the same per pixel as the tractor, and the floodlights outnumber the tractor. A model with limited capacity is pushed to spend it on things it cannot predict.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Joint embedding, in one sentence each way<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>For it.</strong> Predicting in representation space lets the model leave out unpredictable detail. LeCun (2022), a position paper on an architecture for autonomous machine intelligence built around a configurable predictive world model, is reported to argue for exactly this: joint-embedding predictive architectures trained with energy-based, non-contrastive objectives that predict in representation space.</p>
+        <p><strong>Against it.</strong> The encoder is learned too, so it can learn to throw away everything, including what matters. The same position paper is reported to stress that this collapse must be prevented, and preventing it needs extra machinery. Part 3 shows the failure in numbers.</p>
+        <p>The networks are black boxes on this page; how encoders and predictors are trained is the subject of <a href="https://phoebefu6.github.io/learn-deep-learning-with-phoebe/">learn deep learning</a>.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 2 ============ -->
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers where a pixel loss spends its effort</span>
+      <h2>Where the loss goes</h2>
+      <span class="tag concept">8 min live</span>
+    </div>
+    <p class="lede">Score four candidate models on the same 2,000 logged moves under both objectives. Each model predicts the tractor's next cell as a probability over cells; for the noise pixels, three of them predict the average (grey), and one copies the lights and marks from the last frame, a sharp picture. The widget computes every number in your browser.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 282" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn bar chart of average loss per frame for three models at the widget defaults, seed 1219, 2,000 moves, 120 pixels per frame. Pixel loss: knows the odds 13.305, never moves 14.497, draws lights sharp 26.545 in coral, with a noise floor of 13.245 from lights and marks. Cell-embedding loss: knows the odds 0.060, never moves 1.252, draws lights sharp 0.060.">
+        <defs>
+          <filter id="gulp5bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="53" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp5bHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp5bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp5bH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp5bL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp5bS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp5bA { font: 700 11px Inter, sans-serif; fill: #046B90; }
+          .gulp5bV { font: 800 14px Inter, sans-serif; fill: #034A64; }
+          .gulp5bN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gulp5bSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="210" y="70" width="128" height="26" rx="3" fill="#B5DDEB"/>
+          <rect x="210" y="114" width="140" height="26" rx="3" fill="#B5DDEB"/>
+          <rect x="210" y="158" width="256" height="26" rx="3" fill="#E8835F"/>
+          <path d="M338 64 L338 194" stroke-dasharray="4 5"/>
+          <rect x="560" y="70" width="12" height="26" rx="3" fill="#B5DDEB"/>
+          <rect x="560" y="114" width="250" height="26" rx="3" fill="#B5DDEB"/>
+          <rect x="560" y="158" width="12" height="26" rx="3" fill="#B5DDEB"/>
+          <!-- doodle: a yard tractor -->
+          <rect x="806" y="18" width="34" height="16" rx="3" fill="#FFFFFF"/>
+          <circle cx="814" cy="38" r="4" fill="#FFFFFF"/>
+          <circle cx="832" cy="38" r="4" fill="#FFFFFF"/>
+        </g>
+
+        <text class="gulp5bH" x="30" y="30">AVERAGE LOSS PER FRAME, THREE MODELS (CONSTRUCTED)</text>
+        <text class="gulp5bA" x="210" y="56">PIXEL LOSS</text>
+        <text class="gulp5bA" x="560" y="56">CELL-EMBEDDING LOSS</text>
+        <text class="gulp5bL" x="196" y="88" text-anchor="end">knows the odds</text>
+        <text class="gulp5bL" x="196" y="132" text-anchor="end">never moves</text>
+        <text class="gulp5bL" x="196" y="176" text-anchor="end">draws lights sharp</text>
+        <text class="gulp5bV" x="348" y="89">13.305</text>
+        <text class="gulp5bV" x="360" y="133">14.497</text>
+        <text class="gulp5bV" x="476" y="177">26.545</text>
+        <text class="gulp5bV" x="582" y="89">0.060</text>
+        <text class="gulp5bV" x="820" y="133">1.252</text>
+        <text class="gulp5bV" x="582" y="177">0.060</text>
+        <text class="gulp5bS" x="300" y="212">dashed: noise floor 13.245, lights and marks only</text>
+
+        <text class="gulp5bN" x="30" y="248">Seed 1219, 2,000 logged moves, 120 pixels per frame, 60 of them unpredictable. Constructed; widget defaults.</text>
+        <text class="gulp5bN" x="30" y="266">The pixel loss ranks the sharp model below one that thinks the tractor never moves. The embedding loss does not.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral bar is a model that knows exactly where the tractor goes and is punished for drawing crisp lights.</figcaption>
+    </figure>
+
+    <div class="wk" id="gulp5-obj">
+      <div class="wk-head">
+        <b>Live</b>
+        <span class="wk-hint">Constructed, declared here: the Gullhaven yard camera. 60 tractor pixels from the bench engine's moves (2,000 random logged moves, seed 1219), plus floodlights (on with p 0.5) and paint marks (p 0.2), drawn fresh every frame in your browser. Pixel loss: squared error over every pixel of the next frame. Cell-embedding loss: squared error over the code the encoder keeps. Pick how much noise the camera sees and which encoder the embedding objective uses.</span>
+      </div>
+      <div class="wk-body">
+        <div class="gulp5-grid">
+          <div><label class="sql-label" for="gulp5-noise">Unpredictable pixels per frame</label>
+          <select class="sql-code" id="gulp5-noise"><option value="0">0 (no lights, no marks)</option><option value="10">15 (10 lights, 5 marks)</option><option value="40" selected>60 (40 lights, 20 marks)</option><option value="160">240 (160 lights, 80 marks)</option></select></div>
+          <div><label class="sql-label" for="gulp5-enc">Encoder for the embedding objective</label>
+          <select class="sql-code" id="gulp5-enc"><option value="cell" selected>Cell encoder (keeps the cell)</option><option value="collapsed">Collapsed (one point for all)</option></select></div>
+        </div>
+        <div id="gulp5-out"></div>
+        <p class="sql-note" id="gulp5-verdict">...</p>
+      </div>
+      <div class="wk-foot" id="gulp5-self">...</div>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Reading the widget at its defaults<span class="mini">5 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>The floor: 13.245 of 13.305.</strong> The model that knows the yard's true odds still pays 13.305 per frame in pixel loss, and 13.245 of that is lights and marks: 99.6 percent. No model can go below that floor; it is the price of being graded on detail nobody can predict.</li>
+          <li><strong>Knowing nothing barely shows.</strong> A model that thinks the tractor never moves pays 14.497: 1.09 times the best model's pixel loss. Under the cell-embedding loss it pays 1.252 against 0.060: 20.9 times. The absolute gap is the same in both; the pixel loss buries it under the floor.</li>
+          <li><strong>Sharp pictures are punished.</strong> The model that knows the odds but copies the lights from the last frame pays 26.545, the worst score on the board, though its tractor prediction is perfect. Its embedding loss is 0.060, tied with the best. A pixel loss prefers a grey blur to a confident guess about noise.</li>
+          <li><strong>Ignoring slides and gusts</strong> costs little on either loss (13.326 pixel, 0.081 embedding), because on random moves the lane and the wet cells are a small share of the log. Session 3's lesson applies: an average over all moves hides the rows that decide a route.</li>
+        </ul>
+        <p>Change the noise and the embedding column does not move at all; the pixel column grows with every light you add. Switch the encoder to collapsed and look at the embedding column again before Part 3 explains it.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Why the toy is kinder than a real camera<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Here every model is handed the best grey guess for the lights. A real network is not: it has to learn that a floodlight pixel is unpredictable, and until it does, its capacity and its gradients go into trying. The toy also keeps the noise pixels separate from the tractor pixels. In a real frame they overlap: a mark painted on a cell changes the same pixels the tractor occupies, and a reconstruction loss cannot separate the two. Both effects make the real case worse than the 99.6 percent floor suggests, not better. Assran et al. (2023) make the same move at image scale by choosing large, semantic target blocks, so the model is graded on content rather than texture.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 3 ============ -->
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers collapse, its guards, and the open question</span>
+      <h2>Collapse, and why neither side has won</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">The embedding objective grades the predictor against a target the encoder produces. Nothing in that loss stops the encoder from producing the same target for every frame. Then the predictor's job is trivial: always output that point. The loss is zero, and the code says nothing about the yard.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 364" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn comparison of two encoders on four frames from different cells. Left, healthy: each frame maps to its own code; across 2,000 frames 40 distinct codes, embedding loss 0.060. Right, collapsed: all four frames map to one point in coral; 1 distinct code, embedding loss 0.000, a perfect score that says nothing about the yard. Below, the guard from the build-along: charge for any spread below a floor of 0.5; the collapsed encoder's spread is 0.000 so it pays 0.500.">
+        <defs>
+          <filter id="gulp5cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="55" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp5cHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp5cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp5cH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp5cL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp5cS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp5cA { font: 700 11px Inter, sans-serif; fill: #046B90; }
+          .gulp5cV { font: 800 14px Inter, sans-serif; fill: #034A64; }
+          .gulp5cN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gulp5cSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="400" height="200" rx="10" transform="rotate(-0.3 230 150)" fill="#FFFFFF"/>
+          <rect x="450" y="50" width="400" height="200" rx="10" transform="rotate(0.3 650 150)" fill="#EAF5F9"/>
+          <rect x="50" y="84" width="90" height="26" rx="4" fill="url(#gulp5cHc)"/>
+          <rect x="50" y="122" width="90" height="26" rx="4" fill="url(#gulp5cHc)"/>
+          <rect x="50" y="160" width="90" height="26" rx="4" fill="url(#gulp5cHc)"/>
+          <rect x="50" y="198" width="90" height="26" rx="4" fill="url(#gulp5cHc)"/>
+          <path d="M144 97 L314 97" marker-end="url(#gulp5cAr)"/>
+          <path d="M144 135 L314 135" marker-end="url(#gulp5cAr)"/>
+          <path d="M144 173 L314 173" marker-end="url(#gulp5cAr)"/>
+          <path d="M144 211 L314 211" marker-end="url(#gulp5cAr)"/>
+          <circle cx="324" cy="97" r="7" fill="#B5DDEB"/>
+          <circle cx="324" cy="135" r="7" fill="#B5DDEB"/>
+          <circle cx="324" cy="173" r="7" fill="#B5DDEB"/>
+          <circle cx="324" cy="211" r="7" fill="#B5DDEB"/>
+          <rect x="470" y="84" width="90" height="26" rx="4" fill="url(#gulp5cHc)"/>
+          <rect x="470" y="122" width="90" height="26" rx="4" fill="url(#gulp5cHc)"/>
+          <rect x="470" y="160" width="90" height="26" rx="4" fill="url(#gulp5cHc)"/>
+          <rect x="470" y="198" width="90" height="26" rx="4" fill="url(#gulp5cHc)"/>
+          <path d="M564 97 L734 148" marker-end="url(#gulp5cAr)"/>
+          <path d="M564 135 L732 152" marker-end="url(#gulp5cAr)"/>
+          <path d="M564 173 L732 158" marker-end="url(#gulp5cAr)"/>
+          <path d="M564 211 L734 162" marker-end="url(#gulp5cAr)"/>
+          <circle cx="748" cy="155" r="12" fill="#E8835F"/>
+          <!-- doodle: a quay crane -->
+          <path d="M822 44 L822 16 L856 16 M822 22 L846 22 M850 16 L850 30"/>
+        </g>
+
+        <text class="gulp5cH" x="30" y="30">COLLAPSE: AN ENCODER THAT MAPS EVERY FRAME TO ONE POINT (CONSTRUCTED)</text>
+        <text class="gulp5cA" x="50" y="72">HEALTHY: ONE CODE PER CELL</text>
+        <text class="gulp5cA" x="470" y="72">COLLAPSED: ONE CODE FOR ALL</text>
+        <text class="gulp5cL" x="62" y="102">at (1, 2)</text>
+        <text class="gulp5cL" x="62" y="140">at (4, 3)</text>
+        <text class="gulp5cL" x="62" y="178">at (5, 5)</text>
+        <text class="gulp5cL" x="62" y="216">at (9, 1)</text>
+        <text class="gulp5cS" x="340" y="101">code A</text>
+        <text class="gulp5cS" x="340" y="139">code B</text>
+        <text class="gulp5cS" x="340" y="177">code C</text>
+        <text class="gulp5cS" x="340" y="215">code D</text>
+        <text class="gulp5cL" x="482" y="102">at (1, 2)</text>
+        <text class="gulp5cL" x="482" y="140">at (4, 3)</text>
+        <text class="gulp5cL" x="482" y="178">at (5, 5)</text>
+        <text class="gulp5cL" x="482" y="216">at (9, 1)</text>
+        <text class="gulp5cL" x="768" y="159">one point</text>
+
+        <text class="gulp5cV" x="50" y="282">40 distinct codes · loss 0.060</text>
+        <text class="gulp5cS" x="50" y="300">the predictor must know where the tractor goes</text>
+        <text class="gulp5cV" x="470" y="282">1 code · loss 0.000</text>
+        <text class="gulp5cS" x="470" y="300">a perfect score that says nothing about the yard</text>
+
+        <text class="gulp5cN" x="30" y="332">Guard (build-along): charge for any spread of the codes below a floor of 0.5. Widget defaults, seed 1219.</text>
+        <text class="gulp5cN" x="30" y="350">The collapsed spread is 0.000, so it pays 0.500 in the Python run; the cell code clears the floor and pays nothing.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral point is the whole yard, collapsed: zero loss, zero information.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Why collapse must be prevented, and how<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>A loss of zero is supposed to mean "learned everything". Under collapse it means "learned nothing, perfectly". The widget shows it at every noise level: switch to the collapsed encoder and every model, including the one that thinks the tractor never moves, scores 0.000. A planner using that code could not tell the gate from the crane.</p>
+        <p>So an embedding objective always comes with something that makes collapse expensive. Three broad families, described as ideas: push the codes of different frames apart (contrastive); charge directly for codes that do not spread out across a batch, which is the guard you will code tonight (a non-contrastive regulariser); or make the two encoder paths asymmetric, so the target cannot simply chase the prediction. LeCun (2022) is reported to favour non-contrastive, energy-based objectives and to insist that collapse be prevented; which guard works best is itself a design choice, not a settled fact.</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Assran et al. (2023) predict the representations of target blocks from a context block in the same image, with no hand-crafted augmentations. That second detail is the point: nobody hand-writes a rule for what counts as the same content; the targets come from the image itself. The collapse problem does not go away with it; any method that learns its own targets has to keep them informative.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>The open question, both sides<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>The case for predicting meaning.</strong> The floor in Part 2 is real: a pixel objective is graded on detail nobody can predict, prefers blur to commitment, and spends capacity where the task does not need it. Predicting in representation space lets the model leave that detail out, and the argument reported from LeCun (2022) is that a world model useful for planning should do exactly that.</p>
+        <p><strong>The case for predicting pixels.</strong> The encoder decides what is "detail", and it decides before anyone knows every task the model will serve. Suppose one floodlight in Gullhaven is not random after all: it switches on a move before the quay crane swings. The cell encoder threw it away with the others, and no amount of later training on the code can bring it back. The pixel objective kept it, at a price. Reconstruction also has no collapse to guard against, and a predicted frame is something a reviewer can look at and doubt.</p>
+        <p><strong>The status.</strong> Neither is settled as better in general. Treat the choice as a property of your task and your data: how much of the observation is unpredictable, how sure you are about what the task needs, and how much machinery you can afford to keep an encoder honest.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ BUILD-ALONG ============ -->
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Code both objectives and a collapse guard in Python</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">You will write the camera, score three models under both objectives on 2,000 sampled moves, build a healthy and a collapsed encoder, and add a guard that charges for collapse. One file, camera.py, grown in four steps; plain Python, no libraries. The figure is the order you build it in.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 272" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn flow of the build-along file camera.py. Step one, frame(): 60 tractor pixels plus 40 lights and 20 marks. Step two, two losses: the pixel loss over all 120 pixels and the embedding loss over the first 60. Step three, in coral, two encoders: the cell, or one point; count the distinct codes. Step four, the guard: a spread floor of 0.5.">
+        <defs>
+          <filter id="gulp5dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="57" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp5dHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp5dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp5dH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp5dL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp5dS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp5dK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gulp5dN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gulp5dSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="70" width="170" height="80" rx="10" transform="rotate(-0.5 115 110)" fill="#FFFFFF"/>
+          <rect x="250" y="70" width="190" height="80" rx="10" transform="rotate(0.5 345 110)" fill="#EAF5F9"/>
+          <rect x="490" y="70" width="190" height="80" rx="10" transform="rotate(-0.4 585 110)" fill="#E8835F"/>
+          <rect x="730" y="70" width="120" height="80" rx="10" transform="rotate(0.5 790 110)" fill="#FFFFFF"/>
+          <path d="M202 110 L246 110" marker-end="url(#gulp5dAr)"/>
+          <path d="M442 110 L486 110" marker-end="url(#gulp5dAr)"/>
+          <path d="M682 110 L726 110" marker-end="url(#gulp5dAr)"/>
+          <!-- doodle: a flickering floodlight -->
+          <path d="M560 214 L560 178 L578 178"/>
+          <circle cx="584" cy="182" r="5" fill="#FFFFFF"/>
+          <path d="M596 176 L604 172 M598 186 L606 190"/>
+        </g>
+
+        <text class="gulp5dH" x="30" y="30">WHAT camera.py BUILDS, STEP BY STEP</text>
+        <text class="gulp5dL" x="46" y="98">1 · frame()</text>
+        <text class="gulp5dS" x="46" y="116">60 tractor pixels</text>
+        <text class="gulp5dS" x="46" y="134">+ 40 lights, 20 marks</text>
+        <text class="gulp5dL" x="266" y="98">2 · Two losses</text>
+        <text class="gulp5dS" x="266" y="116">pixel: all 120</text>
+        <text class="gulp5dS" x="266" y="134">embedding: first 60</text>
+        <text class="gulp5dL" x="506" y="98">3 · Two encoders</text>
+        <text class="gulp5dK" x="506" y="116">the cell, or one point</text>
+        <text class="gulp5dK" x="506" y="134">count distinct codes</text>
+        <text class="gulp5dL" x="746" y="98">4 · Guard</text>
+        <text class="gulp5dS" x="746" y="116">spread floor 0.5</text>
+
+        <text class="gulp5dS" x="620" y="200">a light no model can predict</text>
+        <text class="gulp5dN" x="30" y="240">The embedding loss here is the pixel loss restricted to the 60 pixels the cell encoder keeps.</text>
+        <text class="gulp5dN" x="30" y="258">Step 3 is where a zero loss stops meaning a good model; step 4 makes the zero expensive again.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral step is the one that can make a perfect score worthless.</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step"><div>
+        <h4>Write the camera</h4>
+        <p>Save the file below as camera.py in a scratch folder. It is the yard of practitioner session 1, with next_cells() returning only where the tractor ends up, and a frame() function that draws the tractor, the lights and the marks.</p>
+        <div class="prompt-box good"><span class="label">camera.py</span># Gullhaven yard camera (constructed): task cells plus detail nobody can predict.
+import random
+
+YARD = ["####.....G",
+        "####.####.",
+        "S.........",
+        "..........",
+        ".########.",
+        "....~~...."]
+MOVES = {"N": (0, -1), "E": (1, 0), "S": (0, 1), "W": (-1, 0)}
+P_SLIDE, P_GUST = 0.50, 0.20
+LIGHTS, MARKS = 40, 20          # flickering floodlights, random paint marks
+P_LIGHT, P_MARK = 0.5, 0.2
+
+def blocked(x, y):
+    return not (0 &lt;= x &lt; 10 and 0 &lt;= y &lt; 6) or YARD[y][x] == "#"
+
+def next_cells(x, y, move):
+    """Every next cell of one move and its probability: {(x, y): p}."""
+    dx, dy = MOVES[move]
+    out = {}
+    slide = P_SLIDE if YARD[y][x] == "~" else 0.0
+    for steps, p1 in ((1, 1 - slide), (2, slide)):
+        if p1 == 0:
+            continue
+        cx, cy, crash = x, y, False
+        for _ in range(steps):
+            if blocked(cx + dx, cy + dy):
+                crash = True
+                break
+            cx, cy = cx + dx, cy + dy
+        gust = P_GUST if (cy in (2, 3) and 1 &lt;= cx &lt;= 8 and not crash) else 0.0
+        for pushed, p2 in ((False, 1 - gust), (True, gust)):
+            if p2 == 0:
+                continue
+            fy = cy + 1 if (pushed and not blocked(cx, cy + 1)) else cy
+            out[(cx, fy)] = out.get((cx, fy), 0) + p1 * p2
+    return out
+
+def frame(cell, rng):
+    """One camera frame: 60 tractor pixels, then lights, then marks."""
+    px = [0.0] * 60
+    px[cell[1] * 10 + cell[0]] = 1.0
+    px += [1.0 if rng.random() &lt; P_LIGHT else 0.0 for _ in range(LIGHTS)]
+    px += [1.0 if rng.random() &lt; P_MARK else 0.0 for _ in range(MARKS)]
+    return px</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Score three models under both objectives</h4>
+        <p>Add these lines to the end of camera.py and run <code>python3 camera.py</code>. Each model predicts a full frame. The pixel loss compares all 120 pixels; the cell-embedding loss compares only the 60 the cell encoder keeps. Your sample is drawn by Python's own random generator, so your numbers will differ slightly from the widget's.</p>
+        <div class="prompt-box good"><span class="label">camera.py, continued</span>rng = random.Random(1219)
+cells = [(x, y) for y in range(6) for x in range(10) if YARD[y][x] not in "#G"]
+
+def predict_pixels(dist, lights_as):
+    """A predicted next frame: expected tractor pixels, then the noise pixels."""
+    px = [0.0] * 60
+    for (x, y), p in dist.items():
+        px[y * 10 + x] += p
+    return px + lights_as
+
+models = {
+    "ideal":  lambda c, m, last: predict_pixels(next_cells(*c, m), [P_LIGHT] * LIGHTS + [P_MARK] * MARKS),
+    "frozen": lambda c, m, last: predict_pixels({c: 1.0}, [P_LIGHT] * LIGHTS + [P_MARK] * MARKS),
+    "sharp":  lambda c, m, last: predict_pixels(next_cells(*c, m), last[60:]),
+}
+pix = {k: 0.0 for k in models}
+emb = {k: 0.0 for k in models}
+N = 2000
+last = frame(cells[0], rng)
+for _ in range(N):
+    c, m = rng.choice(cells), rng.choice("NESW")
+    dist = next_cells(*c, m)
+    nxt = rng.choices(list(dist), weights=list(dist.values()))[0]
+    target = frame(nxt, rng)
+    for k, f in models.items():
+        guess = f(c, m, last)
+        err = [(g - t) ** 2 for g, t in zip(guess, target)]
+        pix[k] += sum(err) / N          # predict every pixel
+        emb[k] += sum(err[:60]) / N     # predict the cell: encoder keeps only the tractor
+    last = target
+
+for k in models:
+    print(f"{k:7s} pixel loss {pix[k]:7.3f}   cell-embedding loss {emb[k]:.3f}")</div>
+        <div class="prompt-box good"><span class="label">Output</span>ideal   pixel loss  13.296   cell-embedding loss 0.061
+frozen  pixel loss  14.402   cell-embedding loss 1.167
+sharp   pixel loss  26.505   cell-embedding loss 0.061</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Build a healthy encoder and a collapsed one</h4>
+        <p>Append the encoders. For each, encode 500 frames, count the distinct codes, and measure the spread: the variance of the codes across the batch, summed over the code's dimensions. A collapsed encoder's predictor only has to output its one point, so its loss is zero by construction. Run it and read the two new lines.</p>
+        <div class="prompt-box good"><span class="label">camera.py, continued</span># Two encoders for the embedding objective: one keeps the cell, one collapses.
+def cell_encoder(px):
+    return px[:60]
+
+def collapsed_encoder(px):
+    return [0.0]          # every frame, the same point
+
+spreads = {}
+frames = [frame(rng.choice(cells), rng) for _ in range(500)]
+for name, enc in (("cell", cell_encoder), ("collapsed", collapsed_encoder)):
+    codes = [enc(f) for f in frames]
+    # the predictor for a collapsed encoder just outputs the same point: loss 0
+    loss = 0.0 if name == "collapsed" else emb["ideal"]
+    dims = len(codes[0])
+    spread = sum(
+        sum((c[d] - sum(cc[d] for cc in codes) / len(codes)) ** 2 for c in codes) / len(codes)
+        for d in range(dims))
+    spreads[name] = spread
+    distinct = len({tuple(c) for c in codes})
+    print(f"{name:9s} loss {loss:.3f}   distinct codes {distinct:3d}   spread {spread:.3f}")</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Add the guard and read what you built</h4>
+        <p>Append the guard: a charge for any spread below a floor. Then run the whole file once more.</p>
+        <div class="prompt-box good"><span class="label">camera.py, continued</span># A guard against collapse: charge for any spread below a floor.
+FLOOR = 0.5
+for name, loss in (("cell", emb["ideal"]), ("collapsed", 0.0)):
+    guarded = loss + max(0.0, FLOOR - spreads[name])
+    print(f"{name:9s} guarded loss {guarded:.3f}")</div>
+        <div class="prompt-box good"><span class="label">Output</span>ideal   pixel loss  13.296   cell-embedding loss 0.061
+frozen  pixel loss  14.402   cell-embedding loss 1.167
+sharp   pixel loss  26.505   cell-embedding loss 0.061
+cell      loss 0.061   distinct codes  39   spread 0.972
+collapsed loss 0.000   distinct codes   1   spread 0.000
+cell      guarded loss 0.061
+collapsed guarded loss 0.500</div>
+        <p>Read it top to bottom. The pixel loss puts the sharp model last though its tractor is perfect; the embedding loss ties it with the ideal model. The collapsed encoder wins the unguarded embedding loss with 0.000 and one code for 500 frames. With the guard, it pays 0.500 and loses to the cell code, which spreads across 39 distinct codes and pays nothing extra. The floor of 0.5 is a choice you made; in a learned system that weight is tuned, and too small a floor lets a partly collapsed encoder through.</p>
+      </div></div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>The habit to keep.</strong> Before choosing an objective, measure how much of your observation no model could predict. And whenever an embedding loss looks too good, count the distinct codes before you celebrate.</p>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">In the constructed camera at the widget's defaults, the model that knows the yard's true odds still pays a pixel loss of 13.305 per frame. Where does almost all of it come from?</p>
+      <button class="qopt" type="button">A · Wrong guesses about the tractor's next cell</button>
+      <button class="qopt" type="button">B · The floodlights and paint marks, which no model can predict: 13.245 of it, 99.6 percent</button>
+      <button class="qopt" type="button">C · The gusts in the lane</button>
+      <p class="qwhy">The tractor costs the best model 0.060 per frame. The rest is the floor that every pixel objective pays for detail it is graded on and cannot predict.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">An encoder maps every frame to the same point, and the embedding loss reads 0.000. What does that tell you?</p>
+      <button class="qopt" type="button">A · The world model has learned the yard perfectly</button>
+      <button class="qopt" type="button">B · The predictor is unusually good at gusts</button>
+      <button class="qopt" type="button">C · Nothing good: the encoder has collapsed, the predictor only has to output one point, and the code carries no information</button>
+      <p class="qwhy">Collapse makes the target trivial. Count the distinct codes (one) or measure their spread (zero), and guard against it in the loss.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">Which statement about pixel and embedding objectives is honest?</p>
+      <button class="qopt" type="button">A · Neither is settled as better in general: reconstruction keeps detail the task may need and pays for noise; embedding prediction drops noise and needs machinery against collapse</button>
+      <button class="qopt" type="button">B · Embedding prediction is always better, because it ignores noise</button>
+      <button class="qopt" type="button">C · Reconstruction is always better, because it cannot collapse</button>
+      <p class="qwhy">A floodlight that turns out to signal the crane is the pixel side's argument; the 99.6 percent floor is the embedding side's. The choice belongs to the task and the data.</p>
+    </div>
+
+    <div class="quiz-score"></div>
+  </section>
+
+  <!-- ============ HOMEWORK ============ -->
+  <section class="section" id="homework">
+    <div class="section-kicker">
+      <span class="klabel">Before session 6</span>
+      <h2>Homework</h2>
+    </div>
+    <ol>
+      <li>In the widget, set the unpredictable pixels to 0 and then to 240. By how much does the frozen model's pixel loss exceed the ideal model's at each setting, and does that absolute gap change?</li>
+      <li>In camera.py, make one floodlight a signal: switch it on whenever the next cell is in column 9. Which objective, as written, can learn that, and what would the cell encoder need to keep it?</li>
+      <li>Lower FLOOR in step 4 until the collapsed encoder wins again. Then write a half-collapsed encoder that maps every cell to its column only. What spread and how many distinct codes does it have?</li>
+      <li>For a sensor stream you know, estimate what share of each observation is unpredictable detail. Would you train its world model on pixels or on codes, and what would make you change your mind?</li>
+    </ol>
+  </section>
+
+  <!-- ============ OFFICIAL ============ -->
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Covered tonight</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Joint-embedding predictive objectives</span><span class="note">Assran et al. (2023), "Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture". Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Predict in representation space; collapse must be prevented</span><span class="note">LeCun (2022), position paper, version 0.9.2. Reported; no numbers quoted.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Gullhaven's camera, both losses and the collapsed encoder</span><span class="note">Constructed; the widget computes every number in the page; the Python output above was run and copied exactly.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">Generative models that rebuild observations</span><span class="note">Ha and Schmidhuber (2018), named tonight; practitioner session 4 covers the latent state.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">Families of collapse guard</span><span class="note">One spread floor coded; contrastive and asymmetric guards named as ideas only.</span></div>
+      <div class="covered-row"><span class="status pill light">○</span><span class="name">Training encoders and predictors</span><span class="note">Networks are black boxes here; see <a href="https://phoebefu6.github.io/learn-deep-learning-with-phoebe/">learn deep learning</a>.</span></div>
+    </div>
+    <p class="mono">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <!-- ============ CHEAT SHEET ============ -->
+  <section class="section" id="cheatsheet">
+    <div class="section-kicker">
+      <span class="klabel">Take this with you</span>
+      <h2>Cheat sheet</h2>
+    </div>
+    <div class="cheat">
+      <div class="cheat-item"><strong>Reconstruction.</strong> Predict every pixel of the next observation.</div>
+      <div class="cheat-item"><strong>Joint embedding.</strong> Predict the code of the next observation; the encoder chooses what to keep.</div>
+      <div class="cheat-item"><strong>The floor.</strong> Constructed camera: 99.6% of the best pixel loss is lights and marks.</div>
+      <div class="cheat-item"><strong>Buried signal.</strong> Never-moves model: 1.09x the best pixel loss, 20.9x the best embedding loss.</div>
+      <div class="cheat-item"><strong>Blur wins.</strong> A pixel loss prefers grey to a sharp guess about noise.</div>
+      <div class="cheat-item"><strong>Collapse.</strong> One code for every frame: loss 0.000, information none.</div>
+      <div class="cheat-item"><strong>Guard.</strong> Charge for low spread, push codes apart, or make the paths asymmetric.</div>
+      <div class="cheat-item"><strong>Status.</strong> Contested. Neither objective is settled as better in general.</div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p><strong>Imagining ahead: compounding error.</strong> Chain one-step predictions into long rollouts, watch the error grow along the patrol loop, and see why a long horizon without replanning fails.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <div class="wrap">
+      <p>Practitioner session 5 of 10 · learn-world-models-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></p>
+      <nav class="pagenav">
+        <a href="p4-latent-state.html">← Prev: Latent state</a>
+        <a href="p6-imagining-ahead-compounding-error.html">Next: Imagining ahead: compounding error →</a>
+      </nav>
+    </div>
+  </footer>
+
+</main>
+
+<script src="../assets/wmx-live.js?v=2"></script>
+<script src="../assets/app.js?v=1"></script>
+<script>
+(function () {
+  if (typeof WMX === "undefined") return;
+  var noiseSel = document.getElementById("gulp5-noise"), encSel = document.getElementById("gulp5-enc");
+  var out = document.getElementById("gulp5-out"), verdict = document.getElementById("gulp5-verdict"), self = document.getElementById("gulp5-self");
+  if (!noiseSel || !out) return;
+
+  // The yard camera (constructed): tractor pixels from the bench engine, plus lights and marks.
+  function pixelBench(WMX, opts) {
+    var seed = opts.seed, N = opts.N, L = opts.lights, K = opts.marks, collapsed = opts.collapsed;
+    var P = WMX.WORLD, CELLS = P.w * P.h, PL = 0.5, PK = 0.2;
+    function truth(s, a) {
+      var d = {};
+      [[0.0, P.pSlide], [0.99, 1 - P.pSlide]].forEach(function (A) {
+        [[0.0, P.pGust], [0.99, 1 - P.pGust]].forEach(function (B) {
+          var r = WMX.trueStep(s, a, A[0], B[0], false);
+          d[r.s] = (d[r.s] || 0) + A[1] * B[1];
+        });
+      });
+      return d;
+    }
+    function one(c) { var d = {}; d[c] = 1; return d; }
+    function cellErr(q, c) { var e = 1, j; for (j in q) e += q[j] * q[j]; return e - 2 * (q[c] || 0); }
+    var log = WMX.makeLog(seed, N, "random"), rng = WMX.mulberry32(seed + 77);
+    var M = ["ideal", "nominal", "frozen", "sharp"], res = {}, noiseSum = 0, cellCodes = {}, i;
+    M.forEach(function (m) { res[m] = { pix: 0, emb: 0 }; });
+    var prev = [];
+    for (i = 0; i < L + K; i++) prev.push(rng() < (i < L ? PL : PK) ? 1 : 0);
+    log.forEach(function (row) {
+      var s = row[0], a = row[1], c = row[2] >> 1, cur = [], noise = 0, copyErr = 0;
+      for (i = 0; i < L + K; i++) {
+        var p = i < L ? PL : PK, x = rng() < p ? 1 : 0;
+        cur.push(x); noise += (x - p) * (x - p); copyErr += (x - prev[i]) * (x - prev[i]);
+      }
+      prev = cur; noiseSum += noise; cellCodes[c] = 1;
+      var q = { ideal: truth(s, a), nominal: one(WMX.trueStep(s, a, 0.99, 0.99, false).s), frozen: one(s), sharp: truth(s, a) };
+      M.forEach(function (m) {
+        var e = cellErr(q[m], c);
+        res[m].pix += e + (m === "sharp" ? copyErr : noise);
+        res[m].emb += collapsed ? 0 : e;
+      });
+    });
+    M.forEach(function (m) { res[m].pix /= N; res[m].emb /= N; });
+    return { res: res, noise: noiseSum / N, pixels: CELLS + L + K, distinct: collapsed ? 1 : Object.keys(cellCodes).length };
+  }
+
+  var LABELS = [
+    ["ideal", "Knows the yard's true odds; lights as grey"],
+    ["nominal", "Ignores slides and gusts; lights as grey"],
+    ["frozen", "Thinks the tractor never moves; lights as grey"],
+    ["sharp", "Knows the true odds; copies last frame's lights"]
+  ];
+
+  function render() {
+    out.innerHTML = '<p class="sql-note">Drawing 2,000 frames and scoring both losses in your browser...</p>';
+    setTimeout(function () {
+      var L = Number(noiseSel.value), collapsed = encSel.value === "collapsed";
+      var r = pixelBench(WMX, { seed: 1219, N: 2000, lights: L, marks: L / 2, collapsed: collapsed }), x = r.res;
+      var maxPix = Math.max(x.ideal.pix, x.nominal.pix, x.frozen.pix, x.sharp.pix);
+      var html = '<div class="sql-tablewrap"><table class="sql-table"><thead><tr><th>Model</th><th>Pixel loss per frame</th><th>' + (collapsed ? "Embedding loss, collapsed encoder" : "Cell-embedding loss per frame") + "</th></tr></thead><tbody>";
+      LABELS.forEach(function (Lb) {
+        var m = x[Lb[0]];
+        html += "<tr" + (Lb[0] === "sharp" ? ' class="gulp5-sharp"' : "") + "><td>" + Lb[1] + "</td><td><b>" + m.pix.toFixed(3) + '</b><span class="gulp5-bar"><span style="width:' + (maxPix > 0 ? 100 * m.pix / maxPix : 0).toFixed(1) + '%"></span></span></td><td><b>' + m.emb.toFixed(3) + "</b></td></tr>";
+      });
+      html += "</tbody></table></div>";
+      var isDefault = L === 40 && !collapsed;
+      html += '<p class="sql-note">' + r.pixels + " pixels per frame, " + (L + L / 2) + " of them unpredictable. Distinct codes the encoder produced across the 2,000 next frames: " + r.distinct + ". " + (isDefault ? "Default settings: these are the numbers the prose quotes." : "Not the default settings: your numbers will differ from the prose.") + "</p>";
+      out.innerHTML = html;
+      var share = x.ideal.pix > 0 ? 100 * r.noise / x.ideal.pix : 0;
+      var msg = "Noise floor " + r.noise.toFixed(3) + ": " + share.toFixed(1) + "% of the best model's pixel loss. The never-moves model pays " + (x.frozen.pix / x.ideal.pix).toFixed(2) + "x the best pixel loss";
+      if (collapsed) msg += ", and exactly 0.000 embedding loss, like every other model: the collapsed encoder gives one code to every frame, so the loss cannot tell a good model from a useless one.";
+      else msg += " but " + (x.frozen.emb / x.ideal.emb).toFixed(1) + "x the best embedding loss. The sharp model, perfect on the tractor, is " + (x.sharp.pix >= maxPix ? "last" : "not last") + " on pixels and tied best on the embedding.";
+      verdict.textContent = msg;
+    }, 20);
+  }
+  noiseSel.addEventListener("change", render);
+  encSel.addEventListener("change", render);
+  render();
+  var st = WMX.selfTestResult || WMX.selfTest();
+  self.textContent = st.pass
+    ? "Synthetic and constructed: the Gullhaven yard camera, seed 1219; lights and marks are random by design. The bench engine's " + st.checks.length + " self-checks pass in this browser."
+    : "The engine's self-check did not pass in this browser, so nothing above should be believed.";
+})();
+</script>
+<style>
+  #gulp5-obj .sql-code { border: 1px solid var(--hairline); border-radius: 8px; max-width: 24rem; }
+  #gulp5-obj .gulp5-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .2rem .9rem; margin-bottom: .4rem; }
+  #gulp5-obj .gulp5-grid .sql-code { width: 100%; }
+  #gulp5-obj table.sql-table { margin: .6rem 0 .2rem; font-size: .8rem; }
+  #gulp5-obj table.sql-table td:first-child { min-width: 13rem; }
+  #gulp5-obj tr.gulp5-sharp td { background: var(--amber-50); }
+  #gulp5-obj .gulp5-bar { display: block; height: 6px; margin-top: 4px; background: var(--hairline); border-radius: 3px; min-width: 5rem; }
+  #gulp5-obj .gulp5-bar span { display: block; height: 6px; background: var(--indigo); border-radius: 3px; }
+</style>
+</body>
+</html>

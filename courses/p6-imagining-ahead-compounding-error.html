@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Practitioner session 6 of 10. Imagining ahead: compounding error. Chain one-step predictions into a 24-move patrol of Gullhaven Freight Yard, a constructed container yard, and compare survival in the true yard with survival in the learned model. A model that tracks survival on average can still be wrong where it never looked: the habitual model imagines 0.674 surviving after 12 moves against a real 0.174. Python build-along.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Imagining ahead: compounding error - learn world models with phoebe">
+<meta property="og:description" content="Practitioner session 6 of 10. Rollouts in imagination, patrol survival curves, and why a long plan without a second look fails.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/courses/p6-imagining-ahead-compounding-error.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Imagining ahead: compounding error - learn world models with phoebe">
+<meta name="twitter:description" content="Small one-step errors become large ones over a long rollout. Measure it on a patrol loop.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Practitioner session 6 · Imagining ahead: compounding error - learn world models with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=2">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-world-models-with-phoebe</a> / Practitioner session 6 of 10</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn World Models with Phoebe · Practitioner session 6 of 10</div>
+    <h1>Imagining ahead: <span class="accent">compounding error</span></h1>
+    <p class="sub">A world model earns its keep when you chain it: predict a move, feed the prediction back in, predict the next, and imagine a whole route before a tractor turns a wheel. Tonight you do exactly that on Gullhaven Freight Yard, a constructed container yard, along a fixed 24-move patrol loop, and you put the imagined survival curve next to the real one. Everything about Gullhaven is synthetic and computed in the page.</p>
+    <div class="chip-row">
+      <span class="chip level">🟠 Advanced</span>
+      <span class="chip audience">Analysts and engineers who will build the model</span>
+      <span class="chip audience">Anyone who has forecast more than one period ahead</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-17 · Chaining and the patrol</span>
+      <span class="a3" style="flex:2">17-23 · Wrong where it never looked</span>
+      <span class="a4" style="flex:7">23-45 · Build-along and Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ INTRO ============ -->
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>From one move to a whole route</h2>
+    </div>
+    <p class="lede">Practitioner session 2 scored the model one move at a time: give it the true cell and a move, compare its answer with what the yard (constructed) did. A planner never uses it that way. It starts from the true cell once, then asks the model about its own answers, move after move. Tonight's test is a patrol loop that leaves the gate S, drives 9 moves east along the crosswind lane, 3 south, 9 west along the wet row and 3 north back to the gate: 24 moves, the same every time, driven without looking. The question is the simplest one a planner needs answered: after h moves, what share of tractors has not crashed yet?</p>
+
+    <div class="legend">
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">🔍 Every diagram zooms</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> The word rollout, and why a model fed its own predictions drifts further than its one-step score suggests. Two survival curves for the patrol, real and imagined, at h = 1, 2, 4, 8, 12, 16 and 24 moves, for four models: the random 3,000-move model is within a few hundredths of the truth through 8 moves, then reads 0.076 against a real 0.174 at 12; the habitual model, with the same one-step score of 92.8 percent, imagines 0.674 still running at 12 moves when the true yard has 0.174. The long-horizon anti-lever: a 24-move plan executed without replanning imagines 0.0 percent success, delivers 1.7 percent and crashes 98.3 percent of routes. And why short rollouts branched from real states keep the error small. In Python, a patrol rolled through your own model and the true yard.</p>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Why imagine at all<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Driving a tractor to find out what happens costs a route, and sometimes a crash. Asking the model costs a few microseconds. So every method in this track uses the model to imagine: roll a candidate plan forward inside it, score the imagined outcome, and only then act. The catch is that an imagined route is a chain of predictions, each one starting from the last one's answer. A small error at move 2 is not forgotten at move 3; it is the starting point of move 3.</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Hafner et al. (2020) learn behaviours entirely by imagining trajectories in the compact latent state of a learned world model, reported on 20 visual control tasks. Ha and Schmidhuber (2018) went further and trained an agent inside the model's own generated "dream", then transferred it back to the real environment. Both work because the imagined trajectories are good enough for long enough. Tonight is about measuring "long enough" instead of assuming it.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>The four models you will roll forward<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>Random 3,000</strong> - the count model from practitioner session 2, fitted on 3,000 random moves from random cells. No state-action pair unseen.</li>
+          <li><strong>Habitual 3,000</strong> - the same number of moves, logged along the old depot route that avoids the lane. 51.9 percent of the 156 pairs unseen; one-step accuracy still 92.8 percent (practitioner session 3).</li>
+          <li><strong>Small 300</strong> - 300 random moves; 28.2 percent of pairs unseen and many lane rows logged only once or twice.</li>
+          <li><strong>Random 3,000, yard flipped</strong> - the first model, rolled out against a yard whose crosswind now pushes north. The model has not changed; the world has (practitioner session 9).</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 1 ============ -->
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers rollouts and compounding error</span>
+      <h2>One step, then chained</h2>
+      <span class="tag concept">6 min live</span>
+    </div>
+    <p class="lede">A one-step score asks: from the true cell, does the model predict the next cell? A rollout asks something harder: from the model's own last guess, does it predict the next one, and the one after that? The model is the same; the input is not. After the first move, every input to an imagined rollout is a prediction.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn two rows of a four-move rollout from the gate (0, 2). True yard: (1, 2), then a gust pushes the tractor to (2, 3), then (3, 3), then at (4, 3) a second gust pushes it into a stack, a crash. Imagined: the model draws no gust, so it predicts (1, 2), (2, 2), (3, 2) and (4, 2), safe, in coral. The gap between the rows opens at move 2 and is never closed, because every imagined move starts from the previous imagined cell.">
+        <defs>
+          <filter id="gulp6aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="61" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp6aHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp6aAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp6aH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp6aL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp6aS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp6aK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gulp6aA { font: 700 11px Inter, sans-serif; fill: #046B90; }
+          .gulp6aN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gulp6aSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="110" y="114" width="110" height="46" rx="8" transform="rotate(-0.5 165 137)" fill="#EAF5F9"/>
+          <rect x="260" y="64" width="120" height="44" rx="6" transform="rotate(0.4 320 86)" fill="#FFFFFF"/>
+          <rect x="420" y="64" width="120" height="44" rx="6" transform="rotate(-0.4 480 86)" fill="#FFFFFF"/>
+          <rect x="580" y="64" width="120" height="44" rx="6" transform="rotate(0.3 640 86)" fill="#FFFFFF"/>
+          <rect x="740" y="64" width="120" height="44" rx="6" transform="rotate(-0.3 800 86)" fill="#FFFFFF"/>
+          <rect x="260" y="166" width="120" height="44" rx="6" transform="rotate(-0.4 320 188)" fill="url(#gulp6aHc)"/>
+          <rect x="420" y="166" width="120" height="44" rx="6" transform="rotate(0.4 480 188)" fill="url(#gulp6aHc)"/>
+          <rect x="580" y="166" width="120" height="44" rx="6" transform="rotate(-0.3 640 188)" fill="url(#gulp6aHc)"/>
+          <rect x="740" y="166" width="120" height="44" rx="6" transform="rotate(0.3 800 188)" fill="#E8835F"/>
+          <path d="M222 128 L256 94" marker-end="url(#gulp6aAr)"/>
+          <path d="M222 146 L256 178" marker-end="url(#gulp6aAr)"/>
+          <path d="M382 86 L416 86" marker-end="url(#gulp6aAr)"/>
+          <path d="M542 86 L576 86" marker-end="url(#gulp6aAr)"/>
+          <path d="M702 86 L736 86" marker-end="url(#gulp6aAr)"/>
+          <path d="M382 188 L416 188" marker-end="url(#gulp6aAr)"/>
+          <path d="M542 188 L576 188" marker-end="url(#gulp6aAr)"/>
+          <path d="M702 188 L736 188" marker-end="url(#gulp6aAr)"/>
+          <path d="M480 112 L480 162" stroke-dasharray="4 5"/>
+          <path d="M640 112 L640 162" stroke-dasharray="4 5"/>
+          <path d="M800 112 L800 162" stroke-dasharray="4 5"/>
+          <!-- doodle: a wind streak over the lane -->
+          <path d="M430 50 C445 42 460 56 475 48 C490 40 505 54 520 46"/>
+        </g>
+
+        <text class="gulp6aH" x="30" y="30">ONE ROLLOUT, FOUR MOVES EAST FROM THE GATE (CONSTRUCTED)</text>
+        <text class="gulp6aL" x="30" y="91">true yard</text>
+        <text class="gulp6aL" x="30" y="193">imagined</text>
+        <text class="gulp6aL" x="124" y="142">gate (0, 2)</text>
+        <text class="gulp6aL" x="274" y="91">(1, 2)</text>
+        <text class="gulp6aL" x="434" y="91">(2, 3) pushed</text>
+        <text class="gulp6aL" x="594" y="91">(3, 3)</text>
+        <text class="gulp6aL" x="754" y="91">pushed: crash</text>
+        <text class="gulp6aK" x="274" y="193">(1, 2)</text>
+        <text class="gulp6aK" x="434" y="193">(2, 2)</text>
+        <text class="gulp6aK" x="594" y="193">(3, 2)</text>
+        <text class="gulp6aK" x="754" y="193">(4, 2) safe</text>
+        <text class="gulp6aA" x="488" y="142">1 row off</text>
+        <text class="gulp6aA" x="648" y="142">1 row off</text>
+        <text class="gulp6aA" x="808" y="142">missed</text>
+        <text class="gulp6aS" x="530" y="40">a gust</text>
+
+        <text class="gulp6aN" x="30" y="248">Top: one draw of the true yard. Bottom: one draw of the model, each move fed the model's previous cell.</text>
+        <text class="gulp6aN" x="30" y="266">The gust the model did not draw at move 2 is never corrected: moves 3 and 4 start from the wrong row.</text>
+        <text class="gulp6aN" x="30" y="284">How far the rows drift, and in what shape, depends on the yard's own dynamics (Lambert et al. 2022).</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral box is the imagined future that never happens: every cell in the bottom row came from the row before it, not from the yard.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What compounds, and what decides how much<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>Rollout.</strong> Start from a true state, then apply the model h times, each time to its own last prediction. A stochastic model like Gullhaven's samples each move, so one rollout is one possible future; many rollouts give a distribution, and the share that has not crashed after h moves is the survival curve.</p>
+        <p><strong>Compounding.</strong> One-step predictions become less accurate when chained over many steps. Lambert et al. (2022) studied exactly this and found that the system's underlying dynamics matter most for how large the error grows and what shape it takes. In a yard that forgives (an open apron), a one-row slip is harmless. In a lane lined with stacks, the same slip is a crash a few moves later.</p>
+        <p><strong>The consequence for you.</strong> A one-step accuracy figure tells you about one link of the chain. It says nothing about the chain until you measure the chain.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Two ways a chain goes wrong<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>Wrong probabilities.</strong> The model's crash odds for a row are a little high or a little low, because the counts are finite. Each move multiplies survival by (1 - crash odds), so small biases multiply too.</li>
+          <li><strong>Wrong place.</strong> The model's imagined tractor ends up in a cell the real one is not in, or in a cell the logs never covered, where the model answers with a fallback. From then on it is answering a different question. This is the error that grows fastest, and the one the one-step score cannot see, because the one-step score always starts from the true cell.</li>
+          <li><strong>Points versus samples.</strong> A model that predicts only the most likely next cell never draws the gust at all; its rollout of the lane is the nominal straight line. Sampling, as Chua et al. (2018) do when they propagate uncertainty through probabilistic dynamics models, at least lets the imagined rollouts see the stacks some of the time.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 2 ============ -->
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers the patrol survival curves</span>
+      <h2>The patrol, real and imagined</h2>
+      <span class="tag concept">8 min live</span>
+    </div>
+    <p class="lede">The patrol is fixed, so the only thing that varies is the world: gusts in the lane and slides on the wet row. Roll it 500 times in the true yard and 500 times inside a learned model, and count the share with no crash yet after h moves. The figure shows where the real tractors die; the widget puts the two curves side by side.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn Gullhaven grid with the 24-move patrol loop: from gate S at (0, 2) east 9 cells along the lane, south 3 to (9, 5), west 9 along the wet row, north 3 back to the gate. Three places where real tractors crash. 1: in the lane, a gust pushes a tractor in the lower row into the stacks; survival falls from 1.000 to 0.510 by move 8. 2, in coral: a tractor pushed one row down earlier reaches column 9 one row low, so its third move south leaves the yard at move 12; survival 0.174. 3: a slide on the wet row brings the west edge one move early; survival 0.046 at move 24.">
+        <defs>
+          <filter id="gulp6bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="63" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp6bHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp6bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp6bH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp6bL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp6bS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp6bK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gulp6bC { font: 800 12px Inter, sans-serif; fill: #034A64; }
+          .gulp6bV { font: 800 14px Inter, sans-serif; fill: #034A64; }
+          .gulp6bN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gulp6bSk)" fill="none" stroke="#0E2530" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="62" y="64" width="148" height="72" rx="3" fill="#B5DDEB"/>
+          <rect x="214" y="64" width="186" height="34" rx="3" fill="#FFFFFF"/>
+          <rect x="404" y="64" width="34" height="34" rx="3" fill="#FFFFFF"/>
+          <rect x="214" y="102" width="34" height="34" rx="3" fill="#FFFFFF"/>
+          <rect x="252" y="102" width="148" height="34" rx="3" fill="#B5DDEB"/>
+          <rect x="404" y="102" width="34" height="34" rx="3" fill="#FFFFFF"/>
+          <rect x="62" y="140" width="34" height="72" rx="3" fill="#FFFFFF"/>
+          <rect x="100" y="140" width="300" height="72" rx="3" fill="#EAF5F9"/>
+          <rect x="404" y="140" width="34" height="72" rx="3" fill="#FFFFFF"/>
+          <rect x="62" y="216" width="34" height="34" rx="3" fill="#FFFFFF"/>
+          <rect x="100" y="216" width="300" height="34" rx="3" fill="#B5DDEB"/>
+          <rect x="404" y="216" width="34" height="34" rx="3" fill="#FFFFFF"/>
+          <rect x="62" y="254" width="376" height="34" rx="3" fill="#FFFFFF"/>
+          <rect x="214" y="256" width="72" height="30" rx="3" fill="url(#gulp6bHc)"/>
+          <path d="M96 154 L414 154 L414 270 L96 270 L80 270 L80 168" stroke="#046B90" stroke-width="2.4" marker-end="url(#gulp6bAr)"/>
+          <circle cx="252" cy="214" r="10" fill="#FFFFFF"/>
+          <circle cx="421" cy="304" r="11" fill="#E8835F"/>
+          <circle cx="46" cy="270" r="10" fill="#FFFFFF"/>
+          <rect x="490" y="64" width="360" height="234" rx="10" transform="rotate(0.3 670 181)" fill="#FFFFFF"/>
+          <!-- doodle: a yard tractor -->
+          <rect x="780" y="312" width="44" height="18" rx="3" fill="#EAF5F9"/>
+          <rect x="806" y="299" width="16" height="12" rx="2" fill="#FFFFFF"/>
+          <circle cx="790" cy="334" r="4" fill="#FFFFFF"/>
+          <circle cx="814" cy="334" r="4" fill="#FFFFFF"/>
+        </g>
+
+        <text class="gulp6bH" x="30" y="30">WHERE REAL PATROLS CRASH (CONSTRUCTED YARD, 500 ROLLOUTS, SEED 1219)</text>
+        <text class="gulp6bC" x="72" y="148">S</text>
+        <text class="gulp6bC" x="415" y="86">G</text>
+        <text class="gulp6bK" x="226" y="240">stacks</text>
+        <text class="gulp6bS" x="236" y="306">wet</text>
+        <text class="gulp6bS" x="230" y="186">crosswind lane</text>
+        <text class="gulp6bK" x="248" y="218">1</text>
+        <text class="gulp6bK" x="417" y="308">2</text>
+        <text class="gulp6bK" x="42" y="274">3</text>
+
+        <text class="gulp6bL" x="508" y="92">1 · Lane, moves 1 to 9</text>
+        <text class="gulp6bS" x="508" y="110">a gust in the lower row pushes into a stack</text>
+        <text class="gulp6bV" x="508" y="132">1.000 to 0.510 by move 8</text>
+        <text class="gulp6bL" x="508" y="164">2 · South edge, move 12</text>
+        <text class="gulp6bS" x="508" y="182">a tractor pushed one row down earlier runs</text>
+        <text class="gulp6bS" x="508" y="198">out of the yard on its third move south</text>
+        <text class="gulp6bV" x="508" y="220">0.510 to 0.174 at move 12</text>
+        <text class="gulp6bL" x="508" y="250">3 · West edge, moves 17 to 21</text>
+        <text class="gulp6bS" x="508" y="268">a slide on the wet row ends at the edge</text>
+        <text class="gulp6bV" x="508" y="290">0.174 to 0.046 at move 24</text>
+
+        <text class="gulp6bN" x="30" y="330">Real survival on the patrol, from the canon table. Crash 2 is caused in the lane and paid at move 12.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral mark is the delayed crash: a push in the lane leaves the tractor one row low, and the open-loop patrol drives it off the yard at move 12.</figcaption>
+    </figure>
+
+    <div class="wk" id="gulp6-roll">
+      <div class="wk-head">
+        <b>Live</b>
+        <span class="wk-hint">Pick a model and roll the 24-move patrol 500 times in the true yard and 500 times inside the model. Synthetic and constructed, declared here: Gullhaven yard, gust push south with probability 0.20 in the lane, slide of one extra cell with probability 0.50 on the wet cells; count models fitted on logs the engine generates in your browser; unseen pairs fall back to the nominal move. At seed 1219 the table prints the canon figures.</span>
+      </div>
+      <div class="wk-body">
+        <label class="sql-label" for="gulp6-model">Learned model</label>
+        <select class="sql-code" id="gulp6-model">
+          <option value="random" selected>random log, 3,000 moves</option>
+          <option value="habit">habitual log (depot route), 3,000 moves</option>
+          <option value="small">small random log, 300 moves</option>
+          <option value="flip">random log, 3,000 moves; yard flipped (crosswind north)</option>
+        </select>
+        <label class="sql-label" for="gulp6-seed">Seed for the constructed yard</label>
+        <select class="sql-code" id="gulp6-seed">
+          <option value="1219" selected>1219, the canon</option>
+          <option value="7">7</option>
+          <option value="42">42</option>
+          <option value="2026">2026</option>
+        </select>
+        <div id="gulp6-out"></div>
+        <p class="sql-note" id="gulp6-verdict">...</p>
+        <div id="gulp6-legs"></div>
+        <div class="gulp6-btns">
+          <button class="btn primary" id="gulp6-long" type="button">Plan 24 ahead, no replanning</button>
+        </div>
+        <div id="gulp6-longout"></div>
+      </div>
+      <div class="wk-foot" id="gulp6-self">...</div>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Reading the random model's curves<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>Through 8 moves, close.</strong> Real 0.960, 0.816, 0.510 at h = 2, 4, 8; imagined 0.948, 0.832, 0.476. With every pair logged, the counts in the lane are near the true one-in-five, and the curves move together.</p>
+        <p><strong>At 12 moves, apart.</strong> Real 0.174, imagined 0.076. The model is pessimistic here: its per-cell counts are a little off in the lane and on the turn south, and a 12-move chain multiplies those small errors. Wrong in the safe direction this time, which is luck, not design.</p>
+        <p><strong>At 24 moves, both near the floor.</strong> Real 0.046, imagined 0.034. When almost everything has crashed, the curves agree again; agreement at the end of a long horizon says little.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Why survival is flat from 12 to 16<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Moves 13 to 16 run west along the wet row from column 9 to column 5. Nothing there can crash: no stacks to the south of a west move, no gusts outside the lane, and the wet cells are still ahead. The first slide can only start on the wet cell at move 17, and a slid tractor reaches the west edge a move early. That is the shape Lambert et al. (2022) point at: the error curve is not a smooth exponential; it steps where the world is dangerous and lies flat where it is not. Know the dangerous stretches of your own system before you read its error curve.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 3 ============ -->
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers model blind spots over a rollout, the long-horizon anti-lever and branched rollouts</span>
+      <h2>Right on average, wrong where it never looked</h2>
+      <span class="tag concept">6 min live</span>
+    </div>
+    <p class="lede">The random model tracks the true curve within a few hundredths for 8 moves. The habitual model has the same 92.8 percent one-step accuracy and a very different curve: 1.000 imagined against 0.510 real at 8 moves, 0.674 against 0.174 at 12. The upper lane row is barely in its log, so its rollouts drive the lane on the nominal fallback, with no gusts at all.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 316" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn contrast of two ways to use a model. Left: one long rollout from the gate, 24 moves, never corrected; the imagined futures fan out in a widening coral cone that the real path leaves. Canon for a 24-move plan executed without replanning: imagined success 0.0 percent, real 1.7 percent, crashes 98.3 percent. Right: short imagined branches, each starting from a real state on the real path and running only a few moves, as in Janner et al. 2019.">
+        <defs>
+          <filter id="gulp6cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="65" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp6cHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp6cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp6cH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp6cL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp6cS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp6cA { font: 700 11px Inter, sans-serif; fill: #046B90; }
+          .gulp6cV { font: 800 14px Inter, sans-serif; fill: #034A64; }
+          .gulp6cN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gulp6cSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="400" height="190" rx="10" transform="rotate(-0.4 230 145)" fill="#FFFFFF"/>
+          <rect x="450" y="50" width="400" height="190" rx="10" transform="rotate(0.4 650 145)" fill="#FFFFFF"/>
+          <path d="M60 196 L400 112 L400 172 Z" fill="#E8835F"/>
+          <path d="M60 196 C150 200 260 204 400 214" stroke="#046B90" stroke-width="2.6"/>
+          <path d="M480 208 C590 204 700 198 830 192" stroke="#046B90" stroke-width="2.6"/>
+          <path d="M520 206 L580 178 L580 200 Z" fill="url(#gulp6cHc)"/>
+          <path d="M640 202 L700 174 L700 196 Z" fill="url(#gulp6cHc)"/>
+          <path d="M760 196 L820 168 L820 190 Z" fill="url(#gulp6cHc)"/>
+          <circle cx="60" cy="196" r="4" fill="#0E2530"/>
+          <circle cx="520" cy="206" r="4" fill="#0E2530"/>
+          <circle cx="640" cy="202" r="4" fill="#0E2530"/>
+          <circle cx="760" cy="196" r="4" fill="#0E2530"/>
+          <!-- doodle: a quay crane -->
+          <path d="M800 122 L800 86 M786 86 L836 86 M826 86 L826 100"/>
+        </g>
+
+        <text class="gulp6cH" x="30" y="30">ONE LONG ROLLOUT, OR SHORT BRANCHES FROM REAL STATES</text>
+        <text class="gulp6cL" x="48" y="76">From the gate, 24 moves, never corrected</text>
+        <text class="gulp6cL" x="468" y="76">From real states, a few moves each</text>
+        <text class="gulp6cL" x="250" y="118">imagined futures</text>
+        <text class="gulp6cA" x="300" y="228">real</text>
+        <text class="gulp6cA" x="560" y="164">short imagined branches</text>
+        <text class="gulp6cA" x="680" y="226">real path</text>
+        <text class="gulp6cS" x="48" y="96">the cone widens with every move</text>
+        <text class="gulp6cS" x="468" y="96">each branch restarts from the truth</text>
+
+        <text class="gulp6cV" x="30" y="268">Horizon 24, no replanning (canon):</text>
+        <text class="gulp6cN" x="30" y="288">imagined 0.0%, real 1.7%, crashes 98.3%</text>
+        <text class="gulp6cV" x="450" y="268">Janner et al. (2019):</text>
+        <text class="gulp6cN" x="450" y="288">model data is cheap but biased; keep rollouts short</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral cone is a 24-move imagination with nobody looking: by the end it covers futures the real tractor never reaches, and the real one ends outside it.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>The long-horizon anti-lever<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Give the planner from practitioner session 7 a 24-move horizon and let it execute the whole plan without looking again. In the canon it imagines 0.0 percent of routes reaching the crane, the true yard delivers 1.7 percent, and 98.3 percent of routes crash, after 6.8 moves on average. The planner is not reckless; it is blind. Over 24 imagined moves the compounding error makes every plan look bad, so it picks among bad plans, and then drives one open loop through a lane where any gust changes what the next move should have been.</p>
+        <p>The same model, an 8-move horizon and a fresh plan after every move: 68.3 percent imagined, 58.3 percent real (rung 3 of the bench). Nothing about the model changed. What changed is how far anyone trusted it before checking. The button in the widget runs both settings for the seed you picked.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Short rollouts branched from real data<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Janner et al. (2019) start from the same observation: data generated by a model is cheap but biased. Their answer is to stop generating long imagined trajectories from the start state. Instead, take states the agent actually visited, branch short model rollouts from them, and learn from those. Every branch begins at the truth, so error only has a few moves to compound; they report better sample efficiency than earlier model-based methods and good results at long task horizons where those methods failed.</p>
+        <p>Replanning after every move, which practitioner session 7 builds, is the planning-time cousin of the same idea: the plan is imagined from the real current cell every time, so a gust at move 3 is answered at move 4 instead of being carried to move 12. Neither fixes the habitual model's problem. A short rollout through a lane the log never covered is short and wrong. Coverage (practitioner session 3) and disagreement between models (practitioner session 8) are the tools for that.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ BUILD-ALONG ============ -->
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Roll your model along the patrol in Python</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">You continue yard.py from practitioner sessions 1 to 3. Open it and keep everything up to and including make_habit_log from session 3; delete what comes after it. Then append the blocks below, in order, and run <code>python3 yard.py</code> after each. Your numbers will differ from the engine's canon on this page, because Python draws its own random logs and rollouts; the pattern should not.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 284" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn pipeline of the build-along. PATROL, 24 fixed moves, feeds crash_step twice: once with true_step, one draw of the true yard per move, and once with imagined(model), in coral, one draw from the learned model per move, fed its own previous cell. Both go to survival, which counts the share of 500 patrols with no crash yet after h moves; show prints the two rows side by side.">
+        <defs>
+          <filter id="gulp6dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="67" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp6dHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp6dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp6dH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp6dL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp6dS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp6dK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gulp6dN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gulp6dSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="104" width="160" height="70" rx="10" transform="rotate(-0.5 110 139)" fill="#EAF5F9"/>
+          <rect x="250" y="56" width="210" height="66" rx="10" transform="rotate(0.4 355 89)" fill="#FFFFFF"/>
+          <rect x="250" y="152" width="210" height="66" rx="10" transform="rotate(-0.4 355 185)" fill="#E8835F"/>
+          <rect x="520" y="104" width="170" height="70" rx="10" transform="rotate(0.5 605 139)" fill="#FFFFFF"/>
+          <rect x="740" y="104" width="110" height="70" rx="10" transform="rotate(-0.5 795 139)" fill="url(#gulp6dHc)"/>
+          <path d="M192 128 L246 96" marker-end="url(#gulp6dAr)"/>
+          <path d="M192 150 L246 180" marker-end="url(#gulp6dAr)"/>
+          <path d="M462 96 L516 128" marker-end="url(#gulp6dAr)"/>
+          <path d="M462 180 L516 150" marker-end="url(#gulp6dAr)"/>
+          <path d="M692 139 L736 139" marker-end="url(#gulp6dAr)"/>
+          <path d="M440 218 C452 236 432 244 420 230" marker-end="url(#gulp6dAr)"/>
+          <!-- doodle: a container -->
+          <rect x="40" y="208" width="54" height="22" rx="2" fill="#FFFFFF"/>
+          <path d="M52 210 L52 228 M64 210 L64 228 M76 210 L76 228"/>
+        </g>
+
+        <text class="gulp6dH" x="30" y="30">WHAT THE BUILD-ALONG RUNS, 500 TIMES EACH WAY</text>
+        <text class="gulp6dL" x="46" y="132">PATROL</text>
+        <text class="gulp6dS" x="46" y="150">24 moves: E x9, S x3,</text>
+        <text class="gulp6dS" x="46" y="164">W x9, N x3</text>
+        <text class="gulp6dL" x="266" y="84">crash_step(true_step)</text>
+        <text class="gulp6dS" x="266" y="102">one draw of the true yard</text>
+        <text class="gulp6dL" x="266" y="180">crash_step(imagined)</text>
+        <text class="gulp6dK" x="266" y="198">model draw, fed its own cell</text>
+        <text class="gulp6dL" x="536" y="132">survival()</text>
+        <text class="gulp6dS" x="536" y="150">share with no crash</text>
+        <text class="gulp6dS" x="536" y="164">after h moves</text>
+        <text class="gulp6dL" x="756" y="132">show()</text>
+        <text class="gulp6dK" x="756" y="150">real and</text>
+        <text class="gulp6dK" x="756" y="164">imagined</text>
+        <text class="gulp6dS" x="466" y="250">its own output is its next input</text>
+
+        <text class="gulp6dN" x="120" y="270">Same moves, same number of rollouts: the only difference is who answers each move.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral box is the rollout: the model answers every move from its own previous answer, which is the whole of compounding error in one loop.</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step"><div>
+        <h4>Write the patrol and the survival count</h4>
+        <p>crash_step drives a fixed list of moves open loop, using whatever step function you hand it, and returns the move number of the first crash. survival runs it 500 times from the gate and reports, for each h, the share of patrols with no crash yet. Append it; nothing prints yet.</p>
+        <div class="prompt-box good"><span class="label">yard.py, appended: the patrol</span># ---- session 6: imagining ahead ----
+PATROL = "E" * 9 + "S" * 3 + "W" * 9 + "N" * 3   # 24 moves from the gate
+HS = (1, 2, 4, 8, 12, 16, 24)
+
+def crash_step(step, start, rng, moves=PATROL):
+    """Drive the moves open loop; return the move number that crashed, or None."""
+    x, y = start
+    for t, move in enumerate(moves, 1):
+        x, y, crash = step(x, y, move, rng)
+        if crash:
+            return t
+    return None
+
+def survival(step, n=500, seed=1111):
+    """Share of n patrols with no crash yet after h moves, for each h in HS."""
+    rng = random.Random(seed)
+    crashes = [crash_step(step, (0, 2), rng) for _ in range(n)]
+    return [sum(1 for c in crashes if c is None or c &gt; h) / n for h in HS]</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Roll the random model and the true yard</h4>
+        <p>imagined wraps the session 2 model as a step function: each move is a draw from the logged counts, or the nominal fallback for an unseen pair, starting from the model's own previous cell. show prints both curves. Run it.</p>
+        <div class="prompt-box good"><span class="label">yard.py, appended: the comparison</span>def imagined(model):
+    """One imagined move: a draw from the learned model (fallback where unseen)."""
+    return lambda x, y, move, rng: predict_sample(model, (x, y), move, rng)
+
+def show(name, model):
+    real, imag = survival(true_step), survival(imagined(model))
+    print(f"{name:&gt;16}  h:  " + "  ".join(f"{h:&gt;5}" for h in HS))
+    print(f"{'real':&gt;16}      " + "  ".join(f"{r:5.3f}" for r in real))
+    print(f"{'imagined':&gt;16}      " + "  ".join(f"{i:5.3f}" for i in imag))
+
+show("random 3,000", fit(make_log(3000, seed=2)))</div>
+        <div class="prompt-box good"><span class="label">Output</span>    random 3,000  h:      1      2      4      8     12     16     24
+            real      1.000  0.964  0.824  0.498  0.160  0.160  0.026
+        imagined      1.000  0.938  0.776  0.536  0.148  0.148  0.034</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Roll the habitual and the small model</h4>
+        <p>Same patrol, same true yard, two more models: 3,000 moves along the depot route, and 300 random moves. The real row repeats because the true rollouts use the same seed each time. Run it.</p>
+        <div class="prompt-box good"><span class="label">yard.py, appended: two more models</span>show("habitual 3,000", fit(make_habit_log(3000, seed=2)))
+show("random 300", fit(make_log(300, seed=2)))</div>
+        <div class="prompt-box good"><span class="label">Output (the whole file)</span>    random 3,000  h:      1      2      4      8     12     16     24
+            real      1.000  0.964  0.824  0.498  0.160  0.160  0.026
+        imagined      1.000  0.938  0.776  0.536  0.148  0.148  0.034
+  habitual 3,000  h:      1      2      4      8     12     16     24
+            real      1.000  0.964  0.824  0.498  0.160  0.160  0.026
+        imagined      1.000  1.000  1.000  0.924  0.796  0.796  0.170
+      random 300  h:      1      2      4      8     12     16     24
+            real      1.000  0.964  0.824  0.498  0.160  0.160  0.026
+        imagined      1.000  0.772  0.640  0.460  0.266  0.266  0.000</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Look at the rows the east leg leans on</h4>
+        <p>The first 9 moves of the patrol drive east through the lane, so the model's rows for "east" in the two lane rows decide most of the curve. east_leg prints, for each lane cell, how many logged moves stand behind that row and how many of them crashed; "--" means never logged. Run it.</p>
+        <div class="prompt-box good"><span class="label">yard.py, appended: the east leg</span>def east_leg(name, model):
+    """The learned rows the east leg leans on: both lane rows, move E."""
+    print(name)
+    for y in (2, 3):
+        row = []
+        for x in range(9):
+            c = model.get(((x, y), "E"))
+            row.append(f"{sum(c.values())}:{sum(n for o, n in c.items() if o[2])}" if c else "--")
+        print(f"  y={y}  " + " ".join(f"{r:&gt;5}" for r in row))
+
+east_leg("random 300 (logged:crashed, -- never logged)", fit(make_log(300, seed=2)))
+east_leg("habitual 3,000", fit(make_habit_log(3000, seed=2)))</div>
+        <div class="prompt-box good"><span class="label">Output (the last six lines)</span>random 300 (logged:crashed, -- never logged)
+  y=2    3:0    --   5:0   3:0   2:0   2:0    --   1:0   2:0
+  y=3    1:0   3:2   1:0   4:2   3:2   2:0   3:1   2:0    --
+habitual 3,000
+  y=2    5:0    --    --    --    --    --    --    --   1:0
+  y=3    8:2   1:0   1:0   1:0   1:0   1:0   2:0   3:1   6:0</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Read what you built</h4>
+        <p>The shape matches the canon even though the numbers do not. The random 3,000 model stays within a few hundredths of the truth all the way along. The habitual model is optimistic from the first moves, and by far from move 8 on: most of the upper lane row, where the patrol drives, was never logged, so its rollouts drive the lane on the nominal fallback and see almost no gusts. The 300-move model is wrong in the other direction early on: in this run the lower lane row was logged a handful of times with crashes in 2 of 3 or 2 of 4, far above the true one in five, and a rollout pushed into that row inherits those odds; by 24 moves it imagines no survivors at all. Two models with thin evidence, two opposite errors, and a one-step score that would not have told you which.</p>
+      </div></div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>The habit to keep.</strong> Never sign off a world model on its one-step score. Roll it along a route that matters, next to the real thing, and report the survival or success curve at the horizon your planner will actually use. Then plan no further ahead than the curves agree.</p>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">What makes a rollout harder for a model than a one-step prediction?</p>
+      <button class="qopt" type="button">A · A rollout uses a different model</button>
+      <button class="qopt" type="button">B · After the first move, every input is the model's own previous prediction, so its errors become the next starting point</button>
+      <button class="qopt" type="button">C · A rollout is scored on held-out moves and a one-step prediction is not</button>
+      <p class="qwhy">The model is the same; its inputs are not. One-step predictions become less accurate when chained, and the world's dynamics decide how fast (Lambert et al. 2022).</p>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">The random and the habitual model both score 92.8 percent one-step accuracy. At 12 moves on the patrol, the true yard has 0.174 still running. What do the two models imagine?</p>
+      <button class="qopt" type="button">A · Both about 0.174, because their one-step scores are equal</button>
+      <button class="qopt" type="button">B · Both 1.000, because neither model has seen a crash</button>
+      <button class="qopt" type="button">C · Random 0.076, habitual 0.674: the habitual log barely covers the lane, so its rollouts drive it without gusts</button>
+      <p class="qwhy">One-step accuracy is scored on uniformly drawn moves, where the nominal fallback is right about as often as a learned row. The patrol drives exactly where the habitual log never went.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">A planner with a 24-move horizon executes its whole plan without replanning. In the canon, what happens, and what is the cheapest fix?</p>
+      <button class="qopt" type="button">A · Imagined 0.0 percent, real 1.7 percent, 98.3 percent crash; plan a short horizon from the real current cell and replan after every move</button>
+      <button class="qopt" type="button">B · Real success rises, because a longer plan sees further</button>
+      <button class="qopt" type="button">C · Nothing changes; horizon only affects compute time</button>
+      <p class="qwhy">Over 24 imagined moves the compounding error makes every plan look bad, and the open-loop plan cannot answer a gust. An 8-move horizon with replanning gives 58.3 percent real success with the same model.</p>
+    </div>
+
+    <div class="quiz-score"></div>
+  </section>
+
+  <!-- ============ HOMEWORK ============ -->
+  <section class="section" id="homework">
+    <div class="section-kicker">
+      <span class="klabel">Before session 7</span>
+      <h2>Homework</h2>
+    </div>
+    <ol>
+      <li>In yard.py, change P_GUST to 0.10 and rerun the comparison. Does the gap between real and imagined at h = 12 grow or shrink for the random 3,000 model, and why?</li>
+      <li>In the widget, pick "yard flipped". At h = 1 the real curve is 0.772 and the imagined one 1.000. Which move of the patrol causes that, and why would one-step accuracy on the flipped yard not warn you?</li>
+      <li>Write a version of survival that restarts the imagined tractor from the real tractor's cell every 4 moves. Compare its curve with the plain rollout; this is the branched-rollout idea of Janner et al. (2019) in miniature.</li>
+      <li>For a system you know, name one forecast you chain more than one step ahead. Write down the horizon at which you last checked it against reality.</li>
+    </ol>
+  </section>
+
+  <!-- ============ OFFICIAL ============ -->
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Covered tonight</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Compounding prediction error</span><span class="note">Lambert et al. (2022), "Investigating Compounding Prediction Errors in Learned Dynamics Models". Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Short rollouts branched from real data</span><span class="note">Janner et al. (2019), "When to Trust Your Model: Model-Based Policy Optimization". Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Learning in imagination</span><span class="note">Ha and Schmidhuber (2018); Hafner et al. (2020). Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Patrol survival curves and the long-horizon anti-lever</span><span class="note">Constructed; the widget computes them in the page; the Python outputs above were run and copied exactly.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">Replanning as the fix at planning time</span><span class="note">Named tonight; built in practitioner session 7.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">Sampling instead of point predictions</span><span class="note">Chua et al. (2018), probabilistic dynamics models; ensembles in practitioner session 8.</span></div>
+      <div class="covered-row"><span class="status pill light">○</span><span class="name">Training a policy on imagined data</span><span class="note">Value learning belongs to a planned reinforcement learning sibling; network training in <a href="https://phoebefu6.github.io/learn-deep-learning-with-phoebe/">learn deep learning</a>.</span></div>
+    </div>
+    <p class="mono">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <!-- ============ CHEAT SHEET ============ -->
+  <section class="section" id="cheatsheet">
+    <div class="section-kicker">
+      <span class="klabel">Take this with you</span>
+      <h2>Cheat sheet</h2>
+    </div>
+    <div class="cheat">
+      <div class="cheat-item"><strong>Rollout.</strong> Start from a true state; apply the model to its own predictions h times.</div>
+      <div class="cheat-item"><strong>Compounding.</strong> Chained one-step errors grow; the dynamics set how much and in what shape.</div>
+      <div class="cheat-item"><strong>The patrol.</strong> 24 fixed moves; survival after h moves, real against imagined.</div>
+      <div class="cheat-item"><strong>Random model.</strong> Close through 8 moves; 0.076 imagined vs 0.174 real at 12.</div>
+      <div class="cheat-item"><strong>Habitual model.</strong> Same 92.8% one-step; 0.674 imagined vs 0.174 real at 12.</div>
+      <div class="cheat-item"><strong>Long horizon.</strong> 24 moves, no replanning: 0.0% imagined, 1.7% real, 98.3% crash.</div>
+      <div class="cheat-item"><strong>Branch short.</strong> Start imagined rollouts from real states and keep them short.</div>
+      <div class="cheat-item"><strong>The check.</strong> Report the curve at the horizon the planner uses, not the one-step score.</div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p><strong>Planning inside the model.</strong> Random shooting and model-predictive control: imagine many short plans, act on the best first move, look again. Replanning takes real success from 23.3 to 58.3 percent.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <div class="wrap">
+      <p>Practitioner session 6 of 10 · learn-world-models-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></p>
+      <nav class="pagenav">
+        <a href="p5-predict-pixels-or-predict-meaning.html">← Prev: Predict pixels or predict meaning</a>
+        <a href="p7-planning-inside-the-model.html">Next: Planning inside the model →</a>
+      </nav>
+    </div>
+  </footer>
+
+</main>
+
+<script src="../assets/wmx-live.js?v=2"></script>
+<script src="../assets/app.js?v=1"></script>
+<script>
+(function () {
+  if (typeof WMX === "undefined") return;
+  var $ = function (id) { return document.getElementById(id); };
+  var modelSel = $("gulp6-model"), seedSel = $("gulp6-seed"), out = $("gulp6-out"), verdict = $("gulp6-verdict");
+  var legs = $("gulp6-legs"), longBtn = $("gulp6-long"), longOut = $("gulp6-longout"), self = $("gulp6-self");
+  if (!modelSel || !out) return;
+  var SPEC = { random: [3000, "random", false], habit: [3000, "habit", false], small: [300, "random", false], flip: [3000, "random", true] };
+  var cache = {};
+  function model(seed, n, pol) {
+    var k = seed + "|" + n + "|" + pol;
+    if (!cache[k]) cache[k] = WMX.fit(WMX.makeLog(seed, n, pol), null, -1);
+    return cache[k];
+  }
+  function pct(x) { return (100 * x).toFixed(1) + "%"; }
+  function bar(v, cls) { return '<div class="gulp6-bar' + (cls ? " " + cls : "") + '" style="width:' + (100 * v).toFixed(1) + '%"></div>'; }
+
+  function render() {
+    var seed = Number(seedSel.value), sp = SPEC[modelSel.value], m = model(seed, sp[0], sp[1]);
+    var c = WMX.compound(seed, m, sp[2]);
+    var html = '<table class="sql-table"><thead><tr><th>After h moves</th><th>Real</th><th>Imagined</th><th>Gap</th><th class="gulp6-bars">Real (solid), imagined (hatched)</th></tr></thead><tbody>';
+    var worst = c[0];
+    c.forEach(function (r) {
+      if (Math.abs(r.imagined - r.real) > Math.abs(worst.imagined - worst.real)) worst = r;
+      html += "<tr><td>h = " + r.h + "</td><td><b>" + r.real.toFixed(3) + "</b></td><td>" + r.imagined.toFixed(3) + "</td><td>" + (r.imagined - r.real >= 0 ? "+" : "-") + Math.abs(r.imagined - r.real).toFixed(3) + "</td><td class=\"gulp6-bars\">" + bar(r.real) + bar(r.imagined, "im") + "</td></tr>";
+    });
+    out.innerHTML = html + "</tbody></table>";
+
+    var msg = "Largest gap at h = " + worst.h + ": the true yard has " + worst.real.toFixed(3) + " of patrols still running, the model imagines " + worst.imagined.toFixed(3) + ". ";
+    if (worst.imagined > worst.real + 0.15) msg += "The model is optimistic where it matters: a planner trusting it would drive routes that crash." + (sp[2] ? "" : " Check which lane rows it never logged, below.");
+    else if (worst.imagined < worst.real - 0.15) msg += "The model is pessimistic here: rows logged a few times with crashes, or a world that changed, shift the whole curve.";
+    else msg += "Close on average; compare the rows below with the true one in five before trusting it on a route it has not driven.";
+    if (sp[2]) msg += " Yard flipped: the first move from the gate enters the lane, and a gust now pushes north into the stacks; the model, learned before the flip, imagines it safe.";
+    if (seed !== 1219) msg += " Not the canon seed: your numbers will differ from the figures in the prose.";
+    verdict.textContent = msg;
+
+    var t = '<p class="sql-note">Learned rows the east leg leans on (move east, logged moves : crashes; a dash means never logged, so the model falls back to the nominal move with no gust).</p><table class="sql-table gulp6-legs"><thead><tr><th>Lane row</th>';
+    for (var x = 0; x < 9; x++) t += "<th>x = " + x + "</th>";
+    t += "</tr></thead><tbody>";
+    [2, 3].forEach(function (y) {
+      t += "<tr><td>y = " + y + "</td>";
+      for (var x2 = 0; x2 < 9; x2++) {
+        var sa = (y * 10 + x2) * 4 + 1, tot = m.tot[sa], cr = 0;
+        if (tot) m.keys[sa].forEach(function (k, i) { if (k & 1) cr += m.cnt[sa][i]; });
+        t += tot ? "<td>" + tot + " : " + cr + "</td>" : '<td class="gulp6-none">-</td>';
+      }
+      t += "</tr>";
+    });
+    legs.innerHTML = t + "</tbody></table>";
+    longOut.innerHTML = "";
+  }
+
+  longBtn.addEventListener("click", function () {
+    var seed = Number(seedSel.value);
+    longOut.innerHTML = '<p class="sql-note">Planning, driving 60 routes in the true yard and 60 in the model, twice, in your browser...</p>';
+    setTimeout(function () {
+      var lng = WMX.run({ seed: seed, logN: 3000, logPolicy: "random", replan: false, horizon: 24 });
+      var rep = WMX.run({ seed: seed, logN: 3000, logPolicy: "random", replan: true, horizon: 8 });
+      var h = '<table class="sql-table"><thead><tr><th>Random 3,000 model, seed ' + seed + '</th><th>Imagined success</th><th>Real success</th><th>Crashes</th><th>Moves per route</th></tr></thead><tbody>';
+      h += "<tr><td>Horizon 24, whole plan executed, no replanning</td><td>" + pct(lng.imagined) + "</td><td><b>" + pct(lng.real) + "</b></td><td>" + pct(lng.collisions) + "</td><td>" + lng.moves.toFixed(1) + "</td></tr>";
+      h += "<tr><td>Horizon 8, replanned after every move</td><td>" + pct(rep.imagined) + "</td><td><b>" + pct(rep.real) + "</b></td><td>" + pct(rep.collisions) + "</td><td>" + rep.moves.toFixed(1) + "</td></tr>";
+      h += '</tbody></table><p class="sql-note">Same model, same yard. Random shooting, 64 sequences, 3 imagined rollouts each. ' + (seed === 1219 ? "Seed 1219: the canon anti-lever and rung 3." : "Not the canon seed: your numbers will differ from the prose.") + "</p>";
+      longOut.innerHTML = h;
+    }, 20);
+  });
+  modelSel.addEventListener("change", render);
+  seedSel.addEventListener("change", render);
+  render();
+  var st = WMX.selfTestResult || WMX.selfTest();
+  self.textContent = st.pass
+    ? "Synthetic and constructed: Gullhaven yard and every logged move are generated in this browser. The engine's " + st.checks.length + " self-checks pass here."
+    : "The engine's self-check did not pass in this browser, so nothing above should be believed.";
+})();
+</script>
+<style>
+  #gulp6-roll .sql-code { border: 1px solid var(--hairline); border-radius: 8px; max-width: 30rem; }
+  #gulp6-roll table.sql-table { margin: .6rem 0 .2rem; font-size: .82rem; }
+  #gulp6-roll #gulp6-out, #gulp6-roll #gulp6-legs, #gulp6-roll #gulp6-longout { overflow-x: auto; }
+  #gulp6-roll td.gulp6-bars, #gulp6-roll th.gulp6-bars { min-width: 10rem; width: 40%; }
+  #gulp6-roll .gulp6-bar { height: .5rem; border-radius: 3px; background: var(--indigo); margin: .15rem 0; min-width: 2px; }
+  #gulp6-roll .gulp6-bar.im { background: repeating-linear-gradient(-38deg, var(--indigo) 0 2px, var(--indigo-50) 2px 6px); border: 1px solid var(--indigo); }
+  #gulp6-roll td.gulp6-none { background: var(--amber-50); color: var(--amber-ink-text); font-weight: 700; text-align: center; }
+  #gulp6-roll .gulp6-btns { display: flex; flex-wrap: wrap; gap: .5rem; margin: .7rem 0 .3rem; }
+</style>
+</body>
+</html>

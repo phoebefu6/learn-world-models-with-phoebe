@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Practitioner session 1 of 10. State, action, next state: write the transition table of Gullhaven Freight Yard, a constructed container yard, by hand. From one lane cell, moving east reaches the next cell with probability 0.80 and crashes into a stack with probability 0.20; 3,000 logged moves saw that pair 29 times and 2 crashes. Python build-along.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="State, action, next state - learn world models with phoebe">
+<meta property="og:description" content="Practitioner session 1 of 10. The yard as states and actions, one row of the transition table, and what a handful of logged rows can and cannot tell you.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/courses/p1-state-action-next-state.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="State, action, next state - learn world models with phoebe">
+<meta name="twitter:description" content="Write a world's transition table by hand before you ask a network to learn it.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Practitioner session 1 · State, action, next state - learn world models with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=2">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-world-models-with-phoebe</a> / Practitioner session 1 of 10</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn World Models with Phoebe · Practitioner session 1 of 10</div>
+    <h1>State, action, <span class="accent">next state</span></h1>
+    <p class="sub">Before a network learns how a world moves, write it down by hand. Gullhaven Freight Yard, a constructed container yard, is small enough to do exactly that: 60 cells, four moves, a crosswind lane and two wet patches. Tonight you name the state and the actions, write one row of the true transition table with its probabilities, compare it with what 300 and 3,000 logged moves would teach a model, and code the whole table in Python. Everything about Gullhaven is synthetic and computed in the page.</p>
+    <div class="chip-row">
+      <span class="chip level">🟢 Foundations</span>
+      <span class="chip audience">Analysts and engineers who will build the model</span>
+      <span class="chip audience">Anyone who has written a SQL join</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:3">3-18 · States, actions, one row</span>
+      <span class="a3" style="flex:2">18-23 · What logs can tell</span>
+      <span class="a4" style="flex:5">23-45 · Build-along and Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ INTRO ============ -->
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Gullhaven's world, as data</h2>
+    </div>
+    <p class="lede">The yard (constructed) is a grid of 10 columns and 6 rows. Tractors enter at the gate S on the west end of a two-row crosswind lane and deliver to the quay crane G in the top right corner. Container stacks line the lane above and below. A gust in the lane pushes a tractor one cell south with probability 0.20; a tractor that starts a move on one of the two wet cells on the south row slides one extra cell with probability 0.50. Hitting a stack or the yard edge is a collision. The movement logs record, for every move, the cell, the move, the next cell, and whether it crashed.</p>
+
+    <div class="legend">
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">🔍 Every diagram zooms</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> The three words every world model is built on: a state (here, the tractor's cell), an action (north, east, south, west) and a next state (the cell it ends in, plus whether it crashed), with a probability for each outcome. One row of Gullhaven's true table, written by hand: from lane cell (3, 3), east reaches (4, 3) with probability 0.80 and crashes into a stack with probability 0.20. What logs make of that row: 300 random moves logged it 3 times and never saw a crash; 3,000 logged it 29 times with 2 crashes; 3,000 moves along the old depot route never logged it at all. And a Python file that writes the whole table.</p>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Why write it by hand first<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>A learned world model is a compressed, approximate version of exactly this table: for every state and action, which next states happen and how often. In a video world the "state" is a summary of frames and the table is far too big to write, which is why a network learns it. But the questions are the same ones you can ask of a ten-by-six yard: what is the state, what are the actions, which outcomes are possible, and which rows did the data ever fill in?</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Sutton (1991) described Dyna, an agent that learns a model of the effects of its actions from its own experience and then plans with that model between real steps. In the simplest version the model is a table like tonight's, filled in from experience. Every later method in this track, from latent dynamics (Hafner et al. 2019) to ensembles (Chua et al. 2018), replaces the table with something that generalises, and inherits the table's blind spots where the data never went.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>The schema of one logged move<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>cell</strong> - the state before the move, as (x, y): x from 0 on the west edge, y from 0 on the north edge.</li>
+          <li><strong>move</strong> - the action: N, E, S or W.</li>
+          <li><strong>next_cell</strong> - the state after the move, including any slide or gust.</li>
+          <li><strong>crashed</strong> - true if the move or a push ran into a stack or the edge; the tractor stays where it was hit.</li>
+          <li><strong>policy</strong> - which logging policy chose the move: a random sweep, or the habitual depot route. It is the column most teams forget to keep, and practitioner session 3 shows why it matters most.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 1 ============ -->
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers states, actions and outcomes</span>
+      <h2>The yard as states and actions</h2>
+      <span class="tag concept">10 min live</span>
+    </div>
+    <p class="lede">The state is the tractor's cell: 39 cells it can stand in, plus the crane. The actions are the four moves. So the table has 39 times 4 = 156 rows that matter. Most rows are boring: the move goes where it points. The rows that decide a route are the ones in the lane, next to the stacks, and on the wet cells.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn Gullhaven grid with coordinates, x from 0 to 9 across and y from 0 to 5 down. Gate S at (0, 2), crane G at (9, 0), stacks in rows 0, 1 and 4, the crosswind lane in rows 2 and 3, wet cells at (4, 5) and (5, 5). One lane cell, (3, 3), is highlighted in coral with its four moves: north to (3, 2), east to (4, 3), south into a stack, west to (2, 3). On the right, the size of the table: 39 standable cells times 4 moves is 156 rows.">
+        <defs>
+          <filter id="gulp1aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="23" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp1aHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp1aAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp1aH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp1aL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp1aS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp1aA { font: 700 11px Inter, sans-serif; fill: #046B90; }
+          .gulp1aC { font: 800 12px Inter, sans-serif; fill: #034A64; }
+          .gulp1aV { font: 800 20px Inter, sans-serif; fill: #034A64; }
+          .gulp1aN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <text class="gulp1aH" x="30" y="30">THE YARD AS (x, y) CELLS (CONSTRUCTED)</text>
+        <text class="gulp1aA" x="76" y="56">0</text>
+        <text class="gulp1aA" x="114" y="56">1</text>
+        <text class="gulp1aA" x="152" y="56">2</text>
+        <text class="gulp1aA" x="190" y="56">3</text>
+        <text class="gulp1aA" x="228" y="56">4</text>
+        <text class="gulp1aA" x="266" y="56">5</text>
+        <text class="gulp1aA" x="304" y="56">6</text>
+        <text class="gulp1aA" x="342" y="56">7</text>
+        <text class="gulp1aA" x="380" y="56">8</text>
+        <text class="gulp1aA" x="418" y="56">9</text>
+        <text class="gulp1aA" x="48" y="82">0</text>
+        <text class="gulp1aA" x="48" y="120">1</text>
+        <text class="gulp1aA" x="48" y="158">2</text>
+        <text class="gulp1aA" x="48" y="196">3</text>
+        <text class="gulp1aA" x="48" y="234">4</text>
+        <text class="gulp1aA" x="48" y="272">5</text>
+
+        <g filter="url(#gulp1aSk)" fill="none" stroke="#0E2530" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="62" y="64" width="148" height="72" rx="3" fill="url(#gulp1aHc)"/>
+          <rect x="214" y="64" width="186" height="34" rx="3" fill="#FFFFFF"/>
+          <rect x="404" y="64" width="34" height="34" rx="3" fill="#B5DDEB"/>
+          <rect x="214" y="102" width="34" height="34" rx="3" fill="#FFFFFF"/>
+          <rect x="252" y="102" width="148" height="34" rx="3" fill="url(#gulp1aHc)"/>
+          <rect x="404" y="102" width="34" height="34" rx="3" fill="#FFFFFF"/>
+          <rect x="62" y="140" width="34" height="34" rx="3" fill="#B5DDEB"/>
+          <rect x="100" y="140" width="300" height="72" rx="3" fill="#EAF5F9"/>
+          <rect x="404" y="140" width="34" height="72" rx="3" fill="#FFFFFF"/>
+          <rect x="62" y="178" width="34" height="34" rx="3" fill="#FFFFFF"/>
+          <rect x="176" y="178" width="34" height="34" rx="3" fill="#E8835F"/>
+          <rect x="62" y="216" width="34" height="34" rx="3" fill="#FFFFFF"/>
+          <rect x="100" y="216" width="300" height="34" rx="3" fill="url(#gulp1aHc)"/>
+          <rect x="404" y="216" width="34" height="34" rx="3" fill="#FFFFFF"/>
+          <rect x="62" y="254" width="376" height="34" rx="3" fill="#FFFFFF"/>
+          <rect x="214" y="256" width="72" height="30" rx="3" fill="#B5DDEB"/>
+          <rect x="520" y="70" width="320" height="120" rx="10" transform="rotate(0.4 680 130)" fill="#FFFFFF"/>
+          <!-- doodle: a lookup card -->
+          <rect x="790" y="228" width="40" height="30" rx="3" fill="#EAF5F9"/>
+          <path d="M796 238 L824 238 M796 246 L816 246"/>
+        </g>
+
+        <text class="gulp1aC" x="73" y="162">S</text>
+        <text class="gulp1aC" x="415" y="86">G</text>
+        <text class="gulp1aS" x="226" y="274">wet</text>
+        <text class="gulp1aS" x="292" y="160">lane, gust p 0.20</text>
+        <text class="gulp1aS" x="70" y="308">Coral: cell (3, 3). East: (4, 3); north: (3, 2); west: (2, 3); south: a stack.</text>
+
+        <text class="gulp1aL" x="540" y="98">Rows in the transition table</text>
+        <text class="gulp1aV" x="540" y="132">39 x 4 = 156</text>
+        <text class="gulp1aS" x="540" y="156">standable cells other than G, times</text>
+        <text class="gulp1aS" x="540" y="172">four moves; each row lists outcomes</text>
+        <text class="gulp1aN" x="520" y="222">Most rows: one outcome, p 1.00.</text>
+        <text class="gulp1aN" x="520" y="240">Lane and wet rows: two outcomes.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral cell is in the lower lane row, where a gust pushes into the stacks; its row in the table is the one this session writes by hand.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Choosing the state<span class="mini">5 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>The state must be enough to predict the next state.</strong> Here the cell is enough: the yard's slides and gusts depend only on where the tractor is and which way it moves. That property has a name, the Markov property, and practitioner session 4 is about what to do when no single observation has it (a camera frame does not show which way a tractor is sliding).</p>
+        <p><strong>The state must not carry more than you can learn.</strong> Add the tractor's load, the time of day and the wind speed to the state and the table grows from 156 rows to tens of thousands, most of which the logs never fill. Choosing the state is choosing what the model is allowed to ignore.</p>
+        <p><strong>Write it down.</strong> A world model whose state nobody can describe in a sentence cannot be checked by anyone.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Actions are part of the schema<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Four moves is a choice too. Real tractors steer and brake continuously; a grid of four moves is a simplification that keeps every row writable. Continuous actions are handled the same way in principle (a model of next state given state and action), with a network in place of the table; Chua et al. (2018) and Hafner et al. (2019) both plan over continuous actions. Generative video worlds go further and learn a small set of discrete "latent actions" from unlabelled video (Bruce et al. 2024), which leader session 2 returns to.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 2 ============ -->
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers one row of the true table and the logged counts</span>
+      <h2>One row, true and logged</h2>
+      <span class="tag concept">10 min live</span>
+    </div>
+    <p class="lede">A row of the true table lists every next state with its probability. A row of a learned table lists every next state the logs happened to record, with its count. The widget below lets you pick any cell and move, and prints both, computed from the same engine the bench uses.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn row of the transition table for cell (3, 3), move east. True: to (4, 3) with probability 0.80; crash into a stack with probability 0.20. Logged in 300 random moves: 3 times, 3 to (4, 3), no crash, so a count model says crash probability 0. In 3,000 random moves: 29 times, 27 to (4, 3) and 2 crashes, so 0.07. In 3,000 depot-route moves: never, so the model falls back to the nominal move, crash probability 0.">
+        <defs>
+          <filter id="gulp1bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="25" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp1bHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp1bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp1bH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp1bL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp1bS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp1bV { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp1bW { font: 800 12px Inter, sans-serif; fill: #FFFFFF; }
+          .gulp1bN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <text class="gulp1bH" x="30" y="30">CELL (3, 3), MOVE EAST: ONE ROW OF THE TABLE (CONSTRUCTED)</text>
+        <text class="gulp1bS" x="340" y="58" text-anchor="middle">times in the log</text>
+        <text class="gulp1bS" x="500" y="58" text-anchor="middle">to (4, 3)</text>
+        <text class="gulp1bS" x="660" y="58" text-anchor="middle">crash</text>
+
+        <g filter="url(#gulp1bSk)" fill="none" stroke="#0E2530" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="270" y="68" width="140" height="32" rx="4" fill="#FFFFFF"/>
+          <rect x="430" y="68" width="140" height="32" rx="4" fill="#034A64"/>
+          <rect x="590" y="68" width="140" height="32" rx="4" fill="#E8835F"/>
+          <rect x="270" y="112" width="140" height="32" rx="4" fill="#FFFFFF"/>
+          <rect x="430" y="112" width="140" height="32" rx="4" fill="#EAF5F9"/>
+          <rect x="590" y="112" width="140" height="32" rx="4" fill="#FFFFFF"/>
+          <rect x="270" y="156" width="140" height="32" rx="4" fill="#FFFFFF"/>
+          <rect x="430" y="156" width="140" height="32" rx="4" fill="#EAF5F9"/>
+          <rect x="590" y="156" width="140" height="32" rx="4" fill="#EAF5F9"/>
+          <rect x="270" y="200" width="140" height="32" rx="4" fill="url(#gulp1bHc)"/>
+          <rect x="430" y="200" width="140" height="32" rx="4" fill="#FFFFFF"/>
+          <rect x="590" y="200" width="140" height="32" rx="4" fill="#FFFFFF"/>
+        </g>
+
+        <text class="gulp1bL" x="254" y="89" text-anchor="end">The true yard</text>
+        <text class="gulp1bL" x="254" y="133" text-anchor="end">300 random moves</text>
+        <text class="gulp1bL" x="254" y="177" text-anchor="end">3,000 random moves</text>
+        <text class="gulp1bL" x="254" y="221" text-anchor="end">3,000 depot-route moves</text>
+
+        <text class="gulp1bV" x="340" y="89" text-anchor="middle">-</text>
+        <text class="gulp1bW" x="500" y="89" text-anchor="middle">p 0.80</text>
+        <text class="gulp1bV" x="660" y="89" text-anchor="middle">p 0.20</text>
+        <text class="gulp1bV" x="340" y="133" text-anchor="middle">3</text>
+        <text class="gulp1bV" x="500" y="133" text-anchor="middle">3, so 1.00</text>
+        <text class="gulp1bV" x="660" y="133" text-anchor="middle">0, so 0.00</text>
+        <text class="gulp1bV" x="340" y="177" text-anchor="middle">29</text>
+        <text class="gulp1bV" x="500" y="177" text-anchor="middle">27, so 0.93</text>
+        <text class="gulp1bV" x="660" y="177" text-anchor="middle">2, so 0.07</text>
+        <text class="gulp1bV" x="340" y="221" text-anchor="middle">0, never</text>
+        <text class="gulp1bV" x="500" y="221" text-anchor="middle">guess: 1.00</text>
+        <text class="gulp1bV" x="660" y="221" text-anchor="middle">guess: 0.00</text>
+
+        <text class="gulp1bN" x="30" y="264">Seed 1219. The truth has a 1 in 5 crash risk. Three logs, three different stories: never seen it crash, seen it</text>
+        <text class="gulp1bN" x="30" y="282">crash 2 times in 29, never seen the row at all. Only the counts are data; the bottom row is a fallback guess.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral cell is the risk the true yard carries; every logged row underestimates it, and the depot-route row does not know it exists.</figcaption>
+    </figure>
+
+    <div class="wk" id="gulp1-row">
+      <div class="wk-head">
+        <b>Live</b>
+        <span class="wk-hint">Pick a cell and a move. The true probabilities are enumerated from the constructed yard's rules (slide p 0.50 on wet cells, gust p 0.20 in the lane); the counts come from logs the bench engine generates in your browser (seed 1219). Synthetic and labelled so.</span>
+      </div>
+      <div class="wk-body">
+        <label class="sql-label" for="gulp1-cell">Cell (x, y)</label>
+        <select class="sql-code" id="gulp1-cell"></select>
+        <label class="sql-label" for="gulp1-move">Move</label>
+        <select class="sql-code" id="gulp1-move">
+          <option value="0">north</option>
+          <option value="1" selected>east</option>
+          <option value="2">south</option>
+          <option value="3">west</option>
+        </select>
+        <div id="gulp1-out"></div>
+        <p class="sql-note" id="gulp1-verdict">...</p>
+      </div>
+      <div class="wk-foot" id="gulp1-self">...</div>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Three rows worth trying<span class="mini">5 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>(3, 3) east.</strong> The figure's row. True crash risk 0.20; the 3,000-move random log saw 2 crashes in 29 tries. A count of 29 is not much: a 1 in 5 risk can easily show up as 2 in 29.</li>
+          <li><strong>(0, 2) east.</strong> Leaving the gate into the upper lane row: 0.80 to (1, 2), 0.20 pushed down to (1, 3). No crash: the upper row's gust lands in the lower row, not in a stack. Logged 15 times in the 3,000-move random log, 3 pushes.</li>
+          <li><strong>(4, 5) east.</strong> A wet cell: half the time the tractor slides to (6, 5). The depot route drives it constantly, so the habitual log has it 170 times; that log knows the wet row very well and the lane hardly at all.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Probabilities, not just outcomes<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>A world model that predicts only the most likely next cell would say (3, 3) east always reaches (4, 3). It would be right 80 percent of the time and would never warn a planner about the stack. Gullhaven's model keeps every logged outcome with its count, so a planner can sample from it and see the crash some of the time. Chua et al. (2018) make the same point for neural models: predict a distribution, not a point, and propagate it through the plan. Practitioner session 9 shows a drift that only the probabilities reveal.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 3 ============ -->
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers what a handful of logged rows can tell you</span>
+      <h2>Counts are evidence, gaps are guesses</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">A learned table has three kinds of row: rows with plenty of logged moves, rows with a few, and rows with none. The first kind is close to the truth. The second is noisy. The third is not data at all, whatever the model prints for it.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn three bins for the 156 rows of Gullhaven's table under three logs, seed 1219. 300 random moves: 44 rows never logged, 28.2 percent. 3,000 random moves: 0 rows never logged. 3,000 depot-route moves: 81 rows never logged, 51.9 percent, in coral. Never-logged rows fall back to the nominal move.">
+        <defs>
+          <filter id="gulp1cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="27" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp1cHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp1cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp1cH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp1cL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp1cS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp1cV { font: 800 16px Inter, sans-serif; fill: #034A64; }
+          .gulp1cN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <text class="gulp1cH" x="30" y="30">ROWS OF THE 156 THAT A LOG NEVER FILLS (CONSTRUCTED)</text>
+
+        <g filter="url(#gulp1cSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M240 64 L240 206"/>
+          <rect x="240" y="70" width="135" height="34" rx="3" fill="url(#gulp1cHc)"/>
+          <rect x="240" y="118" width="2" height="34" rx="1" fill="#046B90"/>
+          <rect x="240" y="166" width="248" height="34" rx="3" fill="#E8835F"/>
+          <!-- doodle: an empty row -->
+          <rect x="770" y="160" width="70" height="18" rx="3" fill="#FFFFFF"/>
+          <path d="M778 169 L790 169"/>
+        </g>
+
+        <text class="gulp1cL" x="226" y="92" text-anchor="end">300 random moves</text>
+        <text class="gulp1cL" x="226" y="140" text-anchor="end">3,000 random moves</text>
+        <text class="gulp1cL" x="226" y="188" text-anchor="end">3,000 depot-route moves</text>
+        <text class="gulp1cV" x="386" y="94">44 rows, 28.2%</text>
+        <text class="gulp1cV" x="254" y="142">0 rows</text>
+        <text class="gulp1cV" x="500" y="190">81 rows, 51.9%</text>
+        <text class="gulp1cS" x="770" y="198">a row with no counts</text>
+
+        <text class="gulp1cN" x="30" y="236">Same amount of data in the bottom two rows. Where the moves were logged matters more than how many. Seed 1219.</text>
+        <text class="gulp1cN" x="30" y="254">Every never-logged row falls back to the nominal move: no slide, no gust. Practitioner session 3 counts the cost.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral bar is the habit: as many moves as the random sweep, and half the table left blank.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What to do with a blank row<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>A model has to say something for every row, because a planner will ask. Gullhaven's model says "the move goes where it points": a nominal fallback, the physics a hand-built simulator would assume. That is a reasonable guess and a dangerous one, because it is confident. The honest alternatives, used in the research this track follows, are to say "I do not know" and make the planner pay for going there (Yu et al. 2020), or to treat the blank as the worst case (Kidambi et al. 2020). Practitioner session 8 builds both.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Same as a warehouse table, until it is not<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>A logged move is a fact table row, and a count model is a GROUP BY. Everything a data analyst knows about joins and aggregates carries over. What does not carry over: in a warehouse, a missing combination usually means it did not happen; here it means nobody tried it, and the planner is about to. Leader session 5 draws that difference as a mechanism.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ BUILD-ALONG ============ -->
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Write Gullhaven's transition table in Python</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">You will write the yard as a list of strings, a function that returns every next state of one move with its probability, and print four rows. The figure is the logic of the function: first the move (with a possible slide), then the gust, then the crash check.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn flow of the next_states function. Start from a cell and a move. Step one: move one cell, or two with probability 0.50 if the start cell is wet; a stack on the way is a crash. Step two: if the tractor landed in the lane, it is pushed one cell south with probability 0.20; a stack there is a crash, in coral. Step three: add up the probability of each distinct outcome.">
+        <defs>
+          <filter id="gulp1dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="29" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp1dHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp1dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp1dH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp1dL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp1dS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp1dK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gulp1dN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <text class="gulp1dH" x="30" y="30">WHAT next_states() DOES FOR ONE CELL AND ONE MOVE</text>
+
+        <g filter="url(#gulp1dSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="70" width="170" height="80" rx="10" transform="rotate(-0.5 115 110)" fill="#FFFFFF"/>
+          <rect x="250" y="70" width="190" height="80" rx="10" transform="rotate(0.5 345 110)" fill="#EAF5F9"/>
+          <rect x="490" y="70" width="190" height="80" rx="10" transform="rotate(-0.4 585 110)" fill="#E8835F"/>
+          <rect x="730" y="70" width="120" height="80" rx="10" transform="rotate(0.5 790 110)" fill="#FFFFFF"/>
+          <path d="M202 110 L246 110" marker-end="url(#gulp1dAr)"/>
+          <path d="M442 110 L486 110" marker-end="url(#gulp1dAr)"/>
+          <path d="M682 110 L726 110" marker-end="url(#gulp1dAr)"/>
+          <!-- doodle: a gust -->
+          <path d="M520 190 C540 180 560 200 580 190 C600 180 620 200 640 190"/>
+        </g>
+
+        <text class="gulp1dL" x="46" y="98">cell (x, y)</text>
+        <text class="gulp1dL" x="46" y="116">and a move</text>
+        <text class="gulp1dS" x="46" y="134">N, E, S or W</text>
+        <text class="gulp1dL" x="266" y="98">1 · Move</text>
+        <text class="gulp1dS" x="266" y="116">1 cell; 2 if wet, p 0.50</text>
+        <text class="gulp1dS" x="266" y="134">stack on the way: crash</text>
+        <text class="gulp1dL" x="506" y="98">2 · Gust</text>
+        <text class="gulp1dK" x="506" y="116">in the lane, p 0.20,</text>
+        <text class="gulp1dK" x="506" y="134">push south; stack: crash</text>
+        <text class="gulp1dL" x="746" y="98">3 · Sum</text>
+        <text class="gulp1dS" x="746" y="116">p per outcome</text>
+
+        <text class="gulp1dS" x="660" y="194">a gust in the lane</text>
+        <text class="gulp1dN" x="30" y="240">A crashed tractor stays where it was hit. Probabilities of the same outcome add up. Here every row has 1 or 2 outcomes.</text>
+        <text class="gulp1dN" x="30" y="258">The same three steps are what the bench engine runs, one random draw for the slide and one for the gust.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral step is the one most rows skip and the one that decides whether a route survives the lane.</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step"><div>
+        <h4>Write the yard and the rules</h4>
+        <p>Save the file below as yard.py in a scratch folder. The yard is six strings; "#" is a stack, "~" is wet, S and G are the gate and the crane.</p>
+        <div class="prompt-box good"><span class="label">yard.py</span># Gullhaven yard (constructed): the true transition table, written by hand.
+YARD = ["####.....G",
+        "####.####.",
+        "S.........",
+        "..........",
+        ".########.",
+        "....~~...."]
+MOVES = {"N": (0, -1), "E": (1, 0), "S": (0, 1), "W": (-1, 0)}
+P_SLIDE, P_GUST = 0.50, 0.20
+
+def blocked(x, y):
+    return not (0 &lt;= x &lt; 10 and 0 &lt;= y &lt; 6) or YARD[y][x] == "#"
+
+def lane(x, y):
+    return y in (2, 3) and 1 &lt;= x &lt;= 8
+
+def next_states(x, y, move):
+    """Every outcome of one move and its probability: {(x, y, crashed): p}."""
+    dx, dy = MOVES[move]
+    out = {}
+    slide_p = P_SLIDE if YARD[y][x] == "~" else 0.0
+    for cells, p1 in ((1, 1 - slide_p), (2, slide_p)):
+        if p1 == 0:
+            continue
+        cx, cy, crash = x, y, False
+        for _ in range(cells):
+            if blocked(cx + dx, cy + dy):
+                crash = True
+                break
+            cx, cy = cx + dx, cy + dy
+        gust_p = P_GUST if (lane(cx, cy) and not crash) else 0.0
+        for pushed, p2 in ((False, 1 - gust_p), (True, gust_p)):
+            if p2 == 0:
+                continue
+            fx, fy, fc = cx, cy, crash
+            if pushed:
+                if blocked(fx, fy + 1):
+                    fc = True
+                else:
+                    fy += 1
+            key = (fx, fy, fc)
+            out[key] = out.get(key, 0) + p1 * p2
+    return out</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Print four rows</h4>
+        <p>Add these lines to the end of yard.py and run <code>python3 yard.py</code>.</p>
+        <div class="prompt-box good"><span class="label">yard.py, continued</span>for cell, move in [((0, 2), "E"), ((3, 3), "E"), ((4, 5), "E"), ((0, 2), "N")]:
+    print(cell, move)
+    for (fx, fy, crash), p in sorted(next_states(*cell, move).items()):
+        print(f"   -&gt; ({fx}, {fy}){' CRASH' if crash else ''}  p = {p:.2f}")</div>
+        <div class="prompt-box good"><span class="label">Output</span>(0, 2) E
+   -&gt; (1, 2)  p = 0.80
+   -&gt; (1, 3)  p = 0.20
+(3, 3) E
+   -&gt; (4, 3)  p = 0.80
+   -&gt; (4, 3) CRASH  p = 0.20
+(4, 5) E
+   -&gt; (5, 5)  p = 0.50
+   -&gt; (6, 5)  p = 0.50
+(0, 2) N
+   -&gt; (0, 2) CRASH  p = 1.00</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Count the rows that carry risk</h4>
+        <p>Loop over every standable cell other than G and every move, and count the rows with more than one outcome, and the rows where a crash has probability above 0. Write both numbers down; practitioner session 3 compares them with what the logs cover.</p>
+        <div class="prompt-box good"><span class="label">count.py (append to yard.py)</span>rows = [(x, y, m) for y in range(6) for x in range(10) for m in MOVES
+        if YARD[y][x] != "#" and YARD[y][x] != "G"]
+multi = sum(1 for r in rows if len(next_states(*r)) &gt; 1)
+risky = sum(1 for r in rows if any(c for (_, _, c) in next_states(*r)))
+print(len(rows), "rows;", multi, "with more than one outcome;", risky, "can crash")</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Read what you built</h4>
+        <p>Run it. It prints 156 rows; 53 with more than one outcome; 82 can crash. 58 of the 82 are moves that point straight into a stack or the edge, which any model learns from a single try. The rows that matter are the other 24, where a crash is possible but not certain, all of them in the lane: one-in-five risks that a short log can easily miss. A planner that gets those rows wrong gets the route wrong, however accurate the rest of the table is.</p>
+      </div></div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>The habit to keep.</strong> Before training any world model, write down its state, its actions and a handful of true rows by hand. Then ask of every row the model will use: is this from data, or is it a guess?</p>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">In Gullhaven's yard (constructed), what is the state?</p>
+      <button class="qopt" type="button">A · The whole movement log so far</button>
+      <button class="qopt" type="button">B · The tractor's speed</button>
+      <button class="qopt" type="button">C · The tractor's cell, which is enough to predict the next cell given a move</button>
+      <p class="qwhy">Slides and gusts depend only on where the tractor is and which way it moves, so the cell is a complete state here. Practitioner session 4 covers worlds where no single observation is.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">From (3, 3), moving east crashes with true probability 0.20. A 300-move log saw that row 3 times and no crash. What should a count model say about the risk?</p>
+      <button class="qopt" type="button">A · Its estimate is 0.00, from only 3 moves, so it should be treated as uncertain, not safe</button>
+      <button class="qopt" type="button">B · 0.00, and that is reliable</button>
+      <button class="qopt" type="button">C · 0.20, because counts always match the truth</button>
+      <p class="qwhy">Three moves cannot rule out a 1 in 5 risk; seeing none in three happens about half the time. At 3,000 moves the row had 29 logged moves and 2 crashes.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">The depot-route log has as many moves as the random log but leaves 81 of 156 rows blank. What does the model print for a blank row?</p>
+      <button class="qopt" type="button">A · Nothing; the planner skips it</button>
+      <button class="qopt" type="button">B · A fallback guess, here the nominal move with no slide or gust, which looks just as confident as a counted row</button>
+      <button class="qopt" type="button">C · The average of all other rows</button>
+      <p class="qwhy">A planner asks about every row it considers, so the model must answer. The fallback is a guess dressed as data; practitioner session 8 shows the planner exploiting it.</p>
+    </div>
+
+    <div class="quiz-score"></div>
+  </section>
+
+  <!-- ============ HOMEWORK ============ -->
+  <section class="section" id="homework">
+    <div class="section-kicker">
+      <span class="klabel">Before session 2</span>
+      <h2>Homework</h2>
+    </div>
+    <ol>
+      <li>Change count.py to list the rows where a crash is possible but has probability below 1. Which of them would a tractor following the depot route never try?</li>
+      <li>In the widget, find a row the 3,000-move random log saw fewer than 10 times. Is it in the lane, on the wet row, or elsewhere?</li>
+      <li>Change P_GUST to 0.40 in yard.py and rerun. Which of the four printed rows change, and which do not?</li>
+      <li>For a system you know, write the state, the actions and one true row by hand. Mark one row you suspect no log contains.</li>
+    </ol>
+  </section>
+
+  <!-- ============ OFFICIAL ============ -->
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Covered tonight</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">A learned model of action effects</span><span class="note">Sutton (1991), Dyna. Reported from the bibliographic record.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Predict distributions, not points</span><span class="note">Chua et al. (2018), probabilistic dynamics models. Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Gullhaven's transition table</span><span class="note">Constructed; the Python output above was run and copied exactly; the widget computes the counts in the page.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">Blank rows and what to do about them</span><span class="note">Named tonight; Yu et al. (2020) and Kidambi et al. (2020) in practitioner sessions 3 and 8.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">States you cannot see directly</span><span class="note">Named tonight; practitioner session 4, Hafner et al. (2019).</span></div>
+      <div class="covered-row"><span class="status pill light">○</span><span class="name">Network training</span><span class="note">Networks are black boxes here; see <a href="https://phoebefu6.github.io/learn-deep-learning-with-phoebe/">learn deep learning</a>.</span></div>
+    </div>
+    <p class="mono">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <!-- ============ CHEAT SHEET ============ -->
+  <section class="section" id="cheatsheet">
+    <div class="section-kicker">
+      <span class="klabel">Take this with you</span>
+      <h2>Cheat sheet</h2>
+    </div>
+    <div class="cheat">
+      <div class="cheat-item"><strong>State.</strong> Enough to predict the next state; no more than you can learn.</div>
+      <div class="cheat-item"><strong>Action.</strong> Part of the schema; here N, E, S, W.</div>
+      <div class="cheat-item"><strong>Next state.</strong> Every outcome with its probability, crash included.</div>
+      <div class="cheat-item"><strong>The table.</strong> 39 cells x 4 moves = 156 rows (constructed yard).</div>
+      <div class="cheat-item"><strong>One true row.</strong> (3, 3) east: 0.80 on, 0.20 crash.</div>
+      <div class="cheat-item"><strong>Logged.</strong> 300 moves: 3 times, no crash. 3,000: 29, 2 crashes.</div>
+      <div class="cheat-item"><strong>Blank rows.</strong> Depot-route log: 81 of 156; the model guesses.</div>
+      <div class="cheat-item"><strong>The question.</strong> For every row the planner uses: data, or guess?</div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p><strong>Learning the dynamics from logs.</strong> Turn the logged moves into a count model, choose a fallback, and score it on held-out moves.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <div class="wrap">
+      <p>Practitioner session 1 of 10 · learn-world-models-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></p>
+      <nav class="pagenav">
+        <a href="../index.html">← All sessions</a>
+        <a href="p2-learning-the-dynamics-from-logs.html">Next: Learning the dynamics from logs →</a>
+      </nav>
+    </div>
+  </footer>
+
+</main>
+
+<script src="../assets/wmx-live.js?v=2"></script>
+<script src="../assets/app.js?v=1"></script>
+<script>
+(function () {
+  if (typeof WMX === "undefined") return;
+  var cellSel = document.getElementById("gulp1-cell"), moveSel = document.getElementById("gulp1-move");
+  var out = document.getElementById("gulp1-out"), verdict = document.getElementById("gulp1-verdict"), self = document.getElementById("gulp1-self");
+  if (!cellSel || !out) return;
+  var W = 10, P = WMX.WORLD;
+  var logs = [["300 random moves", WMX.fit(WMX.makeLog(1219, 300, "random"), null, -1)],
+              ["3,000 random moves", WMX.fit(WMX.makeLog(1219, 3000, "random"), null, -1)],
+              ["3,000 depot-route moves", WMX.fit(WMX.makeLog(1219, 3000, "habit"), null, -1)]];
+  WMX.FREE.forEach(function (c) {
+    if (c === WMX.GOAL) return;
+    var o = document.createElement("option");
+    o.value = String(c);
+    o.textContent = "(" + (c % W) + ", " + Math.floor(c / W) + ")" + (c === WMX.START ? " gate" : WMX.GUST[c] ? " lane" : WMX.WET[c] ? " wet" : "");
+    cellSel.appendChild(o);
+  });
+  cellSel.value = String(3 * W + 3);
+  function name(k) { var c = k >> 1; return "(" + (c % W) + ", " + Math.floor(c / W) + ")" + (k & 1 ? " crash" : ""); }
+  function truth(s, a) {
+    var d = {};
+    [[0.0, P.pSlide], [0.99, 1 - P.pSlide]].forEach(function (A) {
+      [[0.0, P.pGust], [0.99, 1 - P.pGust]].forEach(function (B) {
+        var r = WMX.trueStep(s, a, A[0], B[0], false), k = r.s * 2 + (r.collide ? 1 : 0);
+        d[k] = (d[k] || 0) + A[1] * B[1];
+      });
+    });
+    return d;
+  }
+  function render() {
+    var s = Number(cellSel.value), a = Number(moveSel.value), t = truth(s, a), keys = {}, k;
+    for (k in t) keys[k] = 1;
+    logs.forEach(function (L) { var sa = s * 4 + a; (L[1].keys[sa] || []).forEach(function (kk) { keys[kk] = 1; }); });
+    var ks = Object.keys(keys).map(Number).sort(function (p, q) { return p - q; });
+    var html = '<table class="sql-table"><thead><tr><th>Next state</th><th>True p</th>';
+    logs.forEach(function (L) { html += "<th>" + L[0] + "</th>"; });
+    html += "</tr></thead><tbody>";
+    ks.forEach(function (kk) {
+      html += "<tr><td>" + name(kk) + "</td><td><b>" + (t[kk] || 0).toFixed(2) + "</b></td>";
+      logs.forEach(function (L) {
+        var sa = s * 4 + a, m = L[1], i = m.keys[sa] ? m.keys[sa].indexOf(kk) : -1;
+        html += "<td>" + (m.tot[sa] ? (i >= 0 ? m.cnt[sa][i] + " of " + m.tot[sa] : "0 of " + m.tot[sa]) : "never logged") + "</td>";
+      });
+      html += "</tr>";
+    });
+    out.innerHTML = html + "</tbody></table>";
+    var blanks = logs.filter(function (L) { return !L[1].tot[s * 4 + a]; }).map(function (L) { return L[0]; });
+    var crashP = 0;
+    for (k in t) if (Number(k) & 1) crashP += t[k];
+    verdict.textContent = "True crash risk for this row: " + crashP.toFixed(2) + ". " +
+      (blanks.length ? "Never logged in: " + blanks.join(" and ") + "; there the model falls back to the nominal move, which never crashes unless the move points into a stack." : "Every log contains this row at least once; look at how few times in the smallest.");
+  }
+  cellSel.addEventListener("change", render);
+  moveSel.addEventListener("change", render);
+  render();
+  var st = WMX.selfTestResult || WMX.selfTest();
+  self.textContent = st.pass
+    ? "Synthetic and constructed (seed 1219). The engine's " + st.checks.length + " self-checks pass in this browser."
+    : "The engine's self-check did not pass in this browser, so nothing above should be believed.";
+})();
+</script>
+<style>
+  #gulp1-row .sql-code { border: 1px solid var(--hairline); border-radius: 8px; max-width: 24rem; }
+  #gulp1-row table.sql-table { margin: .6rem 0 .2rem; font-size: .85rem; }
+</style>
+</body>
+</html>

@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Practitioner session 9 of 10. Evaluating and monitoring a world model: one-step accuracy reads 92.8 percent on every rung from 2 on while real route success runs from 23.3 to 86.7 percent in Gullhaven Freight Yard, a constructed container yard. When the crosswind flips north, one-step accuracy on the new yard still reads 92.8 and real success falls to 45.0. Build a monitor that catches it.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Evaluating and monitoring a world model - learn world models with phoebe">
+<meta property="og:description" content="Practitioner session 9 of 10. A scorecard that keeps one-step accuracy, coverage, imagined and real success apart, and two live monitors that catch a drift the one-step score cannot see.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/courses/p9-evaluating-and-monitoring-a-world-model.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Evaluating and monitoring a world model - learn world models with phoebe">
+<meta name="twitter:description" content="The one-step score stayed at 92.8 percent while the yard changed under it. Monitor the gap and the probabilities instead.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Practitioner session 9 · Evaluating and monitoring a world model - learn world models with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=2">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-world-models-with-phoebe</a> / Practitioner session 9 of 10</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn World Models with Phoebe · Practitioner session 9 of 10</div>
+    <h1>Evaluating and <span class="accent">monitoring</span> a world model</h1>
+    <p class="sub">A world model has two jobs on the scorecard: predict the next move, and help a planner deliver real routes. In Gullhaven Freight Yard, a constructed container yard, the first score barely moves while the second swings from 23.3 to 86.7 percent. Then the crosswind flips north after the model was learned, and the one-step score, checked on the new yard, still reads 92.8 percent. Tonight you build a scorecard that keeps four numbers apart, and a monitor that catches the drift from the imagined-against-real gap and from the model's own probabilities. Everything about Gullhaven is synthetic and computed in the page.</p>
+    <div class="chip-row">
+      <span class="chip level">🟠 Advanced</span>
+      <span class="chip audience">Analysts and engineers who will build the model</span>
+      <span class="chip audience">Anyone who has watched a dashboard stay green while the business changed</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:2">3-10 · Scores against success</span>
+      <span class="a3" style="flex:4">10-23 · Drift and how to catch it</span>
+      <span class="a4" style="flex:7">23-45 · Build-along and Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ INTRO ============ -->
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Two questions, two different numbers</h2>
+    </div>
+    <p class="lede">Practitioner session 2 scored Gullhaven's count model on 600 fresh moves: how often its most likely next cell was the true one. That is a one-step score. The yard does not pay for next cells; it pays for containers that reach the quay crane G without a collision. Tonight is about the distance between those two numbers, how it opens when the world changes after the model was learned, and which live checks see it open.</p>
+
+    <div class="legend">
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">🔍 Every diagram zooms</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> Proof from the constructed bench (seed 1219) that one-step accuracy cannot rank models by what they deliver: 92.8 percent on rungs 2, 3 and 4 while real route success is 23.3, 58.3 and 86.7 percent, and 92.8 percent again for the habitual log that leaves 51.9 percent of pairs unseen. A scorecard that reports one-step accuracy, coverage, imagined success and real success as four separate numbers. The drift case: the crosswind flips north, imagined success stays at 86.7, real success falls to 45.0, one-step accuracy on 600 fresh moves from the flipped yard stays at 92.8. Two monitors that do catch it, and a Python file that runs both on a rolling window.</p>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Why a good one-step score is not enough<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>A one-step score asks the model about moves drawn evenly across the yard. A planner asks about the moves it is about to make, many in a row, and it leans on the rows that make its plan look best. Those are different questions, and a model can be good at the first while failing the second. The habit to build is to report both, and never let one stand in for the other.</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Lambert et al. (2022) studied learned dynamics models whose one-step predictions look accurate and showed that chaining them over many steps compounds the error, with the size and shape of the growth set mostly by the dynamics of the system being modelled. Their conclusion for practice is the same as tonight's: a one-step error metric is not a stand-in for how the model behaves when you plan with it.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>The four numbers, defined once<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>One-step accuracy</strong> - on 600 fresh true moves from evenly drawn cells and moves, the share where the model's most likely next cell (and crash flag) matched what happened.</li>
+          <li><strong>Coverage</strong> - the share of the 156 state-action pairs the logs never contain; the model answers those with a fallback guess.</li>
+          <li><strong>Imagined success</strong> - the share of 60 routes that reach G when the planner drives inside the model.</li>
+          <li><strong>Real success</strong> - the share of 60 routes that reach G in the true yard, within 40 moves and with no collision.</li>
+          <li><strong>The gap</strong> - imagined minus real, in points. It is not a fifth measurement; it is the second job of the scorecard, comparing the model's story with the world's.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 1 ============ -->
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers one-step accuracy against task success</span>
+      <h2>A flat score over a moving outcome</h2>
+      <span class="tag concept">7 min live</span>
+    </div>
+    <p class="lede">Read the bench ladder (seed 1219, constructed) one column at a time. One-step accuracy is 92.8 percent from rung 2 onwards. Real success climbs from 23.3 to 58.3 to 86.7 percent as replanning and the ensemble go in. None of those levers changes the model's one-step score, because none of them changes the model: they change how the planner uses it.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 334" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn paired bars for four settings of the constructed bench, seed 1219. Rung 2, bigger random log: one-step accuracy 92.8 percent, real route success 23.3 percent. Rung 3, plus replanning: 92.8 and 58.3. Rung 4, plus ensemble: 92.8 and 86.7. Habitual log with 51.9 percent of pairs unseen: 92.8 one-step and 41.7 real, in coral. The one-step bars are all the same length.">
+        <defs>
+          <filter id="gulp9aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="91" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp9aHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp9aAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp9aH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp9aL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp9aS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp9aV { font: 800 14px Inter, sans-serif; fill: #034A64; }
+          .gulp9aA { font: 700 11px Inter, sans-serif; fill: #046B90; }
+          .gulp9aN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <text class="gulp9aH" x="30" y="30">ONE-STEP ACCURACY AGAINST REAL ROUTES, SEED 1219 (CONSTRUCTED)</text>
+        <text class="gulp9aA" x="240" y="54">upper bar: one-step accuracy · lower bar: real routes that reached G</text>
+
+        <g filter="url(#gulp9aSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M240 62 L240 288"/>
+          <rect x="240" y="70" width="371" height="16" rx="3" fill="url(#gulp9aHc)"/>
+          <rect x="240" y="90" width="93" height="16" rx="3" fill="#B5DDEB"/>
+          <rect x="240" y="128" width="371" height="16" rx="3" fill="url(#gulp9aHc)"/>
+          <rect x="240" y="148" width="233" height="16" rx="3" fill="#B5DDEB"/>
+          <rect x="240" y="186" width="371" height="16" rx="3" fill="url(#gulp9aHc)"/>
+          <rect x="240" y="206" width="347" height="16" rx="3" fill="#B5DDEB"/>
+          <rect x="240" y="244" width="371" height="16" rx="3" fill="url(#gulp9aHc)"/>
+          <rect x="240" y="264" width="167" height="16" rx="3" fill="#E8835F"/>
+          <!-- doodle: a yard tractor -->
+          <rect x="780" y="88" width="56" height="22" rx="4" fill="#EAF5F9"/>
+          <rect x="818" y="74" width="18" height="14" rx="2" fill="#FFFFFF"/>
+          <circle cx="792" cy="114" r="5" fill="#FFFFFF"/>
+          <circle cx="826" cy="114" r="5" fill="#FFFFFF"/>
+        </g>
+
+        <text class="gulp9aL" x="226" y="94" text-anchor="end">Rung 2 · bigger random log</text>
+        <text class="gulp9aL" x="226" y="152" text-anchor="end">Rung 3 · + replanning</text>
+        <text class="gulp9aL" x="226" y="210" text-anchor="end">Rung 4 · + ensemble of 5</text>
+        <text class="gulp9aL" x="226" y="268" text-anchor="end">Habitual log, replanning</text>
+        <text class="gulp9aS" x="226" y="284" text-anchor="end">51.9% of pairs unseen</text>
+
+        <text class="gulp9aV" x="620" y="84">92.8%</text>
+        <text class="gulp9aV" x="342" y="104">23.3%</text>
+        <text class="gulp9aV" x="620" y="142">92.8%</text>
+        <text class="gulp9aV" x="482" y="162">58.3%</text>
+        <text class="gulp9aV" x="620" y="200">92.8%</text>
+        <text class="gulp9aV" x="596" y="220">86.7%</text>
+        <text class="gulp9aV" x="620" y="258">92.8%</text>
+        <text class="gulp9aV" x="416" y="278">41.7%</text>
+
+        <text class="gulp9aN" x="30" y="310">One-step accuracy never moves; real success spans 63.4 points across the same four settings.</text>
+        <text class="gulp9aN" x="30" y="326">It cannot see the planner (rungs 2 to 4) or coverage (the habitual log). Synthetic, seed 1219.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral bar is the habitual log: the same one-step score as the best rung, half the table blank, and fewer than half the routes delivered.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Two things a one-step score cannot see<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>It cannot see the planner.</strong> Rungs 2, 3 and 4 use models fitted on the same 3,000 random moves. Replanning after every move and the ensemble's disagreement penalty (practitioner sessions 7 and 8) change what the planner does with the model, not the model's predictions, so the one-step score is identical while real success nearly quadruples.</p>
+        <p><strong>It cannot see coverage.</strong> The habitual log leaves 51.9 percent of pairs unseen, and still scores 92.8 percent. On evenly drawn moves, the nominal fallback ("the move goes where it points") is right about as often as the learned most-likely outcome, because most moves in the yard are dull. The planner does not ask about dull moves. It asks about the lane, finds the blank rows, imagines 100.0 percent success and delivers 41.7.</p>
+        <p><strong>So report it, never rank on it.</strong> A one-step score is a smoke test: if it drops, something is broken. If it holds, you have learned very little.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Score the model where the planner will use it<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>A better offline score weights moves the way the planner will draw them, for example one-step accuracy on the moves of the routes the planner actually drove, or on the lane only. That narrows the distance between one-step and task success, but it never closes it: the planner's choices change as the model changes, so the evaluation set chases a moving target. This is the feedback loop leader session 5 drew as a mechanism.</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Janner et al. (2019) describe model-generated data as cheap but biased, and use it only in short rollouts branched from real experience, which scaled to long horizons where earlier model-based methods failed. The method is an answer to the same question this Part asks: when to trust the model, and how far from the real data to let it run.</p>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 2 ============ -->
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers drift after learning</span>
+      <h2>The wind turns, the score does not</h2>
+      <span class="tag concept">8 min live</span>
+    </div>
+    <p class="lede">The model was learned from logs in which every lane gust pushed south. Then the crosswind flips: gusts now push north, into the stacks above the upper lane row. Nothing in the model changes. Imagined success stays at 86.7 percent; real success falls to 45.0. And the one-step check, scored on 600 fresh moves drawn from the flipped yard itself, still reads 92.8 percent.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 364" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn two panels of the crosswind lane. Left, as logged: a tractor in the upper lane row is pushed one cell south with probability 0.20 and lands in the lower row. Right, after the flip: the same gust pushes north into the stacks, a crash, in coral. Under each panel, the model's probabilities for a lane move: no gust 0.80, south 0.20, north 0.00, against the yard's: as logged 0.80, 0.20, 0.00; flipped 0.80, 0.00, 0.20. The most likely outcome is no gust in both yards.">
+        <defs>
+          <filter id="gulp9bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="93" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp9bHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp9bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp9bH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp9bL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp9bS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp9bV { font: 800 14px Inter, sans-serif; fill: #034A64; }
+          .gulp9bK { font: 800 14px Inter, sans-serif; fill: #0E2530; }
+          .gulp9bN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gulp9bSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="38" width="390" height="276" rx="10" transform="rotate(-0.4 225 176)" fill="#FFFFFF"/>
+          <rect x="460" y="38" width="390" height="276" rx="10" transform="rotate(0.4 655 176)" fill="#FFFFFF"/>
+          <rect x="50" y="76" width="200" height="28" rx="3" fill="#FFFFFF"/>
+          <rect x="50" y="108" width="200" height="64" rx="3" fill="#EAF5F9"/>
+          <rect x="50" y="176" width="200" height="28" rx="3" fill="#FFFFFF"/>
+          <rect x="130" y="112" width="30" height="24" rx="3" fill="#B5DDEB"/>
+          <path d="M145 138 L145 166" marker-end="url(#gulp9bAr)"/>
+          <rect x="480" y="76" width="200" height="28" rx="3" fill="#FFFFFF"/>
+          <rect x="560" y="78" width="30" height="24" rx="3" fill="#E8835F"/>
+          <rect x="480" y="108" width="200" height="64" rx="3" fill="#EAF5F9"/>
+          <rect x="480" y="176" width="200" height="28" rx="3" fill="#FFFFFF"/>
+          <rect x="560" y="112" width="30" height="24" rx="3" fill="#B5DDEB"/>
+          <path d="M575 110 L575 94" marker-end="url(#gulp9bAr)"/>
+          <rect x="735" y="282" width="50" height="22" rx="3" fill="#E8835F"/>
+          <!-- doodle: a wind streak blowing north -->
+          <path d="M800 200 C790 186 810 176 800 162 C790 148 810 138 800 124" marker-end="url(#gulp9bAr)"/>
+        </g>
+
+        <text class="gulp9bH" x="50" y="62">AS LOGGED: GUSTS PUSH SOUTH</text>
+        <text class="gulp9bH" x="480" y="62">AFTER THE FLIP: GUSTS PUSH NORTH</text>
+        <text class="gulp9bS" x="60" y="94">stacks</text>
+        <text class="gulp9bS" x="200" y="128">lane</text>
+        <text class="gulp9bS" x="60" y="194">stacks</text>
+        <text class="gulp9bS" x="262" y="152">push south, p 0.20</text>
+        <text class="gulp9bS" x="490" y="94">stacks</text>
+        <text class="gulp9bS" x="630" y="128">lane</text>
+        <text class="gulp9bS" x="490" y="194">stacks</text>
+        <text class="gulp9bS" x="692" y="94">push north: crash</text>
+        <text class="gulp9bS" x="692" y="214">wind now</text>
+
+        <text class="gulp9bS" x="50" y="230">lane move outcome</text>
+        <text class="gulp9bS" x="230" y="230" text-anchor="middle">model</text>
+        <text class="gulp9bS" x="330" y="230" text-anchor="middle">yard</text>
+        <text class="gulp9bL" x="50" y="252">no gust</text>
+        <text class="gulp9bL" x="50" y="274">pushed south</text>
+        <text class="gulp9bL" x="50" y="296">pushed north</text>
+        <text class="gulp9bV" x="230" y="252" text-anchor="middle">0.80</text>
+        <text class="gulp9bV" x="230" y="274" text-anchor="middle">0.20</text>
+        <text class="gulp9bV" x="230" y="296" text-anchor="middle">0.00</text>
+        <text class="gulp9bV" x="330" y="252" text-anchor="middle">0.80</text>
+        <text class="gulp9bV" x="330" y="274" text-anchor="middle">0.20</text>
+        <text class="gulp9bV" x="330" y="296" text-anchor="middle">0.00</text>
+
+        <text class="gulp9bS" x="480" y="230">lane move outcome</text>
+        <text class="gulp9bS" x="660" y="230" text-anchor="middle">model</text>
+        <text class="gulp9bS" x="760" y="230" text-anchor="middle">yard</text>
+        <text class="gulp9bL" x="480" y="252">no gust</text>
+        <text class="gulp9bL" x="480" y="274">pushed south</text>
+        <text class="gulp9bL" x="480" y="296">pushed north</text>
+        <text class="gulp9bV" x="660" y="252" text-anchor="middle">0.80</text>
+        <text class="gulp9bV" x="660" y="274" text-anchor="middle">0.20</text>
+        <text class="gulp9bV" x="660" y="296" text-anchor="middle">0.00</text>
+        <text class="gulp9bV" x="760" y="252" text-anchor="middle">0.80</text>
+        <text class="gulp9bV" x="760" y="274" text-anchor="middle">0.00</text>
+        <text class="gulp9bK" x="760" y="298" text-anchor="middle">0.20</text>
+
+        <text class="gulp9bN" x="30" y="338">In both yards the likeliest lane outcome is no gust, right 4 times in 5: one-step accuracy stays 92.8%.</text>
+        <text class="gulp9bN" x="30" y="356">Routes tell the truth: imagined 86.7%, real 45.0% after the flip (seed 1219, rung 4 settings, constructed).</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral cells are the north push: the model gives it probability 0, the flipped yard gives it 0.20, and the most-likely-outcome score never looks at either.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Why the one-step check stays green<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Read the check carefully, because the mistake is easy to make: it is <strong>not</strong> scored on old data. It draws 600 fresh moves from the flipped yard and compares each with the model's most likely outcome. It still reads 92.8 percent, for the same reason it could not see coverage: in the lane, the most likely outcome of a move is "no gust", and that is right four times in five whichever way the wind blows. Outside the lane, nothing changed at all.</p>
+        <p>The drift lives entirely in the other fifth of lane moves, in the shape of the distribution: which way the push goes when it comes. A score that keeps only the most likely outcome throws that information away before it starts counting. On the widget below, the most-likely-outcome score restricted to 600 fresh lane moves reads 79.3 percent before the flip and 79.3 percent after it.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Probabilities carry the warning<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>A count model keeps every logged outcome with its frequency, so it says more than its most likely cell: for a lane move it says "about one in five, pushed south; never north". That is a claim you can check against fresh moves. Before the flip, on 600 fresh lane moves, the model's average predicted share of southward pushes is 21.9 percent and the yard delivers 20.7. After the flip the yard delivers 0.0 percent south and 20.7 percent north, and the model gave every one of those north pushes probability zero.</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Chua et al. (2018) argue that a dynamics model should predict a distribution, not a point, and carry that distribution through the plan; their probabilistic ensembles matched model-free results on several benchmarks with far fewer samples. The same habit is what makes drift visible: only a model that commits to probabilities can be caught being wrong about them. A point predictor would say "no gust" and be right as often after the flip as before.</p>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 3 ============ -->
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers the scorecard and the two live monitors</span>
+      <h2>A scorecard that keeps four numbers apart</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Put one-step accuracy, coverage, imagined success and real success in separate columns, before and after the flip, and only real success moves while the other three stay perfectly still. Then add the two checks that read the drift directly: the imagined-against-real gap on live routes, and the model's predicted push direction against fresh lane moves.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 362" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn scorecard, seed 1219, constructed, rung 4 settings. One-step accuracy 92.8 percent as logged and 92.8 after the flip. Unseen pairs 0.0 and 0.0. Imagined success 86.7 and 86.7. Real success 86.7 and 45.0. Gap 0.0 and plus 41.7 points, in coral. Lane outcomes the model gave probability zero, on 600 fresh lane moves: 1.0 percent and 20.7 percent.">
+        <defs>
+          <filter id="gulp9cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="95" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp9cHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp9cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp9cH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp9cL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp9cS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp9cV { font: 800 14px Inter, sans-serif; fill: #034A64; }
+          .gulp9cK { font: 800 14px Inter, sans-serif; fill: #0E2530; }
+          .gulp9cN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gulp9cSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="350" y="76" width="130" height="30" rx="4" fill="#FFFFFF"/>
+          <rect x="500" y="76" width="130" height="30" rx="4" fill="#FFFFFF"/>
+          <rect x="350" y="116" width="130" height="30" rx="4" fill="#FFFFFF"/>
+          <rect x="500" y="116" width="130" height="30" rx="4" fill="#FFFFFF"/>
+          <rect x="350" y="156" width="130" height="30" rx="4" fill="url(#gulp9cHc)"/>
+          <rect x="500" y="156" width="130" height="30" rx="4" fill="url(#gulp9cHc)"/>
+          <rect x="350" y="196" width="130" height="30" rx="4" fill="#EAF5F9"/>
+          <rect x="500" y="196" width="130" height="30" rx="4" fill="#FCEEE8"/>
+          <rect x="350" y="236" width="130" height="30" rx="4" fill="#EAF5F9"/>
+          <rect x="500" y="236" width="130" height="30" rx="4" fill="#E8835F"/>
+          <rect x="350" y="276" width="130" height="30" rx="4" fill="#EAF5F9"/>
+          <rect x="500" y="276" width="130" height="30" rx="4" fill="#FCEEE8"/>
+          <!-- doodle: a clipboard -->
+          <rect x="806" y="18" width="34" height="42" rx="3" fill="#FFFFFF"/>
+          <rect x="816" y="9" width="14" height="8" rx="2" fill="#EAF5F9"/>
+          <path d="M813 34 L833 34 M813 42 L833 42 M813 50 L826 50"/>
+        </g>
+
+        <text class="gulp9cH" x="30" y="30">THE SCORECARD, SEED 1219, RUNG 4 SETTINGS (CONSTRUCTED)</text>
+        <text class="gulp9cS" x="30" y="64">check</text>
+        <text class="gulp9cS" x="415" y="64" text-anchor="middle">as logged</text>
+        <text class="gulp9cS" x="565" y="64" text-anchor="middle">flipped north</text>
+        <text class="gulp9cS" x="650" y="64">what it can see</text>
+
+        <text class="gulp9cL" x="30" y="96">One-step accuracy, 600 fresh moves</text>
+        <text class="gulp9cL" x="30" y="136">Unseen pairs (coverage)</text>
+        <text class="gulp9cL" x="30" y="176">Imagined success, 60 routes</text>
+        <text class="gulp9cL" x="30" y="216">Real success, 60 routes</text>
+        <text class="gulp9cL" x="30" y="256">Gap, imagined minus real</text>
+        <text class="gulp9cL" x="30" y="296">Lane outcomes given probability 0</text>
+
+        <text class="gulp9cV" x="415" y="97" text-anchor="middle">92.8%</text>
+        <text class="gulp9cV" x="565" y="97" text-anchor="middle">92.8%</text>
+        <text class="gulp9cV" x="415" y="137" text-anchor="middle">0.0%</text>
+        <text class="gulp9cV" x="565" y="137" text-anchor="middle">0.0%</text>
+        <text class="gulp9cK" x="415" y="177" text-anchor="middle">86.7%</text>
+        <text class="gulp9cK" x="565" y="177" text-anchor="middle">86.7%</text>
+        <text class="gulp9cV" x="415" y="217" text-anchor="middle">86.7%</text>
+        <text class="gulp9cK" x="565" y="217" text-anchor="middle">45.0%</text>
+        <text class="gulp9cV" x="415" y="257" text-anchor="middle">0.0 pts</text>
+        <text class="gulp9cK" x="565" y="257" text-anchor="middle">+41.7 pts</text>
+        <text class="gulp9cV" x="415" y="297" text-anchor="middle">1.0%</text>
+        <text class="gulp9cK" x="565" y="297" text-anchor="middle">20.7%</text>
+
+        <text class="gulp9cS" x="650" y="96">blind to the drift</text>
+        <text class="gulp9cS" x="650" y="136">blind: the logs did not change</text>
+        <text class="gulp9cS" x="650" y="176">the model's own story</text>
+        <text class="gulp9cS" x="650" y="216">the truth, slow and costly</text>
+        <text class="gulp9cS" x="650" y="256">route alarm, needs routes</text>
+        <text class="gulp9cS" x="650" y="296">lane alarm, needs only moves</text>
+
+        <text class="gulp9cN" x="30" y="334">Hachure: what the model imagined. Coral tint: a number that moved. Lane row: 600 fresh lane moves.</text>
+        <text class="gulp9cN" x="30" y="352">Three rows stay still when the world changes; only real success and the two alarms move.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral cell is the gap: the one number that compares the model's story with the world's, and the one that opened by 41.7 points.</figcaption>
+    </figure>
+
+    <div class="wk" id="gulp9-monitor">
+      <div class="wk-head">
+        <b>Live</b>
+        <span class="wk-hint">Synthetic and constructed, declared here: Gullhaven yard, a count model learned from 3,000 random logged moves while every lane gust pushed south, then the same model run in the yard as logged and in the yard with the crosswind flipped north. Real: the bench engine's one-step check (600 fresh moves from that yard), coverage, 60 imagined and 60 real routes at rung 4 settings, and a lane check on 600 fresh moves whose nominal landing cell is in the lane: the model's predicted push direction against the observed one. Computed in your browser.</span>
+      </div>
+      <div class="wk-body">
+        <label class="sql-label" for="gulp9-seed">Seed for the constructed yard</label>
+        <select class="sql-code" id="gulp9-seed">
+          <option value="1219" selected>1219, the canon</option>
+          <option value="7">7</option>
+          <option value="42">42</option>
+          <option value="2026">2026</option>
+        </select>
+        <div id="gulp9-out"></div>
+        <p class="sql-note" id="gulp9-verdict">...</p>
+      </div>
+      <div class="wk-foot" id="gulp9-self">...</div>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Two monitors, two speeds<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>The route alarm: imagined against real.</strong> For every live route, record the model's imagined chance of success before driving and the real outcome after. On a rolling window the two should track; at rung 4 they read 86.7 and 86.7. After the flip they read 86.7 and 45.0. It is the most direct check of what the yard cares about, and it is slow: it needs routes to finish, and every real failure on the way is a collision.</li>
+          <li><strong>The lane alarm: predicted against observed direction.</strong> For every live move whose nominal landing cell is in the lane, record what the model gave each outcome and what happened. Before the flip, 1.0 percent of lane outcomes were ones the model gave probability zero; after it, 20.7 percent. It needs only moves, not finished routes, so it fires sooner, and it says <em>where</em> and <em>which way</em> the model is wrong.</li>
+          <li><strong>Neither replaces the other.</strong> The lane alarm watches only the lane; a change somewhere the model was never asked to be precise would slip past it. The route alarm watches everything the planner touches, at the price of waiting.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Scoring probabilities, not just counting zeros<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The share of outcomes given probability zero is the bluntest calibration check there is. The general tool is the average log-likelihood of fresh moves under the model: high when the model gives real outcomes high probability, falling as the model is surprised. A count model needs a small floor on its probabilities first, or one zero sends the average to minus infinity. A gentler companion is a reliability table: group lane moves by the predicted chance of a south push, and compare each group's prediction with how often the push happened. Both ask the question the most-likely-outcome score skips: are the model's probabilities honest?</p>
+        <p>What to do when an alarm fires is the Dyna answer, which Sutton (1991) is described as building in from the start: keep updating the model from real experience. In Gullhaven that means logging fresh lane moves in the flipped yard, refitting, and until then treating the lane as unknown. Penalising uncertain regions (Yu et al. 2020) or planning in a pessimistic model (Kidambi et al. 2020) are the offline versions of the same caution.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Beyond the yard<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Practitioner session 10 puts the whole ladder, the anti-levers and the flip on one bench, where you can break each one deliberately. Evaluating learned driving systems on road scenarios, with crash-rate statistics and scenario coverage, is its own discipline, taught in <a href="https://phoebefu6.github.io/learn-autonomous-driving-with-phoebe/">learn autonomous driving</a>.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ BUILD-ALONG ============ -->
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Build a drift monitor in Python</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">You will learn a count model from 3,000 random moves logged while the wind blew south, drive 60 live routes with a simple closed-loop route rule, flip the wind after route 30, and keep two rolling windows: imagined against real over the last 10 routes, and predicted against observed push direction over the last 100 lane moves. Plain Python, no libraries beyond the standard one. This is a simpler stand-in for the bench's planner, so your numbers will differ from the widget's.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn flow of the monitor. Top row: a live route, imagined in the model 20 times and driven once in the yard, then a rolling window of the last 10 routes comparing mean imagined with mean real. Bottom row: every lane move, the model's predicted chance of a south and a north push, the direction actually seen, then a rolling window of the last 100 lane moves counting outcomes the model gave probability zero. Both windows feed one alarm, in coral: gap over 0.25 or zero-probability share over 0.05.">
+        <defs>
+          <filter id="gulp9dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="97" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp9dHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp9dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp9dH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp9dL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp9dS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp9dK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gulp9dN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gulp9dSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="70" width="180" height="70" rx="10" transform="rotate(-0.5 120 105)" fill="#FFFFFF"/>
+          <rect x="250" y="70" width="200" height="70" rx="10" transform="rotate(0.4 350 105)" fill="url(#gulp9dHc)"/>
+          <rect x="490" y="70" width="200" height="70" rx="10" transform="rotate(-0.4 590 105)" fill="#EAF5F9"/>
+          <rect x="30" y="180" width="180" height="70" rx="10" transform="rotate(0.5 120 215)" fill="#FFFFFF"/>
+          <rect x="250" y="180" width="200" height="70" rx="10" transform="rotate(-0.4 350 215)" fill="url(#gulp9dHc)"/>
+          <rect x="490" y="180" width="200" height="70" rx="10" transform="rotate(0.4 590 215)" fill="#EAF5F9"/>
+          <rect x="730" y="110" width="120" height="100" rx="10" transform="rotate(-0.5 790 160)" fill="#E8835F"/>
+          <path d="M212 105 L246 105" marker-end="url(#gulp9dAr)"/>
+          <path d="M452 105 L486 105" marker-end="url(#gulp9dAr)"/>
+          <path d="M692 105 L726 136" marker-end="url(#gulp9dAr)"/>
+          <path d="M212 215 L246 215" marker-end="url(#gulp9dAr)"/>
+          <path d="M452 215 L486 215" marker-end="url(#gulp9dAr)"/>
+          <path d="M692 215 L726 186" marker-end="url(#gulp9dAr)"/>
+          <!-- doodle: a wind streak -->
+          <path d="M748 244 C762 234 776 254 790 244 C804 234 818 254 832 244"/>
+        </g>
+
+        <text class="gulp9dH" x="30" y="30">WHAT monitor.py WATCHES, ROUTE BY ROUTE AND MOVE BY MOVE</text>
+        <text class="gulp9dL" x="46" y="96">1 · Live route</text>
+        <text class="gulp9dS" x="46" y="114">gate to crane G, with</text>
+        <text class="gulp9dS" x="46" y="130">the wind as it is now</text>
+        <text class="gulp9dL" x="266" y="96">2 · Imagined and real</text>
+        <text class="gulp9dK" x="266" y="114">20 rollouts in the model,</text>
+        <text class="gulp9dK" x="266" y="130">one drive in the yard</text>
+        <text class="gulp9dL" x="506" y="96">3 · Rolling window</text>
+        <text class="gulp9dS" x="506" y="114">last 10 routes: mean</text>
+        <text class="gulp9dS" x="506" y="130">imagined minus real</text>
+        <text class="gulp9dL" x="46" y="206">4 · Every lane move</text>
+        <text class="gulp9dS" x="46" y="224">nominal landing cell</text>
+        <text class="gulp9dS" x="46" y="240">is in the lane</text>
+        <text class="gulp9dL" x="266" y="206">5 · Predicted and seen</text>
+        <text class="gulp9dK" x="266" y="224">p(south), p(north), and</text>
+        <text class="gulp9dK" x="266" y="240">the push that happened</text>
+        <text class="gulp9dL" x="506" y="206">6 · Rolling window</text>
+        <text class="gulp9dS" x="506" y="224">last 100 lane moves:</text>
+        <text class="gulp9dS" x="506" y="240">share given p = 0</text>
+        <text class="gulp9dL" x="746" y="140">ALERT if</text>
+        <text class="gulp9dK" x="746" y="160">gap over 0.25</text>
+        <text class="gulp9dK" x="746" y="178">or p0 over 0.05</text>
+
+        <text class="gulp9dN" x="30" y="284">Hachure: what the model imagined or predicted. Top row needs finished routes; bottom row needs only moves.</text>
+        <text class="gulp9dN" x="30" y="302">The thresholds are choices, set from how much the two windows wobble before anything changed.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral box is the alarm: two windows at two speeds, either one enough to stop trusting the lane.</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step"><div>
+        <h4>Write the yard, with a wind you can flip</h4>
+        <p>Save the file below as monitor.py in a scratch folder. It is practitioner session 1's yard with one change: the gust's direction is an argument, so the same function can be the yard as logged (push = +1, south) and the yard after the flip (push = -1, north). The nominal move is the fallback for pairs nobody logged.</p>
+        <div class="prompt-box good"><span class="label">monitor.py</span># Drift monitor for Gullhaven yard (constructed). Run: python3 monitor.py
+import random
+from collections import Counter, defaultdict, deque
+
+YARD = ["####.....G",
+        "####.####.",
+        "S.........",
+        "..........",
+        ".########.",
+        "....~~...."]
+MOVES = {"N": (0, -1), "E": (1, 0), "S": (0, 1), "W": (-1, 0)}
+FREE = [(x, y) for y in range(6) for x in range(10) if YARD[y][x] != "#"]
+
+def blocked(x, y):
+    return not (0 &lt;= x &lt; 10 and 0 &lt;= y &lt; 6) or YARD[y][x] == "#"
+
+def lane(x, y):
+    return y in (2, 3) and 1 &lt;= x &lt;= 8
+
+def true_step(x, y, move, rng, push=+1):
+    """One move in the true yard. push=+1: gusts blow south; push=-1: north."""
+    dx, dy = MOVES[move]
+    for _ in range(2 if YARD[y][x] == "~" and rng.random() &lt; 0.5 else 1):
+        if blocked(x + dx, y + dy):
+            return (x, y, True)
+        x, y = x + dx, y + dy
+    if lane(x, y) and rng.random() &lt; 0.2:
+        if blocked(x, y + push):
+            return (x, y, True)
+        y += push
+    return (x, y, False)
+
+def nominal(x, y, move):
+    dx, dy = MOVES[move]
+    return (x, y, True) if blocked(x + dx, y + dy) else (x + dx, y + dy, False)</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Learn the model and read its probabilities</h4>
+        <p>Append this. It logs 3,000 random moves in the yard as logged, counts outcomes per cell and move, and keeps the whole distribution. The direction function says which way an outcome was pushed relative to the nominal landing cell; a crash from the lower lane row is a south push and from the upper row a north push.</p>
+        <div class="prompt-box good"><span class="label">monitor.py, continued</span># 1. Learn a count model from 3,000 random moves, logged before the wind changed.
+rng = random.Random(1219)
+counts = defaultdict(Counter)
+for _ in range(150):
+    x, y = rng.choice(FREE)
+    for _ in range(20):
+        m = rng.choice("NESW")
+        nxt = true_step(x, y, m, rng)
+        counts[(x, y, m)][nxt] += 1
+        x, y = nxt[:2]
+
+def predict(x, y, m):
+    """The model's distribution over outcomes; unseen pairs fall back to nominal."""
+    c = counts[(x, y, m)]
+    tot = sum(c.values())
+    return {k: v / tot for k, v in c.items()} if tot else {nominal(x, y, m): 1.0}
+
+def sample(dist, rng):
+    u, acc = rng.random(), 0.0
+    for k, p in dist.items():
+        acc += p
+        if u &lt; acc:
+            return k
+    return k
+
+def direction(nom, out):
+    """Which way an outcome was pushed, relative to the nominal landing cell."""
+    if out[2]:
+        return "S" if nom[1] == 3 else "N"
+    return "S" if out[1] == nom[1] + 1 else "N" if out[1] == nom[1] - 1 else "-"</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Drive live routes and keep two windows</h4>
+        <p>Append this. The route rule drives east along the upper lane row and climbs to G at the east end, stepping back north whenever a gust pushes it down. Each route is imagined 20 times in the model, then driven once in the yard. Every lane move records the model's predicted push direction, the push seen, whether the model gave the outcome probability zero, and whether its most likely outcome was right. Every 10 routes it prints one line.</p>
+        <div class="prompt-box good"><span class="label">monitor.py, continued</span>def policy(x, y):
+    if x == 9 or y &lt;= 1:
+        return "N" if y &gt; 0 else "E"
+    return "N" if y == 3 else "E"
+
+def route(step_fn):
+    x, y = 0, 2
+    for _ in range(40):
+        x, y, crash = step_fn(x, y, policy(x, y))
+        if crash:
+            return False
+        if YARD[y][x] == "G":
+            return True
+    return False
+
+# 2. Live operation: 60 routes; the crosswind flips north after route 30.
+live = random.Random(7)
+window, lane_moves = deque(maxlen=10), deque(maxlen=100)
+for r in range(1, 61):
+    push = +1 if r &lt;= 30 else -1
+    imagined = sum(route(lambda x, y, m: sample(predict(x, y, m), live)) for _ in range(20)) / 20
+
+    def real_step(x, y, m):
+        out = true_step(x, y, m, live, push)
+        nom = nominal(x, y, m)
+        if not nom[2] and lane(*nom[:2]):
+            p = predict(x, y, m)
+            lane_moves.append((sum(v for k, v in p.items() if direction(nom, k) == "S"),
+                               sum(v for k, v in p.items() if direction(nom, k) == "N"),
+                               direction(nom, out), p.get(out, 0.0),
+                               max(p, key=p.get) == out))
+        return out
+
+    window.append((imagined, route(real_step)))
+    if r % 10 == 0:
+        im = sum(w[0] for w in window) / len(window)
+        re = sum(w[1] for w in window) / len(window)
+        n = len(lane_moves)
+        pS = sum(l[0] for l in lane_moves) / n
+        oS = sum(l[2] == "S" for l in lane_moves) / n
+        oN = sum(l[2] == "N" for l in lane_moves) / n
+        zero = sum(l[3] == 0 for l in lane_moves) / n
+        hit = sum(l[4] for l in lane_moves) / n
+        flag = "ALERT" if im - re &gt; 0.25 or zero &gt; 0.05 else "ok"
+        print(f"{r-9:2d}-{r:2d} imag {im:.2f} real {re:.2f} gap {im-re:+.2f} | "
+              f"mode {hit:.2f} predS {pS:.2f} seenS {oS:.2f} seenN {oN:.2f} p0 {zero:.2f} {flag}")</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Run it and read the output</h4>
+        <p>Run <code>python3 monitor.py</code>. This is what it printed for us; your numbers will differ if you change a seed, a threshold or the route rule.</p>
+        <div class="prompt-box good"><span class="label">Output</span> 1-10 imag 1.00 real 1.00 gap +0.00 | mode 0.82 predS 0.21 seenS 0.18 seenN 0.00 p0 0.00 ok
+11-20 imag 1.00 real 1.00 gap +0.00 | mode 0.80 predS 0.22 seenS 0.20 seenN 0.00 p0 0.00 ok
+21-30 imag 1.00 real 1.00 gap +0.00 | mode 0.83 predS 0.22 seenS 0.17 seenN 0.00 p0 0.00 ok
+31-40 imag 1.00 real 0.30 gap +0.70 | mode 0.80 predS 0.22 seenS 0.10 seenN 0.10 p0 0.10 ALERT
+41-50 imag 1.00 real 0.30 gap +0.70 | mode 0.80 predS 0.22 seenS 0.02 seenN 0.18 p0 0.18 ALERT
+51-60 imag 1.00 real 0.50 gap +0.50 | mode 0.84 predS 0.22 seenS 0.00 seenN 0.16 p0 0.16 ALERT</div>
+        <p>Read it column by column. The "mode" column, the most-likely-outcome score on lane moves, sits near 0.8 before and after the flip, exactly as the bench's one-step score did. Imagined success never moves, because the model never changed. Real success drops the window after the flip, and the gap opens. The lane columns say where and which way: predicted south stays at 0.22 while seen south falls towards 0 and seen north rises, and the share of outcomes the model called impossible (p0) leaves 0.00. Both alarms fire in the first window after the flip. The lane window still holds 100 moves, many from before the flip, which is why seen north climbs over two windows rather than jumping.</p>
+      </div></div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>The habit to keep.</strong> Ship every world model with a scorecard of separate numbers and two live monitors: imagined against real on routes, and the model's probabilities against fresh moves where the risk lives. A one-step score that holds steady is not evidence the world did.</p>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">In the constructed bench, the habitual log leaves 51.9 percent of pairs unseen and scores 92.8 percent one-step accuracy, the same as the random log. Real success is 41.7 percent. What does that show?</p>
+      <button class="qopt" type="button">A · The habitual log is as good as the random one</button>
+      <button class="qopt" type="button">B · One-step accuracy on evenly drawn moves cannot see coverage, so it cannot rank models by what they deliver</button>
+      <button class="qopt" type="button">C · The one-step check must have been scored on the training log</button>
+      <p class="qwhy">The check is scored on 600 fresh true moves. The nominal fallback is right about as often as the learned outcome on dull moves, and the planner exploits the blank lane rows the check never weighs.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">After the crosswind flips north, one-step accuracy scored on 600 fresh moves from the flipped yard still reads 92.8 percent. Why?</p>
+      <button class="qopt" type="button">A · The check still uses moves from before the flip</button>
+      <button class="qopt" type="button">B · The model relearned the wind</button>
+      <button class="qopt" type="button">C · In the lane the most likely outcome is "no gust", right four times in five whichever way the wind blows</button>
+      <p class="qwhy">The drift lives in the one fifth of lane moves where a push happens, in its direction. A most-likely-outcome score throws the direction away before it counts.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">Which live check names where and which way the model is wrong, without waiting for routes to finish?</p>
+      <button class="qopt" type="button">A · Comparing the model's predicted push direction with fresh lane moves (outcomes given probability zero went from 1.0 to 20.7 percent)</button>
+      <button class="qopt" type="button">B · Recomputing coverage on the original logs</button>
+      <button class="qopt" type="button">C · Re-running the one-step check more often</button>
+      <p class="qwhy">Coverage and the one-step score both stay still under the flip. The imagined-against-real gap catches it too, but it needs finished routes and the failures cost collisions.</p>
+    </div>
+
+    <div class="quiz-score"></div>
+  </section>
+
+  <!-- ============ HOMEWORK ============ -->
+  <section class="section" id="homework">
+    <div class="section-kicker">
+      <span class="klabel">Before session 10</span>
+      <h2>Homework</h2>
+    </div>
+    <ol>
+      <li>In monitor.py, add an average log-likelihood of lane outcomes with a floor of 0.01 on every probability. Print it next to p0 and compare how far it moves across the flip.</li>
+      <li>Change the flip so gusts stop pushing altogether instead of reversing: set push to 0 after route 30. Which columns move, and which alarm fires first?</li>
+      <li>In the widget, try seeds 7, 42 and 2026. Does the one-step score ever move by more than a point across the flip? Does the gap ever stay under 20 points?</li>
+      <li>For a model you run, write its scorecard as separate numbers, and name the one place where the risk lives that a live probability check should watch.</li>
+    </ol>
+  </section>
+
+  <!-- ============ OFFICIAL ============ -->
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Covered tonight</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">One-step accuracy is not task success</span><span class="note">Lambert et al. (2022), "Investigating Compounding Prediction Errors in Learned Dynamics Models". Read at source; the bench ladder is constructed.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Predict distributions, then check them</span><span class="note">Chua et al. (2018), probabilistic dynamics models. Read at source; the lane direction check is computed in the page.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">When to trust the model</span><span class="note">Janner et al. (2019), "When to Trust Your Model: Model-Based Policy Optimization". Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Gullhaven drift monitor</span><span class="note">Constructed; the Python output above was run and copied exactly; the widget computes every number in the page.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">Updating the model from real experience</span><span class="note">Sutton (1991), Dyna. Reported from the bibliographic record; named as the response to an alarm.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">Uncertainty penalties and pessimistic models</span><span class="note">Yu et al. (2020) and Kidambi et al. (2020); built in practitioner session 8, named tonight.</span></div>
+      <div class="covered-row"><span class="status pill light">○</span><span class="name">Road scenario evaluation</span><span class="note">Live in <a href="https://phoebefu6.github.io/learn-autonomous-driving-with-phoebe/">learn autonomous driving</a>.</span></div>
+    </div>
+    <p class="mono">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <!-- ============ CHEAT SHEET ============ -->
+  <section class="section" id="cheatsheet">
+    <div class="section-kicker">
+      <span class="klabel">Take this with you</span>
+      <h2>Cheat sheet</h2>
+    </div>
+    <div class="cheat">
+      <div class="cheat-item"><strong>One-step.</strong> 92.8% on rungs 2 to 4; real 23.3 to 86.7%.</div>
+      <div class="cheat-item"><strong>Coverage blind.</strong> Habitual log: 51.9% unseen, still 92.8%.</div>
+      <div class="cheat-item"><strong>Scorecard.</strong> One-step, coverage, imagined, real: four columns.</div>
+      <div class="cheat-item"><strong>The flip.</strong> Imagined 86.7%, real 45.0%, one-step 92.8%.</div>
+      <div class="cheat-item"><strong>Why it hides.</strong> "No gust" is right 4 in 5 either way.</div>
+      <div class="cheat-item"><strong>Route alarm.</strong> Imagined minus real on a rolling window.</div>
+      <div class="cheat-item"><strong>Lane alarm.</strong> Outcomes given p 0: 1.0% to 20.7%.</div>
+      <div class="cheat-item"><strong>Then.</strong> Treat the lane as unknown; relog and refit.</div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p><strong>The Gullhaven bench.</strong> The whole ladder, the anti-levers and the crosswind flip on one computed bench, with a readiness note to write and a set of faults to plant.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <div class="wrap">
+      <p>Practitioner session 9 of 10 · learn-world-models-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></p>
+      <nav class="pagenav">
+        <a href="p8-when-the-planner-exploits-the-model.html">← Prev: When the planner exploits the model</a>
+        <a href="p10-the-gullhaven-bench.html">Next: The Gullhaven bench →</a>
+      </nav>
+    </div>
+  </footer>
+
+</main>
+
+<script src="../assets/wmx-live.js?v=2"></script>
+<script src="../assets/app.js?v=1"></script>
+<script>
+(function () {
+  if (typeof WMX === "undefined") return;
+  var $ = function (id) { return document.getElementById(id); };
+  var seedSel = $("gulp9-seed"), out = $("gulp9-out"), verdict = $("gulp9-verdict"), self = $("gulp9-self");
+  if (!seedSel || !out) return;
+  var cache = {};
+
+  // The nominal landing cell of a move, or -1 if the move itself runs into a stack or the edge.
+  function nominal(s, a) {
+    var x = s % 10, y = (s - x) / 10, d = [[0, -1], [1, 0], [0, 1], [-1, 0]][a], nx = x + d[0], ny = y + d[1];
+    if (nx < 0 || ny < 0 || nx >= 10 || ny >= 6 || WMX.WALL[ny * 10 + nx]) return -1;
+    return ny * 10 + nx;
+  }
+  // Which way an outcome key was pushed, relative to the nominal landing cell n.
+  function dir(n, key) {
+    var c = key >> 1;
+    if (key & 1) return Math.floor(n / 10) === 2 ? "N" : "S";
+    if (c === n) return "0";
+    return c === n + 10 ? "S" : (c === n - 10 ? "N" : "?");
+  }
+  // Lane check: 600 fresh moves whose nominal landing cell is in the lane.
+  function laneCheck(seed, model, flip, N) {
+    var rng = WMX.mulberry32(seed + 1313), cells = WMX.FREE.filter(function (c) { return c !== WMX.GOAL; });
+    var pS = 0, pN = 0, oS = 0, oN = 0, zero = 0, ok = 0, n = 0;
+    while (n < N) {
+      var s = cells[Math.floor(rng() * cells.length)], a = Math.floor(rng() * 4), nl = nominal(s, a);
+      if (nl < 0 || !WMX.GUST[nl]) { rng(); rng(); continue; }
+      var r = WMX.trueStep(s, a, rng(), rng(), flip), truth = r.s * 2 + (r.collide ? 1 : 0), od = dir(nl, truth);
+      var sa = s * 4 + a, tot = model.tot[sa], ps = 0, pn = 0, pt = 0;
+      if (tot) {
+        model.keys[sa].forEach(function (k, i) {
+          var p = model.cnt[sa][i] / tot, d = dir(nl, k);
+          if (d === "S") ps += p;
+          if (d === "N") pn += p;
+          if (k === truth) pt = p;
+        });
+      } else pt = truth === nl * 2 ? 1 : 0;
+      pS += ps; pN += pn;
+      if (od === "S") oS++;
+      if (od === "N") oN++;
+      if (pt === 0) zero++;
+      if (WMX.mode(model, s, a) === truth) ok++;
+      n++;
+    }
+    return { predS: pS / N, predN: pN / N, obsS: oS / N, obsN: oN / N, zero: zero / N, modeAcc: ok / N };
+  }
+  function compute(seed) {
+    if (cache[seed]) return cache[seed];
+    var L = WMX.ladder({ seed: seed });
+    var model = WMX.fit(WMX.makeLog(seed, 3000, "random"), null, -1);
+    cache[seed] = { before: L.rungs[3], after: L.brk, laneBefore: laneCheck(seed, model, false, 600), laneAfter: laneCheck(seed, model, true, 600) };
+    return cache[seed];
+  }
+  function pct(x) { return (100 * x).toFixed(1) + "%"; }
+  function pts(x) { return (x >= 0 ? "+" : "-") + (100 * Math.abs(x)).toFixed(1) + " pts"; }
+  function row(label, b, a, fmt) {
+    var moved = Math.abs(a - b) >= 0.05;
+    return "<tr" + (moved ? ' class="gulp9-moved"' : "") + "><td>" + label + "</td><td>" + fmt(b) + "</td><td>" + fmt(a) + "</td><td>" + (moved ? "<b>moved</b>" : "still") + "</td></tr>";
+  }
+  function render() {
+    out.innerHTML = '<p class="sql-note">Running the bench ladder and checking 1,200 lane moves in your browser...</p>';
+    setTimeout(function () {
+      var seed = Number(seedSel.value), R = compute(seed), b = R.before, a = R.after, lb = R.laneBefore, la = R.laneAfter;
+      window.WMX_P9 = R;
+      var h = '<table class="sql-table"><thead><tr><th>Check</th><th>As logged</th><th>Flipped north</th><th>Across the flip</th></tr></thead><tbody>';
+      h += row("One-step accuracy, 600 fresh moves from that yard", b.oneStep, a.oneStep, pct);
+      h += row("Unseen pairs (coverage)", b.unseen, a.unseen, pct);
+      h += row("Imagined success, 60 routes", b.imagined, a.imagined, pct);
+      h += row("Real success, 60 routes", b.real, a.real, pct);
+      h += row("Gap, imagined minus real", b.gap, a.gap, pts);
+      h += row("Lane: most likely outcome right", lb.modeAcc, la.modeAcc, pct);
+      h += row("Lane: predicted share pushed south", lb.predS, la.predS, pct);
+      h += row("Lane: seen pushed south", lb.obsS, la.obsS, pct);
+      h += row("Lane: predicted share pushed north", lb.predN, la.predN, pct);
+      h += row("Lane: seen pushed north", lb.obsN, la.obsN, pct);
+      h += row("Lane: outcomes the model gave probability 0", lb.zero, la.zero, pct);
+      out.innerHTML = h + "</tbody></table>";
+      verdict.textContent = "Seed " + seed + (seed === 1219 ? " (the canon)" : "; your numbers move with the seed") + ". After the flip, one-step accuracy reads " + pct(a.oneStep) + " against " + pct(b.oneStep) + " before, and coverage is unchanged. The route alarm: imagined " + pct(a.imagined) + " against real " + pct(a.real) + ", a gap of " + pts(a.gap) + ". The lane alarm: the model still predicts " + pct(la.predS) + " south pushes and " + pct(la.predN) + " north; the yard now delivers " + pct(la.obsS) + " south and " + pct(la.obsN) + " north, and " + pct(la.zero) + " of lane outcomes are ones the model called impossible.";
+    }, 20);
+  }
+  seedSel.addEventListener("change", render);
+  render();
+  var st = WMX.selfTestResult || WMX.selfTest();
+  self.textContent = st.pass
+    ? "Synthetic and constructed: Gullhaven yard and every logged move. The engine's " + st.checks.length + " self-checks pass in this browser, including the one that proves flipping the crosswind changes where a gusted move lands."
+    : "The engine's self-check did not pass in this browser, so nothing above should be believed.";
+})();
+</script>
+<style>
+  #gulp9-monitor .sql-code { border: 1px solid var(--hairline); border-radius: 8px; max-width: 24rem; }
+  #gulp9-monitor table.sql-table { margin: .6rem 0 .2rem; font-size: .82rem; }
+  #gulp9-monitor table.sql-table td:first-child { min-width: 14rem; }
+  #gulp9-monitor tr.gulp9-moved td { background: var(--amber-50); }
+  #gulp9-monitor #gulp9-out { overflow-x: auto; }
+</style>
+</body>
+</html>

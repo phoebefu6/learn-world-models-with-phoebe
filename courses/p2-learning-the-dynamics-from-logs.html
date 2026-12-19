@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Practitioner session 2 of 10. Learning the dynamics from logs: turn the movement logs of Gullhaven Freight Yard, a constructed container yard, into a count model, state its fallback for pairs nobody logged, choose between sampling and the most likely outcome, and score it on held-out moves: 90.7 percent one-step accuracy at 300 random moves, 92.8 at 3,000. Python build-along.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Learning the dynamics from logs - learn world models with phoebe">
+<meta property="og:description" content="Practitioner session 2 of 10. A count model learned from logged moves, a stated fallback for the pairs nobody logged, and a held-out score that cannot see where the logs never went.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/courses/p2-learning-the-dynamics-from-logs.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Learning the dynamics from logs - learn world models with phoebe">
+<meta name="twitter:description" content="Count what happened, state what you guess, and score on moves the model never saw.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Practitioner session 2 · Learning the dynamics from logs - learn world models with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=2">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-world-models-with-phoebe</a> / Practitioner session 2 of 10</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn World Models with Phoebe · Practitioner session 2 of 10</div>
+    <h1>Learning the dynamics <span class="accent">from logs</span></h1>
+    <p class="sub">Last session you wrote Gullhaven's true transition table by hand. Tonight you forget you know it, and learn it back from the movement logs, the way a real team has to. Gullhaven Freight Yard is a constructed container yard and every number about it is synthetic and computed: you count what the logs saw for each cell and move, state a fallback for the pairs they never saw, decide whether to sample from the counts or take the most likely outcome, and score the result on moves the model has never seen.</p>
+    <div class="chip-row">
+      <span class="chip level">🟢 Foundations</span>
+      <span class="chip audience">Analysts and engineers who will build the model</span>
+      <span class="chip audience">Anyone who has written a GROUP BY</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-17 · Counts, fallback, sampling</span>
+      <span class="a3" style="flex:2">17-23 · Scoring held-out moves</span>
+      <span class="a4" style="flex:7">23-45 · Build-along and Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ INTRO ============ -->
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>From a log to a model</h2>
+    </div>
+    <p class="lede">The yard (constructed) keeps a log of every tractor move: the cell it started in, the move, the cell it ended in, and whether it crashed. That log is the only thing a learned world model gets to see. The simplest model that can be learned from it is also the most honest one: for every cell and move, count what happened. Everything a network does later is a smoother, more general version of that count, with the same blind spots.</p>
+
+    <div class="legend">
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">🔍 Every diagram zooms</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A count model of Gullhaven: for each of the 156 cell-and-move pairs, the logged next cells and crash flags with their counts. A fallback you have written down, not one you inherited: for a pair nobody logged, the nominal move, with no slide and no gust. A decision you can defend between sampling from the counts and taking the most likely outcome. A held-out score: 90.7 percent one-step accuracy from 300 random moves, 92.8 percent from 3,000. And the warning that comes with it: a log of 3,000 moves along the old depot route also scores 92.8 percent, with half the table never logged.</p>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Why start with counting<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>A count model has no architecture to tune and no training loss to argue about. Every number it prints can be traced to rows in the log, so every mistake it makes is visible. That makes it the right first model for any world small enough to enumerate, and the right baseline for any world that is not: if a network cannot beat counting on the cells the logs covered, the network is not the problem.</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Janner et al. (2019) put the trade-off in one line: data generated by a learned model is cheap but biased. Their answer was to trust the model only for short rollouts that start from real logged states. Every learned world model, from a table of counts to a large latent dynamics network, inherits the same bias from the same source: the log it was fitted on. Tonight you see that bias in its simplest form.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Two sets of numbers on this page<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>The canon.</strong> The figures and the widget use the bench engine with seed 1219: one-step accuracy 90.7 and 92.8 percent, unseen pairs 28.2 and 51.9 percent. The widget recomputes them in your browser.</li>
+          <li><strong>Your Python.</strong> The build-along uses Python's own random numbers, so it draws different logs. Its output is shown exactly as it ran, and your numbers will differ from the canon. The pattern should not.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 1 ============ -->
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers the count model and the stated fallback</span>
+      <h2>Count what happened, say what you guess</h2>
+      <span class="tag concept">8 min live</span>
+    </div>
+    <p class="lede">Fitting a count model is a GROUP BY: group the log by cell and move, and count each distinct outcome. A pair with logged moves gets a little distribution. A pair with none gets nothing, and the model still has to answer for it, because a planner will ask. So the second half of the model is a rule for the blanks, and it belongs in the model's documentation, not in a default nobody chose.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn flow from the movement log to the count model. Logged rows such as (3, 3) east to (4, 3), and (3, 3) east to (4, 3) with a crash, are grouped by cell and move. With 3,000 random moves, seed 1219, the pair (3, 3) east has 29 logged moves: 27 to (4, 3), probability 0.93, and 2 crashes, probability 0.07. A pair never logged, in coral, gets the stated fallback: the nominal move, no slide, no gust, a crash only if the move points into a stack.">
+        <defs>
+          <filter id="gulp2aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="31" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp2aHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp2aAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp2aH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp2aL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp2aS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp2aK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gulp2aN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <text class="gulp2aH" x="30" y="30">FROM THE LOG TO THE COUNT MODEL (3,000 RANDOM MOVES, SEED 1219, CONSTRUCTED)</text>
+
+        <g filter="url(#gulp2aSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="62" width="220" height="140" rx="6" transform="rotate(-0.5 140 132)" fill="url(#gulp2aHc)"/>
+          <rect x="300" y="85" width="190" height="90" rx="10" transform="rotate(0.5 395 130)" fill="#FFFFFF"/>
+          <rect x="540" y="58" width="310" height="84" rx="10" transform="rotate(-0.4 695 100)" fill="#EAF5F9"/>
+          <rect x="540" y="166" width="310" height="82" rx="10" transform="rotate(0.4 695 207)" fill="#E8835F"/>
+          <path d="M252 130 L296 130" marker-end="url(#gulp2aAr)"/>
+          <path d="M492 112 L536 100" marker-end="url(#gulp2aAr)"/>
+          <path d="M492 150 L536 200" marker-end="url(#gulp2aAr)"/>
+          <!-- doodle: a yard tractor -->
+          <rect x="60" y="238" width="50" height="22" rx="3" fill="#FFFFFF"/>
+          <rect x="110" y="228" width="22" height="32" rx="3" fill="#B5DDEB"/>
+          <circle cx="74" cy="266" r="6" fill="#FFFFFF"/>
+          <circle cx="100" cy="266" r="6" fill="#FFFFFF"/>
+          <circle cx="122" cy="266" r="6" fill="#FFFFFF"/>
+        </g>
+
+        <text class="gulp2aS" x="30" y="54">the log, one row per move</text>
+        <text class="gulp2aK" x="44" y="88">(3, 3) E -&gt; (4, 3)</text>
+        <text class="gulp2aK" x="44" y="112">(0, 2) E -&gt; (1, 3)</text>
+        <text class="gulp2aK" x="44" y="136">(3, 3) E -&gt; (4, 3) crash</text>
+        <text class="gulp2aK" x="44" y="160">(4, 5) E -&gt; (6, 5)</text>
+        <text class="gulp2aK" x="44" y="184">... 3,000 rows</text>
+
+        <text class="gulp2aL" x="316" y="116">Group by (cell, move)</text>
+        <text class="gulp2aS" x="316" y="138">count each outcome</text>
+        <text class="gulp2aS" x="316" y="158">156 possible pairs</text>
+
+        <text class="gulp2aL" x="556" y="84">(3, 3) E: 29 logged moves</text>
+        <text class="gulp2aL" x="556" y="106">(4, 3): 27, so p 0.93</text>
+        <text class="gulp2aL" x="556" y="128">(4, 3) crash: 2, so p 0.07</text>
+
+        <text class="gulp2aL" x="556" y="192">A pair never logged</text>
+        <text class="gulp2aK" x="556" y="212">fallback: the nominal move</text>
+        <text class="gulp2aK" x="556" y="232">no slide, no gust; crash only into a stack</text>
+
+        <text class="gulp2aS" x="146" y="256">a tractor's moves become rows</text>
+        <text class="gulp2aN" x="30" y="294">Counts are data. The fallback is a stated guess: the move goes where it points; crash only into a stack.</text>
+        <text class="gulp2aN" x="30" y="312">The true crash risk of (3, 3) E is 0.20; 29 logged moves estimate it at 0.07.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral box is the half of the model that is not learned: what it says where the log is blank.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>The two halves of a count model<span class="mini">5 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>The counted half.</strong> For a logged pair, the model's distribution is the counts divided by their total. (3, 3) east in the 3,000-move random log: 27 of 29 to (4, 3), 2 of 29 crashes into the stack. That is an estimate with a sample size, and 29 is small: the true crash risk is 0.20, and the counts say 0.07.</p>
+        <p><strong>The stated half.</strong> For a pair with no logged moves, Gullhaven's model says the move goes where it points, with no slide and no gust; it predicts a crash only when the move points straight into a stack or the edge. That is the physics a hand-built simulator would assume. Write it down next to the model, because it decides what the model says about every place the logs never went.</p>
+        <p><strong>Neither half is "the model is unsure".</strong> Both print a confident answer. Telling them apart is the job of the coverage report in practitioner session 3.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Other fallbacks, and what each one buys<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>Nominal move (tonight).</strong> Cheap and usually right in open cells; wrong exactly in the lane and on the wet row, where the risk lives.</li>
+          <li><strong>Pool from neighbours.</strong> Borrow counts from similar cells. This is what a network does implicitly when it generalises, and it is only as good as the similarity it assumes.</li>
+          <li><strong>Penalise the unknown.</strong> Keep a prediction, but make a planner pay for using it, in proportion to the model's uncertainty there (Yu et al. 2020).</li>
+          <li><strong>Assume the worst.</strong> Treat an unlogged pair as a dead end, so the plan stays inside the logged data (Kidambi et al. 2020).</li>
+        </ul>
+        <p>Practitioner session 8 builds the last two. Tonight the point is narrower: whichever you pick, it is a decision, and it belongs on the model card.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 2 ============ -->
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers sampling from counts versus the most likely outcome</span>
+      <h2>Sample the counts, or take the favourite</h2>
+      <span class="tag concept">6 min live</span>
+    </div>
+    <p class="lede">A count model holds a distribution, and you can use it two ways. Take the most likely outcome and the model is a lookup that is right as often as possible, one move at a time. Sample from the counts and the model is a small simulator that sometimes shows a crash. The first wins the one-step score. The second is the one a planner needs.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn comparison for the pair (3, 3) east, 3,000 random moves, seed 1219: 27 of 29 to (4, 3), 2 of 29 crashes, true crash probability 0.20. Taking the most likely outcome, in coral, always predicts (4, 3) and never a crash; held-out one-step accuracy 92.8 percent; a planner sees a lane with no risk. Sampling from the counts, in hachure, shows a crash in about 2 of 29 draws; held-out one-step accuracy 88.5 percent; a planner sees some imagined crashes and pays for the risk.">
+        <defs>
+          <filter id="gulp2bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="33" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp2bHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp2bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp2bH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp2bL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp2bS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp2bK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gulp2bN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <text class="gulp2bH" x="30" y="30">ONE ROW, TWO WAYS TO USE IT: (3, 3) EAST, 3,000 RANDOM MOVES (CONSTRUCTED)</text>
+
+        <g filter="url(#gulp2bSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="62" width="220" height="104" rx="10" transform="rotate(-0.5 140 114)" fill="#FFFFFF"/>
+          <rect x="330" y="55" width="250" height="90" rx="10" transform="rotate(0.4 455 100)" fill="#E8835F"/>
+          <rect x="330" y="170" width="250" height="90" rx="10" transform="rotate(-0.4 455 215)" fill="url(#gulp2bHc)"/>
+          <rect x="630" y="55" width="220" height="90" rx="10" transform="rotate(-0.4 740 100)" fill="#FFFFFF"/>
+          <rect x="630" y="170" width="220" height="90" rx="10" transform="rotate(0.4 740 215)" fill="#FFFFFF"/>
+          <path d="M252 100 L326 100" marker-end="url(#gulp2bAr)"/>
+          <path d="M252 140 L326 210" marker-end="url(#gulp2bAr)"/>
+          <path d="M582 100 L626 100" marker-end="url(#gulp2bAr)"/>
+          <path d="M582 215 L626 215" marker-end="url(#gulp2bAr)"/>
+          <!-- doodle: a gust over the lane -->
+          <path d="M40 200 C70 190 100 210 130 200 C160 190 190 210 220 200"/>
+          <path d="M60 218 C90 208 120 228 150 218"/>
+        </g>
+
+        <text class="gulp2bL" x="46" y="88">Counts for (3, 3) E</text>
+        <text class="gulp2bS" x="46" y="110">(4, 3): 27 of 29</text>
+        <text class="gulp2bS" x="46" y="130">(4, 3) crash: 2 of 29</text>
+        <text class="gulp2bS" x="46" y="150">truth: crash p 0.20</text>
+
+        <text class="gulp2bL" x="346" y="80">Most likely outcome</text>
+        <text class="gulp2bK" x="346" y="102">always (4, 3), never a crash</text>
+        <text class="gulp2bK" x="346" y="124">held-out one-step accuracy 92.8%</text>
+
+        <text class="gulp2bL" x="346" y="195">Sample from the counts</text>
+        <text class="gulp2bK" x="346" y="217">a crash in about 2 of 29 draws</text>
+        <text class="gulp2bK" x="346" y="239">held-out one-step accuracy 88.5%</text>
+
+        <text class="gulp2bL" x="646" y="80">A planner sees</text>
+        <text class="gulp2bS" x="646" y="102">a lane with no risk</text>
+        <text class="gulp2bS" x="646" y="124">and routes through it freely</text>
+
+        <text class="gulp2bL" x="646" y="195">A planner sees</text>
+        <text class="gulp2bS" x="646" y="217">some imagined crashes</text>
+        <text class="gulp2bS" x="646" y="239">and pays for the risk</text>
+
+        <text class="gulp2bS" x="40" y="246">a gust in the lane</text>
+        <text class="gulp2bN" x="30" y="290">Most likely scores higher one step at a time and hides the risk. Sampling keeps the crash in the plan.</text>
+        <text class="gulp2bN" x="30" y="308">Accuracies: the widget below at its default, seed 1219, 600 held-out moves.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral path is the one that wins the score and loses the tractor: the favourite outcome in the lane is always "no crash".</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Why the favourite outcome hides the risk<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>In the lane, a gust is the minority outcome: one move in five. The most likely outcome of every lane row is therefore "no gust", and a model used through its most likely outcome never imagines one. Practitioner session 1 counted 24 rows where a crash is possible but not certain, all in the lane. The widget below shows how many of those 24 the most-likely predictor ever flags as a crash at the default setting: none.</p>
+        <p>Sampling costs you one-step accuracy, because a sample sometimes picks the minority outcome when the truth was the majority one. That loss is not a bug; it is the price of a model that can show a planner the stack.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Distributions all the way down<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Chua et al. (2018) learned neural dynamics models that output a distribution over the next state, not a single point, and propagated it through a plan by sampling. With ensembles of such models they matched the asymptotic performance of model-free methods on several benchmarks with far fewer samples. The count model is the same idea with no network: keep the spread, and sample from it when you imagine.</p>
+        </div>
+        <p>When you do want a single prediction, for a dashboard or a sanity check, use the most likely outcome. When anything is going to act on the prediction, sample. Practitioner session 6 chains the samples into rollouts and watches the error compound.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 3 ============ -->
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers scoring on held-out moves</span>
+      <h2>Score on moves the model never saw</h2>
+      <span class="tag concept">8 min live</span>
+    </div>
+    <p class="lede">The first score every team computes is one-step accuracy: draw fresh moves from the true yard, ask the model for the most likely outcome, and count how often it matches. At Gullhaven the engine draws 600 such moves from uniformly chosen cells and moves, from a seed the log never used. A model learned from 300 random moves scores 90.7 percent. From 3,000 it scores 92.8. So far so good. Then score the depot-route log.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn bar chart of held-out one-step accuracy on 600 fresh moves, seed 1219, axis from 80 to 100 percent. 300 random moves: 90.7 percent, 28.2 percent of pairs never logged. 3,000 random moves: 92.8 percent, 0.0 percent never logged. 3,000 depot-route moves, in coral: 92.8 percent, 51.9 percent never logged. A dashed line marks 92.8 percent, the score of an oracle that knows the true table and predicts its most likely outcome.">
+        <defs>
+          <filter id="gulp2cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="35" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp2cHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp2cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp2cH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp2cL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp2cS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp2cA { font: 700 11px Inter, sans-serif; fill: #046B90; }
+          .gulp2cV { font: 800 16px Inter, sans-serif; fill: #034A64; }
+          .gulp2cN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <text class="gulp2cH" x="30" y="30">HELD-OUT ONE-STEP ACCURACY ON 600 FRESH MOVES, SEED 1219 (CONSTRUCTED)</text>
+
+        <g filter="url(#gulp2cSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="240" y="72" width="268" height="32" rx="3" fill="#EAF5F9"/>
+          <rect x="240" y="120" width="320" height="32" rx="3" fill="url(#gulp2cHc)"/>
+          <rect x="240" y="168" width="320" height="32" rx="3" fill="#E8835F"/>
+          <path d="M240 214 L740 214"/>
+          <path d="M240 210 L240 218 M490 210 L490 218 M740 210 L740 218"/>
+          <path d="M560 62 L560 206" stroke-dasharray="5 5"/>
+          <!-- doodle: the quay crane -->
+          <path d="M800 200 L800 80 L850 80 M800 96 L780 80 M840 80 L840 112"/>
+          <rect x="832" y="112" width="16" height="12" rx="2" fill="#FFFFFF"/>
+        </g>
+
+        <text class="gulp2cS" x="566" y="56">oracle, 92.8%</text>
+        <text class="gulp2cS" x="660" y="56">pairs never logged</text>
+        <text class="gulp2cL" x="226" y="93" text-anchor="end">300 random moves</text>
+        <text class="gulp2cL" x="226" y="141" text-anchor="end">3,000 random moves</text>
+        <text class="gulp2cL" x="226" y="189" text-anchor="end">3,000 depot-route moves</text>
+        <text class="gulp2cV" x="440" y="94">90.7%</text>
+        <text class="gulp2cV" x="572" y="142">92.8%</text>
+        <text class="gulp2cV" x="572" y="190">92.8%</text>
+        <text class="gulp2cL" x="660" y="93">28.2%</text>
+        <text class="gulp2cL" x="660" y="141">0.0%</text>
+        <text class="gulp2cL" x="660" y="189">51.9%</text>
+        <text class="gulp2cA" x="240" y="234" text-anchor="middle">80%</text>
+        <text class="gulp2cA" x="490" y="234" text-anchor="middle">90%</text>
+        <text class="gulp2cA" x="740" y="234" text-anchor="middle">100%</text>
+
+        <text class="gulp2cN" x="30" y="266">The depot-route log scores the same 92.8% with half its pairs never logged: on uniformly drawn moves the</text>
+        <text class="gulp2cN" x="30" y="284">fallback is right about as often as the counts. Axis starts at 80%. One-step accuracy cannot see coverage.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral bar is the habit: the same score as the random sweep, half the table blank, and nothing in the number to say so.</figcaption>
+    </figure>
+
+    <div class="wk" id="gulp2-fit">
+      <div class="wk-head">
+        <b>Live</b>
+        <span class="wk-hint">Synthetic and constructed, declared here: Gullhaven yard (seed 1219), 10 by 6 cells, a gust south with probability 0.20 in the two lane rows, a slide of one extra cell with probability 0.50 on the two wet cells. Random logs start at random cells, 20 moves per episode; the depot-route log follows the old route with 10 percent random moves. Real: the count model, the nominal fallback, and 600 held-out moves from their own seed, all computed by the bench engine in your browser. Pick a log and read the score.</span>
+      </div>
+      <div class="wk-body">
+        <label class="sql-label" for="gulp2-n">Logged moves</label>
+        <select class="sql-code" id="gulp2-n">
+          <option value="300">300</option>
+          <option value="1000">1,000</option>
+          <option value="3000" selected>3,000</option>
+          <option value="10000">10,000</option>
+        </select>
+        <label class="sql-label" for="gulp2-pol">Logging policy</label>
+        <select class="sql-code" id="gulp2-pol">
+          <option value="random" selected>random moves from random cells</option>
+          <option value="habit">habitual: the old depot route</option>
+        </select>
+        <div id="gulp2-out"></div>
+        <p class="sql-note" id="gulp2-verdict">...</p>
+      </div>
+      <div class="wk-foot" id="gulp2-self">...</div>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What the score can and cannot see<span class="mini">5 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>It can see noise.</strong> From 300 to 3,000 random moves the score rises from 90.7 to 92.8 percent, because thin counts get the favourite outcome wrong more often. At the default the widget's oracle, which knows the true table and always predicts its most likely outcome, also scores 92.8: the rest is the yard's own randomness, and no model can predict a gust.</p>
+        <p><strong>It cannot see coverage.</strong> The depot-route log has as many moves and leaves 51.9 percent of the pairs blank, and it still scores 92.8. On uniformly drawn moves, most blank pairs are open cells where the nominal fallback is the true favourite anyway, and in the lane the favourite is "no gust", which is also what the fallback says. The score is the same; the model is not. Practitioner session 3 measures the blank rows directly, and practitioner session 9 shows what to monitor instead.</p>
+        <p><strong>It cannot see risk.</strong> At the default the most-likely predictor flags none of the 24 risky lane rows as a crash, and that costs it nothing on the score.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Held-out, properly<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>Fresh moves, own seed.</strong> Test moves are drawn from the true yard with a seed the log never used. Scoring on logged moves grades the model on its own homework.</li>
+          <li><strong>Say how test moves were drawn.</strong> Uniform over cells and moves treats a quiet corner and the lane alike. A planner does not: it goes where the model says the route is good.</li>
+          <li><strong>One step is not a route.</strong> Lambert et al. (2022) showed that one-step predictions become less accurate when chained over many steps, and that the system's own dynamics shape how fast the error grows. A one-step score is the start of an evaluation, never the end.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ BUILD-ALONG ============ -->
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Learn the yard back from a log in Python</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">You continue session 1's yard.py. Open it and delete the lines that print rows and count risky rows at the bottom; keep YARD, MOVES, P_SLIDE, P_GUST, blocked, lane and next_states. Then append the four blocks below, in order, and run <code>python3 yard.py</code>. Your numbers will differ from the canon on this page, because Python draws its own random logs; the pattern should not.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 292" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn pipeline of the build-along. make_log draws random moves, 20 per episode, from the true yard. fit groups them into a Counter per cell and move. predict returns the most likely outcome or a sample, and the nominal move for unseen pairs. score compares predictions with fresh moves from held_out, in coral, which draws 600 moves from the true yard with its own seed and never enters the log.">
+        <defs>
+          <filter id="gulp2dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="37" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp2dHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp2dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp2dH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp2dL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp2dS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp2dK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gulp2dN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <text class="gulp2dH" x="30" y="30">WHAT YOUR yard.py DOES TONIGHT</text>
+
+        <g filter="url(#gulp2dSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="66" width="170" height="84" rx="10" transform="rotate(-0.5 115 108)" fill="#FFFFFF"/>
+          <rect x="240" y="66" width="170" height="84" rx="10" transform="rotate(0.5 325 108)" fill="url(#gulp2dHc)"/>
+          <rect x="450" y="66" width="190" height="84" rx="10" transform="rotate(-0.4 545 108)" fill="#EAF5F9"/>
+          <rect x="680" y="66" width="170" height="84" rx="10" transform="rotate(0.5 765 108)" fill="#FFFFFF"/>
+          <rect x="30" y="190" width="170" height="70" rx="10" transform="rotate(0.5 115 225)" fill="#B5DDEB"/>
+          <rect x="450" y="190" width="190" height="70" rx="10" transform="rotate(-0.4 545 225)" fill="#E8835F"/>
+          <path d="M202 108 L236 108" marker-end="url(#gulp2dAr)"/>
+          <path d="M412 108 L446 108" marker-end="url(#gulp2dAr)"/>
+          <path d="M642 108 L676 108" marker-end="url(#gulp2dAr)"/>
+          <path d="M115 188 L115 156" marker-end="url(#gulp2dAr)"/>
+          <path d="M202 230 L446 230" marker-end="url(#gulp2dAr)"/>
+          <path d="M642 210 L760 156" marker-end="url(#gulp2dAr)"/>
+          <!-- doodle: a container -->
+          <rect x="700" y="206" width="140" height="44" rx="3" fill="#FFFFFF"/>
+          <path d="M724 212 L724 244 M748 212 L748 244 M772 212 L772 244 M796 212 L796 244 M820 212 L820 244"/>
+        </g>
+
+        <text class="gulp2dL" x="46" y="94">make_log(n, seed)</text>
+        <text class="gulp2dS" x="46" y="116">random moves</text>
+        <text class="gulp2dS" x="46" y="136">20 per episode</text>
+        <text class="gulp2dL" x="256" y="94">fit(log)</text>
+        <text class="gulp2dK" x="256" y="116">a Counter per</text>
+        <text class="gulp2dK" x="256" y="136">(cell, move)</text>
+        <text class="gulp2dL" x="466" y="94">predict</text>
+        <text class="gulp2dS" x="466" y="116">most likely, or a sample</text>
+        <text class="gulp2dS" x="466" y="136">unseen: nominal move</text>
+        <text class="gulp2dL" x="696" y="94">score</text>
+        <text class="gulp2dS" x="696" y="116">share of test moves</text>
+        <text class="gulp2dS" x="696" y="136">predicted exactly</text>
+        <text class="gulp2dL" x="46" y="218">true_step()</text>
+        <text class="gulp2dK" x="46" y="240">draws from next_states</text>
+        <text class="gulp2dL" x="466" y="218">held_out(600, seed=909)</text>
+        <text class="gulp2dK" x="466" y="240">fresh moves, never in the log</text>
+
+        <text class="gulp2dN" x="30" y="280">Test moves have their own seed and never enter the log; scoring on the log grades the model on its homework.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral box is the split that makes the score mean anything: moves drawn from the true yard that the fit never saw.</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step"><div>
+        <h4>Generate a log</h4>
+        <p>true_step draws one outcome from session 1's table, so the log is what a real yard would have written. make_log walks random moves from random cells, 20 moves per episode, and records the cell, the move and the outcome (next cell and crash flag).</p>
+        <div class="prompt-box good"><span class="label">yard.py, appended: the log</span># ---- session 2: learn the dynamics from logs ----
+import random
+from collections import Counter, defaultdict
+
+CELLS = [(x, y) for y in range(6) for x in range(10)
+         if YARD[y][x] not in "#G"]          # 39 cells a tractor can start a move in
+
+def true_step(x, y, move, rng):
+    """Draw one outcome from the true table."""
+    outcomes = sorted(next_states(x, y, move).items())
+    u, acc = rng.random(), 0.0
+    for key, p in outcomes:
+        acc += p
+        if u &lt; acc:
+            return key
+    return outcomes[-1][0]
+
+def make_log(n, seed):
+    """Random moves from random cells, 20 moves per episode."""
+    rng, log, t = random.Random(seed), [], 0
+    x, y = rng.choice(CELLS)
+    for _ in range(n):
+        move = rng.choice("NESW")
+        nx, ny, crash = true_step(x, y, move, rng)
+        log.append(((x, y), move, (nx, ny, crash)))
+        t += 1
+        if t == 20 or YARD[ny][nx] == "G":
+            t, (x, y) = 0, rng.choice(CELLS)
+        else:
+            x, y = nx, ny
+    return log</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Fit the counts and state the fallback</h4>
+        <p>fit is the GROUP BY. nominal is the fallback, written as code so nobody has to guess it. The two predict functions are the two ways to use a row: the most likely outcome, or a draw weighted by the counts.</p>
+        <div class="prompt-box good"><span class="label">yard.py, appended: the model</span>def fit(log):
+    """The count model: for each (cell, move), a Counter of logged outcomes."""
+    counts = defaultdict(Counter)
+    for cell, move, outcome in log:
+        counts[(cell, move)][outcome] += 1
+    return counts
+
+def nominal(x, y, move):
+    """The stated fallback for an unseen pair: the move goes where it points."""
+    dx, dy = MOVES[move]
+    if blocked(x + dx, y + dy):
+        return (x, y, True)
+    return (x + dx, y + dy, False)
+
+def predict_mode(model, cell, move):
+    c = model.get((cell, move))
+    return c.most_common(1)[0][0] if c else nominal(*cell, move)
+
+def predict_sample(model, cell, move, rng):
+    c = model.get((cell, move))
+    if not c:
+        return nominal(*cell, move)
+    keys = sorted(c)
+    return rng.choices(keys, weights=[c[k] for k in keys])[0]</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Score on held-out moves</h4>
+        <p>held_out draws 600 fresh moves from the true yard with its own seed. The loop fits a model on 300 and on 3,000 logged moves, counts the unseen pairs, and scores both ways of predicting. Run it.</p>
+        <div class="prompt-box good"><span class="label">yard.py, appended: the score</span>def held_out(n, seed):
+    """Fresh moves from the true yard, never used for fitting."""
+    rng = random.Random(seed)
+    out = []
+    for _ in range(n):
+        cell, move = rng.choice(CELLS), rng.choice("NESW")
+        out.append((cell, move, true_step(*cell, move, rng)))
+    return out
+
+test = held_out(600, seed=909)
+for n in (300, 3000):
+    model = fit(make_log(n, seed=2))
+    unseen = sum(1 for c in CELLS for m in "NESW" if (c, m) not in model)
+    rng = random.Random(7)
+    mode_acc = sum(predict_mode(model, c, m) == o for c, m, o in test) / len(test)
+    samp_acc = sum(predict_sample(model, c, m, rng) == o for c, m, o in test) / len(test)
+    print(f"{n:&gt;5} moves: {unseen:&gt;3} of 156 pairs unseen;"
+          f" most likely {mode_acc:.1%}; sampled {samp_acc:.1%}")</div>
+        <div class="prompt-box good"><span class="label">Output</span>  300 moves:  30 of 156 pairs unseen; most likely 89.7%; sampled 88.7%
+ 3000 moves:   0 of 156 pairs unseen; most likely 92.2%; sampled 88.0%</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Look inside one lane row</h4>
+        <p>Append these lines and run the file again. They print what the 3,000-move log learned for (3, 3) east, what the most likely outcome says, and how often a sample shows the crash.</p>
+        <div class="prompt-box good"><span class="label">yard.py, appended: one row</span>model = fit(make_log(3000, seed=2))
+row = model[((3, 3), "E")]
+print("(3, 3) E logged:", dict(row))
+print("most likely says:", predict_mode(model, (3, 3), "E"))
+rng = random.Random(7)
+draws = [predict_sample(model, (3, 3), "E", rng) for _ in range(1000)]
+print("sampled, crash share:", sum(d[2] for d in draws) / 1000)</div>
+        <div class="prompt-box good"><span class="label">Output (the whole file)</span>  300 moves:  30 of 156 pairs unseen; most likely 89.7%; sampled 88.7%
+ 3000 moves:   0 of 156 pairs unseen; most likely 92.2%; sampled 88.0%
+(3, 3) E logged: {(4, 3, True): 7, (4, 3, False): 17}
+most likely says: (4, 3, False)
+sampled, crash share: 0.279</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Read what you built</h4>
+        <p>The shape matches the canon even though the numbers do not: more logged moves, no unseen pairs and a higher most-likely score; a sampled score a few points lower. This Python log happened to see (3, 3) east crash 7 times in 24, more than the true one in five; the canon log saw 2 in 29, fewer. Both are honest counts of small samples. And whichever log you draw, the most likely outcome for that row is "no crash", while sampling shows the stack some of the time.</p>
+      </div></div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>The habit to keep.</strong> Ship a learned dynamics model with three lines on its card: how the log was collected, what the model says where the log is blank, and a held-out score with the way its test moves were drawn. The third line is the one everyone writes; the first two are the ones that matter when the planner arrives.</p>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">Gullhaven's count model (constructed) meets a cell-and-move pair that the log never recorded. What does it predict?</p>
+      <button class="qopt" type="button">A · Nothing: the pair is skipped</button>
+      <button class="qopt" type="button">B · The stated fallback: the nominal move with no slide and no gust, a crash only if the move points into a stack</button>
+      <button class="qopt" type="button">C · The average of the neighbouring cells' counts</button>
+      <p class="qwhy">A planner asks about every pair it considers, so the model has to answer. Gullhaven's answer is the nominal move, a decision that belongs on the model card. Pooling from neighbours is another possible rule, but not the one this model states.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">Taking the most likely outcome scores 92.8 percent one step ahead at the default; sampling from the counts scores lower. Why would a planner still want samples?</p>
+      <button class="qopt" type="button">A · Samples are always more accurate over many steps</button>
+      <button class="qopt" type="button">B · Sampling makes the model faster</button>
+      <button class="qopt" type="button">C · The most likely outcome of every lane row is "no crash", so a planner using it never imagines the stack; samples show the crash some of the time</button>
+      <p class="qwhy">A gust is the minority outcome in the lane, one move in five. The favourite outcome hides it completely; a sample keeps the risk in the imagined routes, at the cost of a lower one-step score.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">A random log of 3,000 moves and a depot-route log of 3,000 moves both score 92.8 percent on held-out moves. The depot-route log left 51.9 percent of pairs blank. What follows?</p>
+      <button class="qopt" type="button">A · One-step accuracy on uniformly drawn moves cannot see coverage, so it cannot tell these two models apart</button>
+      <button class="qopt" type="button">B · Coverage does not matter</button>
+      <button class="qopt" type="button">C · The held-out set leaked into the depot-route log</button>
+      <p class="qwhy">The fallback is right about as often as the counts on uniformly drawn moves, so the score is the same. Practitioner session 3 measures coverage directly, and practitioner session 9 shows why the planner's routes, not uniform moves, are what to monitor.</p>
+    </div>
+
+    <div class="quiz-score"></div>
+  </section>
+
+  <!-- ============ HOMEWORK ============ -->
+  <section class="section" id="homework">
+    <div class="section-kicker">
+      <span class="klabel">Before session 3</span>
+      <h2>Homework</h2>
+    </div>
+    <ol>
+      <li>Change the log seed in your score loop from 2 to three other values. Write down the unseen pairs and both scores for each. Which number moves most from seed to seed?</li>
+      <li>Write a habitual make_log: from S, always move east along row 2, then north at column 9. Fit it, score it on the same held-out moves, and count its unseen pairs. Compare the score with the random log of the same size.</li>
+      <li>In the widget, set the depot-route log and step from 300 to 10,000 moves. Read the unseen pairs and the score at each size. Does more of the same data close the gap?</li>
+      <li>For a model you know, write its fallback for inputs the training data never covered in one sentence. If you cannot, find out who decided it.</li>
+    </ol>
+  </section>
+
+  <!-- ============ OFFICIAL ============ -->
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Covered tonight</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">A count-based dynamics model with a stated fallback</span><span class="note">Gullhaven's bench engine, constructed; the per-pair counts and the nominal fallback as recorded in the source map.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Model data is cheap but biased</span><span class="note">Janner et al. (2019), "When to Trust Your Model: Model-Based Policy Optimization". Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Predict and sample distributions, not points</span><span class="note">Chua et al. (2018), probabilistic dynamics models with sampling-based propagation. Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Held-out one-step accuracy: 90.7% at 300 moves, 92.8% at 3,000</span><span class="note">Bench canon, seed 1219; the widget recomputes it; the Python output above was run and copied exactly, and differs by design.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">One-step accuracy cannot see coverage</span><span class="note">Named tonight with the habitual 92.8%; measured in practitioner session 3 (Yu et al. 2020, Kidambi et al. 2020) and monitored in practitioner session 9.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">One step is not a route</span><span class="note">Lambert et al. (2022), "Investigating Compounding Prediction Errors in Learned Dynamics Models". Practitioner session 6.</span></div>
+      <div class="covered-row"><span class="status pill light">○</span><span class="name">Neural dynamics models and their training</span><span class="note">Networks are black boxes here; see <a href="https://phoebefu6.github.io/learn-deep-learning-with-phoebe/">learn deep learning</a>.</span></div>
+    </div>
+    <p class="mono">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <!-- ============ CHEAT SHEET ============ -->
+  <section class="section" id="cheatsheet">
+    <div class="section-kicker">
+      <span class="klabel">Take this with you</span>
+      <h2>Cheat sheet</h2>
+    </div>
+    <div class="cheat">
+      <div class="cheat-item"><strong>Count model.</strong> GROUP BY cell and move; count each next cell and crash flag.</div>
+      <div class="cheat-item"><strong>Fallback.</strong> Unseen pair: the nominal move, no slide, no gust. Write it down.</div>
+      <div class="cheat-item"><strong>Small counts.</strong> (3, 3) E: 2 crashes in 29 against a true 0.20.</div>
+      <div class="cheat-item"><strong>Most likely.</strong> Best one-step score; never imagines the minority crash.</div>
+      <div class="cheat-item"><strong>Sample.</strong> Lower one-step score; keeps the risk in the plan.</div>
+      <div class="cheat-item"><strong>Held-out.</strong> Fresh moves, own seed, never in the log.</div>
+      <div class="cheat-item"><strong>The score.</strong> 90.7% at 300 random moves, 92.8% at 3,000 (constructed).</div>
+      <div class="cheat-item"><strong>The blind spot.</strong> Depot-route log: also 92.8%, with 51.9% of pairs blank.</div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p><strong>Coverage and the cell nobody visited.</strong> Measure the blank rows the score could not see, and what they cost a planner.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <div class="wrap">
+      <p>Practitioner session 2 of 10 · learn-world-models-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></p>
+      <nav class="pagenav">
+        <a href="p1-state-action-next-state.html">← Prev: State, action, next state</a>
+        <a href="p3-coverage-and-the-cell-nobody-visited.html">Next: Coverage and the cell nobody visited →</a>
+      </nav>
+    </div>
+  </footer>
+
+</main>
+
+<script src="../assets/wmx-live.js?v=2"></script>
+<script src="../assets/app.js?v=1"></script>
+<script>
+(function () {
+  if (typeof WMX === "undefined") return;
+  var nSel = document.getElementById("gulp2-n"), polSel = document.getElementById("gulp2-pol");
+  var out = document.getElementById("gulp2-out"), verdict = document.getElementById("gulp2-verdict"), self = document.getElementById("gulp2-self");
+  if (!nSel || !out) return;
+  var SEED = 1219, P = WMX.WORLD;
+  var CELLS = WMX.FREE.filter(function (c) { return c !== WMX.GOAL; });
+  function truth(s, a) {
+    var d = {};
+    [[0.0, P.pSlide], [0.99, 1 - P.pSlide]].forEach(function (A) {
+      [[0.0, P.pGust], [0.99, 1 - P.pGust]].forEach(function (B) {
+        var r = WMX.trueStep(s, a, A[0], B[0], false), k = r.s * 2 + (r.collide ? 1 : 0);
+        d[k] = (d[k] || 0) + A[1] * B[1];
+      });
+    });
+    return d;
+  }
+  // The same 600 held-out moves the engine's heldOut() draws; scored three ways.
+  function scores(m) {
+    var rng = WMX.mulberry32(SEED + 909), rs = WMX.mulberry32(SEED + 303), N = P.heldOut, okM = 0, okS = 0, okO = 0;
+    for (var i = 0; i < N; i++) {
+      var s = CELLS[Math.floor(rng() * CELLS.length)], a = Math.floor(rng() * 4);
+      var r = WMX.trueStep(s, a, rng(), rng(), false), t = r.s * 2 + (r.collide ? 1 : 0);
+      if (WMX.mode(m, s, a) === t) okM++;
+      if (WMX.sample(m, s, a, rs) === t) okS++;
+      var d = truth(s, a), best = null, k;
+      for (k in d) if (best === null || d[k] > d[best]) best = k;
+      if (Number(best) === t) okO++;
+    }
+    return { mode: okM / N, samp: okS / N, oracle: okO / N, engine: WMX.heldOut(SEED, m, false) };
+  }
+  // The lane rows where a crash is possible but not certain.
+  function risky(m) {
+    var n = 0, blank = 0, sum = 0, flagged = 0;
+    CELLS.forEach(function (s) {
+      for (var a = 0; a < 4; a++) {
+        var d = truth(s, a), c = 0, k;
+        for (k in d) if (Number(k) & 1) c += d[k];
+        if (c <= 0 || c >= 1) continue;
+        n++;
+        var sa = s * 4 + a;
+        if (!m.tot[sa]) { blank++; continue; }
+        var cc = 0;
+        m.keys[sa].forEach(function (kk, i) { if (kk & 1) cc += m.cnt[sa][i]; });
+        sum += cc / m.tot[sa];
+        if (WMX.mode(m, s, a) & 1) flagged++;
+      }
+    });
+    return { n: n, blank: blank, mean: n > blank ? sum / (n - blank) : null, flagged: flagged };
+  }
+  function pct(x) { return (100 * x).toFixed(1) + "%"; }
+  function render() {
+    out.innerHTML = '<p class="sql-note">Logging, counting and scoring 600 held-out moves in your browser...</p>';
+    setTimeout(function () {
+      var N = Number(nSel.value), pol = polSel.value;
+      var m = WMX.fit(WMX.makeLog(SEED, N, pol), null, -1);
+      var sc = scores(m), rk = risky(m), un = WMX.unseenShare(m);
+      var rows = [
+        ["Pairs never logged, of 156", pct(un)],
+        ["Held-out one-step accuracy, most likely outcome", pct(sc.engine)],
+        ["Held-out one-step accuracy, sampling from the counts", pct(sc.samp)],
+        ["Oracle that knows the true table, most likely outcome", pct(sc.oracle)],
+        ["Risky lane rows (crash possible, not certain)", String(rk.n)],
+        ["... of those never logged (fallback: no gust, no crash)", rk.blank + " of " + rk.n],
+        ["... average crash probability in the counts (truth 0.20)", rk.mean === null ? "no counts" : rk.mean.toFixed(2)],
+        ["... rows where the most likely outcome is a crash", rk.flagged + " of " + rk.n]
+      ];
+      var html = '<table class="sql-table"><thead><tr><th>Measure</th><th>' + N.toLocaleString("en-US") + " moves, " + (pol === "habit" ? "depot route" : "random") + "</th></tr></thead><tbody>";
+      rows.forEach(function (r) { html += "<tr><td>" + r[0] + "</td><td><b>" + r[1] + "</b></td></tr>"; });
+      out.innerHTML = html + "</tbody></table>";
+      var canon = pol === "random" && (N === 300 || N === 3000) || (pol === "habit" && N === 3000);
+      var msg = "The most likely outcome scores " + pct(sc.engine) + " against an oracle ceiling of " + pct(sc.oracle) + "; sampling scores " + pct(sc.samp) + ". ";
+      if (pol === "habit") msg += "This log left " + pct(un) + " of the pairs blank and " + rk.blank + " of the " + rk.n + " risky lane rows never logged, and the score barely notices: on uniformly drawn moves the fallback is right about as often as the counts. One-step accuracy cannot see coverage.";
+      else msg += "The most likely outcome flags " + rk.flagged + " of the " + rk.n + " risky lane rows as a crash; only sampling lets a planner see that risk.";
+      msg += canon ? " These settings appear in the bench canon." : " Not a canon setting: these numbers are constructed for exploration.";
+      verdict.textContent = msg;
+    }, 30);
+  }
+  nSel.addEventListener("change", render);
+  polSel.addEventListener("change", render);
+  render();
+  var st = WMX.selfTestResult || WMX.selfTest();
+  self.textContent = st.pass
+    ? "Synthetic and constructed (seed 1219). The engine's " + st.checks.length + " self-checks pass in this browser."
+    : "The engine's self-check did not pass in this browser, so nothing above should be believed.";
+})();
+</script>
+<style>
+  #gulp2-fit .sql-code { border: 1px solid var(--hairline); border-radius: 8px; max-width: 24rem; }
+  #gulp2-fit table.sql-table { margin: .6rem 0 .2rem; font-size: .85rem; }
+</style>
+</body>
+</html>

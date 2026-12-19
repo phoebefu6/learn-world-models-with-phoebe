@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Practitioner session 10 of 10. The Gullhaven bench: a world model learned from a constructed container yard's movement logs plans tractor routes in your browser. Small log 10.0 percent real success, bigger log 23.3, with replanning 58.3, with an ensemble 86.7. Log only the old depot route and the model imagines 100 percent while the yard delivers 41.7; flip the crosswind and 86.7 imagined becomes 45.0 real. Synthetic and declared so.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="The Gullhaven bench - learn world models with phoebe">
+<meta property="og:description" content="Practitioner session 10 of 10. Log, learn, imagine, drive: every rung computed live, with imagined success next to real success. Plus two levers that make it worse and a button that breaks it.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/courses/p10-the-gullhaven-bench.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The Gullhaven bench - learn world models with phoebe">
+<meta name="twitter:description" content="A model learned from logs plans routes through a constructed yard. Watch imagined success and real success part ways.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Practitioner session 10 · The Gullhaven bench - learn world models with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=2">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-world-models-with-phoebe</a> / Practitioner session 10 of 10</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn World Models with Phoebe · Practitioner session 10 of 10</div>
+    <h1>The Gullhaven <span class="accent">bench</span></h1>
+    <p class="sub">Everything from the practitioner track on one bench. Gullhaven Freight Yard, a constructed container yard, has months of tractor movement logs. In your browser the bench logs moves, learns a world model from them, plans routes inside that model, and then drives the plans through the true yard, so every rung prints two numbers side by side: how often the model imagined the route would work, and how often it really did. Then you log only the old depot route and watch the model stay confident about a lane it has never seen, plan too far ahead without looking, and flip the crosswind after the model was learned. Everything here is synthetic, declared on the widget, and computed in the page.</p>
+    <div class="chip-row">
+      <span class="chip level">🔴 Capstone</span>
+      <span class="chip audience">Practitioners who build and test world models</span>
+      <span class="chip audience">Leads who sign off "the model says it is safe"</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:3">3-18 · Climb the ladder</span>
+      <span class="a3" style="flex:3">18-28 · Levers and break</span>
+      <span class="a4" style="flex:4">28-45 · Build-along and Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ INTRO ============ -->
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>The question Gullhaven has to answer</h2>
+    </div>
+    <p class="lede">Gullhaven Freight Yard (constructed) wants its autonomous yard tractors to stop following one fixed route and start planning their own. The quickest way from the gate to the quay crane runs along a crosswind lane lined with container stacks; a gust there pushes a tractor sideways, and a push into a stack is a collision. The yard's data team proposes a world model: learn how the yard moves from the logs, let a planner try routes inside the model, and only send the tractor once a route looks good in imagination. The operations lead asks one question: when the model says a route will work, how often does it?</p>
+
+    <div class="legend">
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">🔍 Every diagram zooms</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> The whole ladder, computed in front of you on 60 constructed routes. A model learned from 300 random moves gets 10.0 percent of routes to the crane; from 3,000 moves, 23.3 percent; replanning after every move, 58.3; an ensemble of five models that penalises disagreement, 86.7, exactly what it imagined. Two anti-levers: log only the old depot route and the model imagines 100 percent while the yard delivers 41.7, with 51.9 percent of the yard's moves never logged; plan 24 moves ahead and execute without looking, and 1.7 percent arrive. A break button: the crosswind flips to push north after the model was learned, and the same ensemble imagines 86.7 percent while the yard delivers 45.0. Through all of it the one-step accuracy reads 92.8 percent.</p>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What is real and what is constructed<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>Real:</strong> the methods. A count-based model of the next state given the state and the action, learned from logs, in the spirit of the learned model that Sutton (1991) puts at the centre of planning. Planning by random shooting with model-predictive control: sample action sequences, roll them out inside the model, act on the best, replan. An ensemble of bootstrap models whose disagreement is penalised, the idea Chua et al. (2018) use for uncertainty and Yu et al. (2020) and Kidambi et al. (2020) use to keep a planner away from what the data never covered.</p>
+        <p><strong>Constructed, and declared on the widget:</strong> Gullhaven Freight Yard, its 10 by 6 grid, the stacks, the wet patches (a slide of one extra cell with probability 0.50), the crosswind lane (a push south with probability 0.20), the logging policies, every logged move and every route. Nothing here describes a real yard, product or company. In a constructed world the true yard is known, so you can see exactly where the model is wrong.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>The words on the scorecard<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>One-step accuracy.</strong> On 600 fresh moves drawn from the true yard, how often the model's most likely next cell (and crash or no crash) matches what happened.</li>
+          <li><strong>Unseen pairs.</strong> Of the 156 state and action pairs in the yard (39 cells other than the crane, four moves each), the share the log never contains. For those the model falls back to the nominal move: no slide, no gust.</li>
+          <li><strong>Imagined success.</strong> The same planner, driving 60 routes inside the learned model as if it were the yard.</li>
+          <li><strong>Real success.</strong> The same planner driving 60 routes in the true yard: the crane within 40 moves, no collision.</li>
+          <li><strong>The gap.</strong> Imagined minus real, in percentage points. A model you can plan with keeps it near zero.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 1 ============ -->
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers the whole ladder, live</span>
+      <h2>Climb the ladder on the same sixty routes</h2>
+      <span class="tag concept">15 min live</span>
+    </div>
+    <p class="lede">The figure is the yard and the four steps the engine runs for every rung. The lane is the short way to the crane and the risky one: a gust in the upper lane row pushes a tractor into the lower row, and a gust in the lower row pushes it into the stacks. The old depot route goes the long way, along the wet south row and up the east edge.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn map of the constructed Gullhaven yard, 10 cells by 6. Gate S at the west end of a two-row crosswind lane; container stacks line the lane above and below; the quay crane G is top right; two wet cells on the south row. Arrows show the crosswind pushing south with probability 0.20 and wet cells sliding one extra cell with probability 0.50. On the right the bench pipeline: log moves, count next states, imagine 64 plans and act on the best, then drive the true yard and compare imagined with real success, in coral.">
+        <defs>
+          <filter id="gulp10aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="41" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp10aHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp10aAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp10aH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp10aL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp10aS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp10aK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gulp10aA { font: 700 11px Inter, sans-serif; fill: #046B90; }
+          .gulp10aC { font: 800 12px Inter, sans-serif; fill: #034A64; }
+          .gulp10aN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <text class="gulp10aH" x="30" y="30">GULLHAVEN YARD, 10 BY 6 (CONSTRUCTED)</text>
+        <text class="gulp10aH" x="470" y="30">WHAT EVERY RUNG RUNS</text>
+
+        <g filter="url(#gulp10aSk)" fill="none" stroke="#0E2530" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <!-- row 0: stacks x0-3, open x4-8, crane x9 -->
+          <rect x="30" y="48" width="31" height="31" rx="3" fill="url(#gulp10aHc)"/>
+          <rect x="64" y="48" width="31" height="31" rx="3" fill="url(#gulp10aHc)"/>
+          <rect x="98" y="48" width="31" height="31" rx="3" fill="url(#gulp10aHc)"/>
+          <rect x="132" y="48" width="31" height="31" rx="3" fill="url(#gulp10aHc)"/>
+          <rect x="166" y="48" width="31" height="31" rx="3" fill="#FFFFFF"/>
+          <rect x="200" y="48" width="31" height="31" rx="3" fill="#FFFFFF"/>
+          <rect x="234" y="48" width="31" height="31" rx="3" fill="#FFFFFF"/>
+          <rect x="268" y="48" width="31" height="31" rx="3" fill="#FFFFFF"/>
+          <rect x="302" y="48" width="31" height="31" rx="3" fill="#FFFFFF"/>
+          <rect x="336" y="48" width="31" height="31" rx="3" fill="#FFFFFF"/>
+          <!-- row 1 -->
+          <rect x="30" y="82" width="31" height="31" rx="3" fill="url(#gulp10aHc)"/>
+          <rect x="64" y="82" width="31" height="31" rx="3" fill="url(#gulp10aHc)"/>
+          <rect x="98" y="82" width="31" height="31" rx="3" fill="url(#gulp10aHc)"/>
+          <rect x="132" y="82" width="31" height="31" rx="3" fill="url(#gulp10aHc)"/>
+          <rect x="166" y="82" width="31" height="31" rx="3" fill="#FFFFFF"/>
+          <rect x="200" y="82" width="31" height="31" rx="3" fill="url(#gulp10aHc)"/>
+          <rect x="234" y="82" width="31" height="31" rx="3" fill="url(#gulp10aHc)"/>
+          <rect x="268" y="82" width="31" height="31" rx="3" fill="url(#gulp10aHc)"/>
+          <rect x="302" y="82" width="31" height="31" rx="3" fill="url(#gulp10aHc)"/>
+          <rect x="336" y="82" width="31" height="31" rx="3" fill="#FFFFFF"/>
+          <!-- rows 2-3: the lane -->
+          <rect x="30" y="116" width="31" height="31" rx="3" fill="#FFFFFF"/>
+          <rect x="64" y="116" width="268" height="65" rx="4" fill="#EAF5F9"/>
+          <rect x="336" y="116" width="31" height="31" rx="3" fill="#FFFFFF"/>
+          <rect x="30" y="150" width="31" height="31" rx="3" fill="#FFFFFF"/>
+          <rect x="336" y="150" width="31" height="31" rx="3" fill="#FFFFFF"/>
+          <!-- row 4 -->
+          <rect x="30" y="184" width="31" height="31" rx="3" fill="#FFFFFF"/>
+          <rect x="64" y="184" width="268" height="31" rx="3" fill="url(#gulp10aHc)"/>
+          <rect x="336" y="184" width="31" height="31" rx="3" fill="#FFFFFF"/>
+          <!-- row 5 -->
+          <rect x="30" y="218" width="133" height="31" rx="3" fill="#FFFFFF"/>
+          <rect x="166" y="218" width="65" height="31" rx="3" fill="#B5DDEB"/>
+          <rect x="234" y="218" width="133" height="31" rx="3" fill="#FFFFFF"/>
+          <!-- crosswind arrows, right of the yard -->
+          <path d="M384 120 L384 176" marker-end="url(#gulp10aAr)"/>
+          <!-- pipeline -->
+          <rect x="470" y="48" width="380" height="38" rx="8" transform="rotate(-0.3 660 67)" fill="#FFFFFF"/>
+          <rect x="470" y="102" width="380" height="38" rx="8" transform="rotate(0.3 660 121)" fill="#EAF5F9"/>
+          <rect x="470" y="156" width="380" height="38" rx="8" transform="rotate(-0.3 660 175)" fill="#FFFFFF"/>
+          <rect x="470" y="210" width="380" height="38" rx="8" transform="rotate(0.3 660 229)" fill="#E8835F"/>
+          <path d="M660 88 L660 99" marker-end="url(#gulp10aAr)"/>
+          <path d="M660 142 L660 153" marker-end="url(#gulp10aAr)"/>
+          <path d="M660 196 L660 207" marker-end="url(#gulp10aAr)"/>
+          <!-- doodle: a tractor -->
+          <rect x="806" y="262" width="34" height="16" rx="3" fill="#FFFFFF"/>
+          <circle cx="813" cy="282" r="4" fill="#FFFFFF"/>
+          <circle cx="833" cy="282" r="4" fill="#FFFFFF"/>
+        </g>
+
+        <text class="gulp10aC" x="40" y="136">S</text>
+        <text class="gulp10aC" x="346" y="68">G</text>
+        <text class="gulp10aA" x="146" y="152">the crosswind lane</text>
+        <text class="gulp10aK" x="176" y="238">wet</text>
+        <text class="gulp10aK" x="74" y="204">stacks</text>
+        <text class="gulp10aS" x="394" y="144">gust</text>
+        <text class="gulp10aS" x="394" y="158">p 0.20</text>
+        <text class="gulp10aS" x="30" y="268">S gate, G quay crane. Wet: slide one extra cell, p 0.50.</text>
+
+        <text class="gulp10aL" x="486" y="72">1 · Log N moves with a logging policy</text>
+        <text class="gulp10aL" x="486" y="126">2 · Count next cell and crash, per cell and move</text>
+        <text class="gulp10aL" x="486" y="180">3 · Imagine 64 plans of 8 moves; act on the best</text>
+        <text class="gulp10aL" x="486" y="234">4 · Drive the true yard; compare with imagined</text>
+
+        <text class="gulp10aN" x="30" y="304">Unseen pairs fall back to the nominal move: no slide, no gust. That one line is where most of the trouble starts.</text>
+        <text class="gulp10aN" x="30" y="322">A route succeeds if the tractor reaches G within 40 moves with no collision. Shortest route: 11 moves.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral step is the one most teams skip: driving the same planner in the true yard and in its own imagination, and putting the two numbers side by side.</figcaption>
+    </figure>
+
+    <div class="wk" id="gulp10-bench">
+      <div class="wk-head">
+        <b>Live</b>
+        <span class="wk-hint">Synthetic and constructed, declared here: Gullhaven yard, 10 by 6 cells, gate S, quay crane G, stacks lining a two-row crosswind lane (a push south with probability 0.20), two wet cells on the south row (a slide of one extra cell with probability 0.50). Random logs start at random cells, 20 moves each; the habitual log follows the old depot route with 10 percent random moves. Real: the count model, the nominal fallback, random shooting with 64 sequences of 8 moves and 3 imagined rollouts each, replanning, the bootstrap ensemble and its disagreement penalty, 60 seeded routes in the true yard and 60 in the model. At the canon settings the table prints the canon figures.</span>
+      </div>
+      <div class="wk-body">
+        <label class="sql-label" for="gulp10-seed">Seed for the constructed yard</label>
+        <select class="sql-code" id="gulp10-seed">
+          <option value="1219" selected>1219, the canon</option>
+          <option value="7">7</option>
+          <option value="42">42</option>
+          <option value="2026">2026</option>
+        </select>
+        <div class="gulp10-grid">
+          <div><label class="sql-label" for="gulp10-n">Logged moves</label>
+          <select class="sql-code" id="gulp10-n"><option value="300">300</option><option value="1000">1,000</option><option value="3000" selected>3,000</option><option value="10000">10,000</option></select></div>
+          <div><label class="sql-label" for="gulp10-pol">Logging policy</label>
+          <select class="sql-code" id="gulp10-pol"><option value="random" selected>random moves from random cells</option><option value="habit">habitual: the old depot route</option></select></div>
+          <div><label class="sql-label" for="gulp10-ens">Ensemble size</label>
+          <select class="sql-code" id="gulp10-ens"><option value="1">1, a single model</option><option value="3">3</option><option value="5" selected>5</option></select></div>
+          <div><label class="sql-label" for="gulp10-rep">Replanning</label>
+          <select class="sql-code" id="gulp10-rep"><option value="on" selected>after every move</option><option value="off">execute the whole plan first</option></select></div>
+          <div><label class="sql-label" for="gulp10-h">Imagination horizon</label>
+          <select class="sql-code" id="gulp10-h"><option value="8" selected>8 moves</option><option value="24">24 moves</option></select></div>
+        </div>
+        <div class="gulp10-btns">
+          <button class="btn primary" id="gulp10-habit" type="button">Log only the depot route</button>
+          <button class="btn" id="gulp10-long" type="button">Plan 24 ahead, no replanning</button>
+          <button class="btn" id="gulp10-flip" type="button">Flip the crosswind</button>
+          <button class="btn" id="gulp10-reset" type="button">Back to the canon settings</button>
+        </div>
+        <div id="gulp10-out"></div>
+        <div id="gulp10-card"></div>
+        <p class="sql-note" id="gulp10-verdict">...</p>
+      </div>
+      <div class="wk-foot" id="gulp10-self">...</div>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>The five runs worth doing first<span class="mini">6 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>Read the ladder.</strong> Real success 10.0, 23.3, 58.3, 86.7 percent. Each rung adds one thing: more logs, then replanning, then an ensemble. The biggest single jump is replanning, not data.</li>
+          <li><strong>Read the one-step column.</strong> 90.7 percent on the small log, then 92.8 on every rung after it. The number a model card would print barely moves while real success climbs from 23.3 to 86.7: one-step accuracy does not measure whether you can plan with the model.</li>
+          <li><strong>Read the gap.</strong> Imagined minus real is +6.7, -1.7, +10.0 and 0.0 points up the ladder. With an honest model and a planner that keeps looking, imagination and the yard agree.</li>
+          <li><strong>Read the crashes.</strong> 90.0, 76.7, 41.7, 13.3 percent of routes end in a collision. The ensemble does not drive faster; it drives around the cells where its members disagree (13.1 moves a route against 11.9).</li>
+          <li><strong>Try seeds 7, 42 and 2026.</strong> Replanning lands between 56.7 and 63.3 percent, the ensemble between 86.7 and 91.7. Quote the seed-1219 numbers and say "your numbers move with the seed". What holds is the shape.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Why replanning beats more data here<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Without replanning the tractor commits to eight moves at a time. The model knows a gust can push it out of the upper lane row, but a fixed plan cannot react when one does: the next "east" is now in the lower row, and the one after that may be the push into a stack. Replanning after every move is model-predictive control: the plan is a draft, the first move is the only commitment, and each new position is a fresh question to the model. Hafner et al. (2019) plan this way in a learned latent space and replan at every step. Practitioner session 7 builds it by hand.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 2 ============ -->
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers the scorecard and what each rung fixes</span>
+      <h2>Each rung fixes a different column</h2>
+      <span class="tag concept">10 min live</span>
+    </div>
+    <p class="lede">A single accuracy number hides what a world model is for. The scorecard keeps four things apart: does the model predict the next move (one-step accuracy), has the data visited the yard (unseen pairs), does the planner believe its plans (imagined success), and do the plans work (real success). More logs fix the second, replanning and the ensemble fix the last, and nothing on the ladder moves the first very far.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn scorecard for the constructed Gullhaven bench, seed 1219. Columns: one-step accuracy, unseen pairs, imagined success, real success, routes ending in a crash. Small random log: 90.7, 28.2, 16.7, 10.0, 90.0 percent. Bigger random log: 92.8, 0.0, 21.7, 23.3, 76.7. Plus replanning: 92.8, 0.0, 68.3, 58.3, 41.7. Plus ensemble: 92.8, 0.0, 86.7, 86.7, 13.3. Habitual logging: 92.8, 51.9, 100.0, 41.7 in coral, 58.3. Horizon 24 without replanning: 92.8, 0.0, 0.0, 1.7, 98.3. Crosswind flipped: 92.8, 0.0, 86.7, 45.0, 55.0.">
+        <defs>
+          <filter id="gulp10bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="43" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp10bHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp10bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp10bH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp10bL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp10bS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp10bV { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp10bW { font: 800 12px Inter, sans-serif; fill: #FFFFFF; }
+          .gulp10bN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <text class="gulp10bH" x="30" y="30">THE SCORECARD, SEED 1219, 60 ROUTES (CONSTRUCTED)</text>
+        <text class="gulp10bS" x="300" y="58" text-anchor="middle">one-step acc.</text>
+        <text class="gulp10bS" x="414" y="58" text-anchor="middle">unseen pairs</text>
+        <text class="gulp10bS" x="528" y="58" text-anchor="middle">imagined</text>
+        <text class="gulp10bS" x="642" y="58" text-anchor="middle">real</text>
+        <text class="gulp10bS" x="756" y="58" text-anchor="middle">crashes</text>
+
+        <g filter="url(#gulp10bSk)" fill="none" stroke="#0E2530" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="246" y="68" width="108" height="30" rx="4" fill="#FFFFFF"/>
+          <rect x="360" y="68" width="108" height="30" rx="4" fill="url(#gulp10bHc)"/>
+          <rect x="474" y="68" width="108" height="30" rx="4" fill="#FFFFFF"/>
+          <rect x="588" y="68" width="108" height="30" rx="4" fill="#FFFFFF"/>
+          <rect x="702" y="68" width="108" height="30" rx="4" fill="#FFFFFF"/>
+
+          <rect x="246" y="104" width="108" height="30" rx="4" fill="#EAF5F9"/>
+          <rect x="360" y="104" width="108" height="30" rx="4" fill="#EAF5F9"/>
+          <rect x="474" y="104" width="108" height="30" rx="4" fill="#FFFFFF"/>
+          <rect x="588" y="104" width="108" height="30" rx="4" fill="#EAF5F9"/>
+          <rect x="702" y="104" width="108" height="30" rx="4" fill="#FFFFFF"/>
+
+          <rect x="246" y="140" width="108" height="30" rx="4" fill="#EAF5F9"/>
+          <rect x="360" y="140" width="108" height="30" rx="4" fill="#EAF5F9"/>
+          <rect x="474" y="140" width="108" height="30" rx="4" fill="#B5DDEB"/>
+          <rect x="588" y="140" width="108" height="30" rx="4" fill="#B5DDEB"/>
+          <rect x="702" y="140" width="108" height="30" rx="4" fill="#EAF5F9"/>
+
+          <rect x="246" y="176" width="108" height="30" rx="4" fill="#EAF5F9"/>
+          <rect x="360" y="176" width="108" height="30" rx="4" fill="#EAF5F9"/>
+          <rect x="474" y="176" width="108" height="30" rx="4" fill="#B5DDEB"/>
+          <rect x="588" y="176" width="108" height="30" rx="4" fill="#034A64"/>
+          <rect x="702" y="176" width="108" height="30" rx="4" fill="#B5DDEB"/>
+
+          <rect x="246" y="222" width="108" height="30" rx="4" fill="#EAF5F9"/>
+          <rect x="360" y="222" width="108" height="30" rx="4" fill="url(#gulp10bHc)"/>
+          <rect x="474" y="222" width="108" height="30" rx="4" fill="#FFFFFF"/>
+          <rect x="588" y="222" width="108" height="30" rx="4" fill="#E8835F"/>
+          <rect x="702" y="222" width="108" height="30" rx="4" fill="#FFFFFF"/>
+
+          <rect x="246" y="258" width="108" height="30" rx="4" fill="#EAF5F9"/>
+          <rect x="360" y="258" width="108" height="30" rx="4" fill="#EAF5F9"/>
+          <rect x="474" y="258" width="108" height="30" rx="4" fill="#FFFFFF"/>
+          <rect x="588" y="258" width="108" height="30" rx="4" fill="#FFFFFF"/>
+          <rect x="702" y="258" width="108" height="30" rx="4" fill="#FFFFFF"/>
+
+          <rect x="246" y="294" width="108" height="30" rx="4" fill="#EAF5F9"/>
+          <rect x="360" y="294" width="108" height="30" rx="4" fill="#EAF5F9"/>
+          <rect x="474" y="294" width="108" height="30" rx="4" fill="#FFFFFF"/>
+          <rect x="588" y="294" width="108" height="30" rx="4" fill="#FFFFFF"/>
+          <rect x="702" y="294" width="108" height="30" rx="4" fill="#FFFFFF"/>
+          <path d="M30 213 L850 213" stroke-dasharray="4 5" stroke="#4A5F69" stroke-width="1"/>
+        </g>
+
+        <text class="gulp10bL" x="234" y="88" text-anchor="end">1 · Small random log</text>
+        <text class="gulp10bL" x="234" y="124" text-anchor="end">2 · Bigger random log</text>
+        <text class="gulp10bL" x="234" y="160" text-anchor="end">3 · + replanning</text>
+        <text class="gulp10bL" x="234" y="196" text-anchor="end">4 · + ensemble of 5</text>
+        <text class="gulp10bL" x="234" y="242" text-anchor="end">Habitual logging</text>
+        <text class="gulp10bL" x="234" y="278" text-anchor="end">Horizon 24, no replan</text>
+        <text class="gulp10bL" x="234" y="314" text-anchor="end">Crosswind flipped</text>
+
+        <text class="gulp10bV" x="300" y="88" text-anchor="middle">90.7%</text>
+        <text class="gulp10bV" x="414" y="88" text-anchor="middle">28.2%</text>
+        <text class="gulp10bV" x="528" y="88" text-anchor="middle">16.7%</text>
+        <text class="gulp10bV" x="642" y="88" text-anchor="middle">10.0%</text>
+        <text class="gulp10bV" x="756" y="88" text-anchor="middle">90.0%</text>
+        <text class="gulp10bV" x="300" y="124" text-anchor="middle">92.8%</text>
+        <text class="gulp10bV" x="414" y="124" text-anchor="middle">0.0%</text>
+        <text class="gulp10bV" x="528" y="124" text-anchor="middle">21.7%</text>
+        <text class="gulp10bV" x="642" y="124" text-anchor="middle">23.3%</text>
+        <text class="gulp10bV" x="756" y="124" text-anchor="middle">76.7%</text>
+        <text class="gulp10bV" x="300" y="160" text-anchor="middle">92.8%</text>
+        <text class="gulp10bV" x="414" y="160" text-anchor="middle">0.0%</text>
+        <text class="gulp10bV" x="528" y="160" text-anchor="middle">68.3%</text>
+        <text class="gulp10bV" x="642" y="160" text-anchor="middle">58.3%</text>
+        <text class="gulp10bV" x="756" y="160" text-anchor="middle">41.7%</text>
+        <text class="gulp10bV" x="300" y="196" text-anchor="middle">92.8%</text>
+        <text class="gulp10bV" x="414" y="196" text-anchor="middle">0.0%</text>
+        <text class="gulp10bV" x="528" y="196" text-anchor="middle">86.7%</text>
+        <text class="gulp10bW" x="642" y="196" text-anchor="middle">86.7%</text>
+        <text class="gulp10bV" x="756" y="196" text-anchor="middle">13.3%</text>
+        <text class="gulp10bV" x="300" y="242" text-anchor="middle">92.8%</text>
+        <text class="gulp10bV" x="414" y="242" text-anchor="middle">51.9%</text>
+        <text class="gulp10bV" x="528" y="242" text-anchor="middle">100.0%</text>
+        <text class="gulp10bV" x="642" y="242" text-anchor="middle">41.7%</text>
+        <text class="gulp10bV" x="756" y="242" text-anchor="middle">58.3%</text>
+        <text class="gulp10bV" x="300" y="278" text-anchor="middle">92.8%</text>
+        <text class="gulp10bV" x="414" y="278" text-anchor="middle">0.0%</text>
+        <text class="gulp10bV" x="528" y="278" text-anchor="middle">0.0%</text>
+        <text class="gulp10bV" x="642" y="278" text-anchor="middle">1.7%</text>
+        <text class="gulp10bV" x="756" y="278" text-anchor="middle">98.3%</text>
+        <text class="gulp10bV" x="300" y="314" text-anchor="middle">92.8%</text>
+        <text class="gulp10bV" x="414" y="314" text-anchor="middle">0.0%</text>
+        <text class="gulp10bV" x="528" y="314" text-anchor="middle">86.7%</text>
+        <text class="gulp10bV" x="642" y="314" text-anchor="middle">45.0%</text>
+        <text class="gulp10bV" x="756" y="314" text-anchor="middle">55.0%</text>
+
+        <text class="gulp10bN" x="30" y="348">Above the dashed line the ladder; below it two anti-levers and the break. The one-step column hardly moves in any row,</text>
+        <text class="gulp10bN" x="30" y="366">while real success runs from 1.7 to 86.7 percent. Hachure: where the data has holes. Deep: the best real number.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral cell is the headline: a model that never saw the lane imagines every route works, and fewer than half do.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Reading the five columns<span class="mini">5 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>One-step accuracy is nearly flat.</strong> 92.8 percent on every row from rung 2 down, including the habitual log with half the yard unseen and the flipped yard. On 600 uniformly drawn moves, the nominal fallback is right about as often as a learned count, because most moves in most cells go where they are pointed. The number is honest; it just answers a different question from the one the operations lead asked.</p>
+        <p><strong>Unseen pairs is the coverage column.</strong> 28.2 percent of the yard's state and action pairs are missing from 300 random moves, none from 3,000, and 51.9 percent from 3,000 moves of the depot route. Practitioner session 3 is about that column.</p>
+        <p><strong>Imagined and real belong together.</strong> On the ladder they stay within 10 points. Below the line they come apart by 58.3 and 41.7 points: the model is confident about places it never saw, or about a yard that has since changed.</p>
+        <p><strong>Crashes are the cost of being wrong.</strong> A failed route here is not a wrong row in a table: it is a tractor in a container stack. Leader session 5 is about why that changes the playbook.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Why the ensemble matches its imagination<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Each of the five models is fitted to a bootstrap resample of the 3,000 logged moves, so they agree where the data is thick and differ where it is thin. The planner scores each candidate plan by the members' mean minus half their spread, so a plan that only works in some members loses. Chua et al. (2018) use an ensemble of probabilistic models for the same reason: to keep the planner honest about what the model does not know. Where nobody logged anything, each member makes its own guess, as untrained networks do away from their data; practitioner session 8 asks what happens when they all guess the same way.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 3 ============ -->
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers the anti-levers and the break button</span>
+      <h2>Two levers that make it worse, and a button that breaks it</h2>
+      <span class="tag concept">10 min live</span>
+    </div>
+    <p class="lede">A bench that can only report good news is not a bench. The first anti-lever changes only the logs: the same 3,000 moves, but from the old depot route. The second changes only the planner: look 24 moves ahead and drive the whole plan without looking again. The break button changes only the yard: after the model was learned, the crosswind turns and pushes north.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three hand drawn panels of imagined against real success, seed 1219. Habitual logging: imagined 100.0 percent, real 41.7, a gap of 58.3 points; 51.9 percent of pairs never logged. Horizon 24 without replanning: imagined 0.0, real 1.7; 98.3 percent of routes crash. Crosswind flipped after learning: imagined 86.7, real 45.0, a gap of 41.7 points; the one-step accuracy still reads 92.8 percent.">
+        <defs>
+          <filter id="gulp10cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="47" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp10cHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp10cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp10cH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp10cL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp10cS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp10cV { font: 800 14px Inter, sans-serif; fill: #034A64; }
+          .gulp10cB { font: 800 12px Inter, sans-serif; fill: #991B1B; }
+          .gulp10cN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gulp10cSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="28" y="34" width="264" height="276" rx="12" transform="rotate(-0.3 160 172)" fill="#FEF2F2" stroke="#FCA5A5"/>
+          <rect x="308" y="34" width="264" height="276" rx="12" transform="rotate(0.3 440 172)" fill="#FFFFFF"/>
+          <rect x="588" y="34" width="264" height="276" rx="12" transform="rotate(-0.3 720 172)" fill="#FFFFFF"/>
+          <path d="M50 260 L270 260"/>
+          <path d="M330 260 L550 260"/>
+          <path d="M610 260 L830 260"/>
+          <rect x="80" y="110" width="60" height="150" rx="3" fill="url(#gulp10cHc)"/>
+          <rect x="170" y="197" width="60" height="63" rx="3" fill="#E8835F"/>
+          <rect x="450" y="257" width="60" height="3" rx="1" fill="#046B90"/>
+          <rect x="640" y="130" width="60" height="130" rx="3" fill="url(#gulp10cHc)"/>
+          <rect x="730" y="193" width="60" height="67" rx="3" fill="#046B90"/>
+        </g>
+
+        <text class="gulp10cH" x="40" y="54">LOG ONLY THE DEPOT ROUTE</text>
+        <text class="gulp10cH" x="320" y="54">PLAN 24 AHEAD, DON'T LOOK</text>
+        <text class="gulp10cH" x="600" y="54">CROSSWIND FLIPS NORTH</text>
+        <text class="gulp10cS" x="40" y="72">51.9% of pairs never logged</text>
+        <text class="gulp10cS" x="320" y="72">one-step accuracy still 92.8%</text>
+        <text class="gulp10cS" x="600" y="72">after the model was learned</text>
+
+        <text class="gulp10cV" x="86" y="102">100.0%</text>
+        <text class="gulp10cV" x="176" y="189">41.7%</text>
+        <text class="gulp10cV" x="366" y="250">0.0%</text>
+        <text class="gulp10cV" x="458" y="248">1.7%</text>
+        <text class="gulp10cV" x="648" y="122">86.7%</text>
+        <text class="gulp10cV" x="736" y="185">45.0%</text>
+
+        <text class="gulp10cS" x="84" y="278">imagined</text>
+        <text class="gulp10cS" x="186" y="278">real</text>
+        <text class="gulp10cS" x="364" y="278">imagined</text>
+        <text class="gulp10cS" x="466" y="278">real</text>
+        <text class="gulp10cS" x="644" y="278">imagined</text>
+        <text class="gulp10cS" x="746" y="278">real</text>
+
+        <text class="gulp10cB" x="40" y="298">gap 58.3 points</text>
+        <text class="gulp10cB" x="320" y="298">98.3% of routes crash</text>
+        <text class="gulp10cB" x="600" y="298">gap 41.7 points</text>
+
+        <text class="gulp10cN" x="30" y="334">All computed by the bench, seed 1219. Hachure: success the model imagined. Coral and cyan: success the yard delivered.</text>
+        <text class="gulp10cN" x="30" y="352">The left and right panels fail the same way: confident imagination about a yard the data does not describe.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the anti-lever and the break both open a gap that one-step accuracy never shows; only driving the yard and comparing does.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What the habitual log teaches<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Press "Log only the depot route". The same 3,000 moves now come from tractors driving the old route along the south row and up the east edge, with 10 percent random moves. The lane, the short way, is almost never logged: 51.9 percent of the yard's state and action pairs are unseen. For those the model falls back to the nominal move, which knows nothing about gusts, so in imagination the lane is a clean eleven-move run. Imagined success: 100.0 percent. Real: 41.7, with 58.3 percent of routes ending in a stack.</p>
+        <p>This is model exploitation: the planner did exactly its job and found the cheapest route through the model, and the cheapest route ran through the part of the model nobody had checked. Yu et al. (2020) penalise the planner by the model's uncertainty, and Kidambi et al. (2020) plan inside a deliberately pessimistic model, for exactly this reason. Practitioner session 8 is about it.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>What the long horizon teaches<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Press "Plan 24 ahead, no replanning". The model is the good one from rung 2, but every slip in a 24-move plan carries into every later move, and nobody looks again. 98.3 percent of routes crash, after 6.8 moves on average. Imagined success is 0.0 here too: an honest model predicts that a long plan driven blind fails. Two things go wrong at once and both are real: random shooting cannot search 24-move plans well, and a stochastic yard punishes any fixed sequence. Lambert et al. (2022) study how one-step errors compound over long rollouts; practitioner session 6 measures it on the patrol loop.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>What the break button teaches<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Press "Flip the crosswind". The yard now pushes north, into the stacks above the upper lane row, the row the model had learned was the safe one. The ensemble still imagines 86.7 percent; the yard delivers 45.0. One-step accuracy, scored on 600 fresh moves from the flipped yard, still reads 92.8 percent: the model's most likely prediction in the lane is "no gust", and that stays right four times in five whichever way the wind blows. The change lives in the rare moves that decide a route. The widget names the cause and the fix: the world changed after the model was fitted, and what catches it is monitoring the imagined-against-real gap on live routes, or checking the model's predicted probabilities (how often, and which way, it expects a push) against what the yard now does. Practitioner session 9 turns this into a routine.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ BUILD-ALONG ============ -->
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Write Gullhaven's model readiness note from the bench</h2>
+      <span class="tag demo">★ 17 min · everyone builds</span>
+    </div>
+    <p class="lede">You will produce the paragraph an operations lead can sign before tractors plan their own routes: how well the model predicts, how much of the yard the data covered, how imagination compares with the yard, and what would break it. The figure shows why both success numbers go in the note: up the ladder they converge, and the note is only safe when they do.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn line chart of imagined and real success up the ladder, seed 1219. Small random log: imagined 16.7, real 10.0 percent. Bigger random log: 21.7 and 23.3. Plus replanning: 68.3 and 58.3. Plus ensemble: 86.7 and 86.7, the coral point where the two lines meet.">
+        <defs>
+          <filter id="gulp10dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="53" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulp10dHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulp10dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulp10dH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp10dL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulp10dS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulp10dA { font: 700 11px Inter, sans-serif; fill: #046B90; }
+          .gulp10dN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <text class="gulp10dH" x="30" y="30">IMAGINED AND REAL SUCCESS UP THE LADDER (CONSTRUCTED)</text>
+        <text class="gulp10dA" x="130" y="58" text-anchor="end">100%</text>
+        <text class="gulp10dA" x="130" y="216" text-anchor="end">0%</text>
+
+        <g filter="url(#gulp10dSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M140 212 L800 212"/>
+          <path d="M140 52 L800 52" stroke-dasharray="3 6" stroke="#C3D4DB"/>
+          <path d="M210 185 L390 177 L570 103 L750 73" stroke="#4A5F69" stroke-dasharray="7 5"/>
+          <path d="M210 196 L390 175 L570 119 L750 73" stroke="#046B90" stroke-width="2.6"/>
+          <circle cx="210" cy="196" r="5" fill="#046B90"/>
+          <circle cx="390" cy="175" r="5" fill="#046B90"/>
+          <circle cx="570" cy="119" r="5" fill="#046B90"/>
+          <circle cx="750" cy="73" r="8" fill="#E8835F"/>
+        </g>
+
+        <text class="gulp10dL" x="186" y="166">16.7 / 10.0</text>
+        <text class="gulp10dL" x="366" y="158">21.7 / 23.3</text>
+        <text class="gulp10dL" x="546" y="88">68.3 / 58.3</text>
+        <text class="gulp10dL" x="690" y="62">86.7 / 86.7</text>
+        <text class="gulp10dA" x="210" y="232" text-anchor="middle">small log</text>
+        <text class="gulp10dA" x="390" y="232" text-anchor="middle">bigger log</text>
+        <text class="gulp10dA" x="570" y="232" text-anchor="middle">+ replanning</text>
+        <text class="gulp10dA" x="750" y="232" text-anchor="middle">+ ensemble</text>
+
+        <text class="gulp10dN" x="30" y="264">Labels read imagined / real, percent of 60 routes. Dashed: imagined. Solid: real. Seed 1219; other seeds</text>
+        <text class="gulp10dN" x="30" y="282">put the ensemble at 86.7 to 91.7 percent. The note is safe to sign only where the two lines meet.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral point is the only rung where the model's own forecast of success can be taken at its word.</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step"><div>
+        <h4>Run the canon and copy the ensemble row</h4>
+        <p>Leave the settings alone. Write down one-step accuracy, unseen pairs, imagined and real success, and crashes.</p>
+        <div class="prompt-box good"><span class="label">Your line 1</span>Model: count-based, 3,000 random logged moves, ensemble of 5 with a disagreement penalty, replanning every move. One-step accuracy 92.8%; 0.0% of the yard's 156 state and action pairs unseen.</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Add imagination against the yard</h4>
+        <p>Name both success numbers and the crash rate on the same 60 routes.</p>
+        <div class="prompt-box good"><span class="label">Your line 2</span>Routes: imagined 86.7%, real 86.7% on 60 constructed routes (seed 1219); 13.3% of routes end in a collision. Gap 0.0 points.</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Say what moved each number</h4>
+        <p>Compare with rungs 1 to 3 and name which step fixed which column.</p>
+        <div class="prompt-box good"><span class="label">Your line 3</span>More logs removed the unseen pairs (28.2% to 0.0%) but real success only reached 23.3%. Replanning took it to 58.3%; the ensemble to 86.7%. One-step accuracy stayed at 92.8% throughout and is not the release metric.</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Say what would break it</h4>
+        <p>Press both anti-levers and the break button, and write the three dependencies you saw.</p>
+        <div class="prompt-box good"><span class="label">Your line 4</span>Depends on coverage: logs from the depot route alone leave 51.9% of pairs unseen; imagined 100.0%, real 41.7%. Depends on replanning: 24 moves blind, 1.7%. Depends on a stable yard: crosswind flipped, imagined 86.7%, real 45.0%; watch the imagined-against-real gap weekly.</div>
+      </div></div>
+      <div class="step"><div>
+        <h4>Change the seed and rewrite line 2</h4>
+        <p>Pick seed 7. Rewrite line 2 with its numbers (your numbers will differ from the canon). Does the conclusion change? It should not, and if it did, that would be the finding.</p>
+      </div></div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>The habit to keep.</strong> A world model readiness note gives two success numbers, not one: what the model imagined and what the world delivered, on the same routes. Then it names the coverage it relied on and the world it assumed stays the same.</p>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">From rung 2 to rung 4 at Gullhaven (constructed), real success climbs from 23.3 to 86.7 percent while one-step accuracy stays at 92.8. Why?</p>
+      <button class="qopt" type="button">A · The one-step test is broken</button>
+      <button class="qopt" type="button">B · Rungs 3 and 4 change how the model is used (replanning, a disagreement penalty), not what it predicts one move ahead</button>
+      <button class="qopt" type="button">C · The yard got easier</button>
+      <p class="qwhy">The model is the same 3,000-move count model on all three rungs. What improved is planning with it: a fresh plan every move, and a penalty on plans the members disagree about.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">Logging only the depot route, the model imagines 100.0 percent success and the yard delivers 41.7. What happened?</p>
+      <button class="qopt" type="button">A · The planner has a bug</button>
+      <button class="qopt" type="button">B · The model is overfitted to the lane</button>
+      <button class="qopt" type="button">C · The lane was barely logged, so the model fell back to a nominal move with no gusts, and the planner chose the lane because the model said it was clean</button>
+      <p class="qwhy">51.9 percent of the yard's pairs were never logged. The planner found the cheapest route in the model, and it ran through the part nobody had checked: model exploitation.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">After the crosswind flips, one-step accuracy on fresh moves from the new yard still reads 92.8 percent. What would have caught the change?</p>
+      <button class="qopt" type="button">A · Comparing imagined with real success on live routes (86.7 against 45.0), or checking which way the model expects a gust against which way the yard now pushes</button>
+      <button class="qopt" type="button">B · A bigger ensemble</button>
+      <button class="qopt" type="button">C · Nothing; 92.8 percent is high</button>
+      <p class="qwhy">The most likely next cell is still "no gust", so accuracy on the most likely prediction cannot move. The drift lives in the probabilities and in the routes. Practitioner session 9 builds the monitor.</p>
+    </div>
+
+    <div class="quiz-score"></div>
+  </section>
+
+  <!-- ============ HOMEWORK ============ -->
+  <section class="section" id="homework">
+    <div class="section-kicker">
+      <span class="klabel">After the capstone</span>
+      <h2>Homework</h2>
+    </div>
+    <p class="lede">Thirty minutes on the bench, then on your own work.</p>
+    <div class="steps">
+      <div class="step"><div>
+        <h4>Find how much log the lane needs</h4>
+        <p>With replanning on and a single model, step the logged moves through 300, 1,000, 3,000 and 10,000 and record unseen pairs and real success for each. Your numbers will differ by seed; record the seed.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>Ask whether an ensemble rescues the habitual log</h4>
+        <p>Set the logging policy to the depot route and the ensemble to 5. Does the gap close? Write one sentence on why members that each make their own guess where nobody logged anything behave differently from one model with a nominal fallback.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>Write the readiness note for seed 42</h4>
+        <p>Four lines, in the order of the build-along. Compare it with the canon note and mark what changed.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>List your own depot routes</h4>
+        <p>For a system you know, name one way its logs were written by a habit: a fixed route, a default setting, a rule nobody questions. Which states would a model learned from those logs never have seen?</p>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ============ OFFICIAL ============ -->
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Covered tonight</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">The Gullhaven ladder</span><span class="note">Constructed, computed in the page: real success 10.0, 23.3, 58.3, 86.7 percent; one-step 90.7 then 92.8.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Planning with a learned model</span><span class="note">Sutton (1991), Dyna: learning, planning and reacting with a learned model. Reported from the bibliographic record.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Replanning in a learned model</span><span class="note">Hafner et al. (2019), "Learning Latent Dynamics for Planning from Pixels". Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Ensembles for uncertainty</span><span class="note">Chua et al. (2018), "Deep Reinforcement Learning in a Handful of Trials using Probabilistic Dynamics Models". Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Coverage and pessimism</span><span class="note">Yu et al. (2020) and Kidambi et al. (2020), offline model-based learning. Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Compounding error</span><span class="note">Lambert et al. (2022), "Investigating Compounding Prediction Errors in Learned Dynamics Models". Read at source.</span></div>
+      <div class="covered-row"><span class="status pill light">○</span><span class="name">Value learning and Q-learning</span><span class="note">Out of scope; a planned reinforcement learning sibling owns it.</span></div>
+      <div class="covered-row"><span class="status pill light">○</span><span class="name">Road scenario evaluation</span><span class="note">Live in <a href="https://phoebefu6.github.io/learn-autonomous-driving-with-phoebe/">learn autonomous driving</a>.</span></div>
+    </div>
+    <p class="mono">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <!-- ============ CHEAT SHEET ============ -->
+  <section class="section" id="cheatsheet">
+    <div class="section-kicker">
+      <span class="klabel">Take this with you</span>
+      <h2>Cheat sheet</h2>
+    </div>
+    <div class="cheat">
+      <div class="cheat-item"><strong>The ladder.</strong> Real success 10.0, 23.3, 58.3, 86.7 percent (constructed, seed 1219).</div>
+      <div class="cheat-item"><strong>The flat column.</strong> One-step accuracy 92.8% on every rung from 2 on.</div>
+      <div class="cheat-item"><strong>The pair.</strong> Imagined and real success on the same routes, always side by side.</div>
+      <div class="cheat-item"><strong>Anti-lever (a).</strong> Depot-route logs: 51.9% unseen, imagined 100.0, real 41.7.</div>
+      <div class="cheat-item"><strong>Anti-lever (b).</strong> 24 moves without replanning: 1.7% arrive.</div>
+      <div class="cheat-item"><strong>The break.</strong> Crosswind flips: imagined 86.7, real 45.0, one-step still 92.8 on the new yard.</div>
+      <div class="cheat-item"><strong>The note.</strong> Model, coverage, imagined, real; then the coverage and the world it assumes.</div>
+      <div class="cheat-item"><strong>The honest label.</strong> Synthetic, seeded, declared; your numbers move with the seed.</div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p><strong>Back to the leader track.</strong> If you skipped it, leader session 5 draws why the traditional playbook breaks here, mechanism by mechanism.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <div class="wrap">
+      <p>Practitioner session 10 of 10 · learn-world-models-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></p>
+      <nav class="pagenav">
+        <a href="p9-evaluating-and-monitoring-a-world-model.html">← Prev: Evaluating and monitoring a world model</a>
+        <a href="../index.html">Course home →</a>
+      </nav>
+    </div>
+  </footer>
+
+</main>
+
+<script src="../assets/wmx-live.js?v=2"></script>
+<script src="../assets/app.js?v=1"></script>
+<script>
+(function () {
+  if (typeof WMX === "undefined") return;
+  var $ = function (id) { return document.getElementById(id); };
+  var seedSel = $("gulp10-seed"), nSel = $("gulp10-n"), polSel = $("gulp10-pol"), ensSel = $("gulp10-ens"), repSel = $("gulp10-rep"), hSel = $("gulp10-h");
+  var out = $("gulp10-out"), card = $("gulp10-card"), verdict = $("gulp10-verdict"), self = $("gulp10-self");
+  var flip = false;
+  window.WMX_BENCH = { last: null };
+
+  function pct(x) { return (100 * x).toFixed(1) + "%"; }
+  function pts(x) { return (x >= 0 ? "+" : "-") + (100 * Math.abs(x)).toFixed(1); }
+  function settings() {
+    return { seed: Number(seedSel.value), logN: Number(nSel.value), logPolicy: polSel.value, ensemble: Number(ensSel.value), replan: repSel.value === "on", horizon: Number(hSel.value), flip: flip };
+  }
+  function isCanon() {
+    var s = settings();
+    return s.seed === 1219 && s.logN === 3000 && s.logPolicy === "random" && s.ensemble === 5 && s.replan && s.horizon === 8 && !flip;
+  }
+  function row(label, r, cls) {
+    return "<tr" + (cls ? ' class="' + cls + '"' : "") + "><td>" + label + "</td><td>" + pct(r.oneStep) + "</td><td>" + pct(r.unseen) + "</td><td>" + pct(r.imagined) + "</td><td><b>" + pct(r.real) + "</b></td><td>" + pts(r.gap) + "</td><td>" + pct(r.collisions) + "</td></tr>";
+  }
+  function yard(s) {
+    var log = WMX.makeLog(s.seed, s.logN, s.logPolicy), visits = [], i, x, y;
+    for (i = 0; i < WMX.MAP.length * 10; i++) visits.push(0);
+    log.forEach(function (r) { visits[r[0]]++; });
+    var h = '<table class="gulp10-yard" aria-label="Logged moves per cell of the constructed yard"><tbody>';
+    for (y = 0; y < WMX.MAP.length; y++) {
+      h += "<tr>";
+      for (x = 0; x < 10; x++) {
+        var c = y * 10 + x, ch = WMX.MAP[y].charAt(x);
+        if (ch === "#") { h += '<td class="gulp10-stack">stack</td>'; continue; }
+        var label = c === WMX.START ? "S " : c === WMX.GOAL ? "G " : "";
+        var cls = c === WMX.GOAL ? "gulp10-goal" : visits[c] === 0 ? "gulp10-none" : (WMX.GUST[c] ? "gulp10-lane" : "");
+        h += "<td" + (cls ? ' class="' + cls + '"' : "") + ">" + label + visits[c] + "</td>";
+      }
+      h += "</tr>";
+    }
+    return h + "</tbody></table>";
+  }
+
+  function render() {
+    out.innerHTML = '<p class="sql-note">Logging, learning, imagining and driving 60 routes in your browser...</p>';
+    setTimeout(function () {
+      var s = settings();
+      var L = WMX.ladder({ seed: s.seed });
+      var you = WMX.run(s);
+      window.WMX_BENCH.last = { ladder: L, custom: you };
+      var html = '<table class="sql-table"><thead><tr><th>Rung</th><th>One-step acc.</th><th>Unseen pairs</th><th>Imagined</th><th>Real</th><th>Gap, pts</th><th>Crashes</th></tr></thead><tbody>';
+      L.rungs.forEach(function (r, i) { html += row((i + 1) + " · " + r.label, r); });
+      var desc = s.logN.toLocaleString("en-US") + " moves, " + (s.logPolicy === "habit" ? "depot route" : "random") + ", ensemble " + s.ensemble + ", " + (s.replan ? "replanning" : "no replanning") + ", horizon " + s.horizon + (flip ? ", crosswind flipped" : "");
+      html += row("Your setting", you, "gulp10-you");
+      html += "</tbody></table>";
+      html += '<p class="sql-note">Your setting: ' + desc + ". " + (isCanon() ? "The canon settings: your row matches rung 4." : "Not the canon settings: your numbers will differ from the figures in the prose.") + " Slides " + you.slides.toFixed(2) + " and gusts " + you.gusts.toFixed(2) + " per route in the true yard; " + you.moves.toFixed(1) + " moves per route.</p>";
+      out.innerHTML = html;
+      card.innerHTML = '<p class="sql-note">Where your log went: logged moves starting in each cell (coral: never logged; stacks are blocked).</p>' + yard(s);
+
+      var msg = "Your setting: the model imagined " + pct(you.imagined) + " of routes would reach the crane; the true yard delivered " + pct(you.real) + " (" + pct(you.collisions) + " crashed). One-step accuracy " + pct(you.oneStep) + ", unseen pairs " + pct(you.unseen) + ".";
+      if (s.logPolicy === "habit") msg += " Cause to check first: coverage. The logs follow the old depot route, so the lane is barely logged and the model falls back to a nominal move with no gusts there; the planner exploits that hole.";
+      if (!s.replan && s.horizon === 24) msg += " Cause: a 24-move plan driven without replanning. Every slip compounds and nobody looks again.";
+      else if (!s.replan) msg += " The plan is executed 8 moves at a time; a gust in between is never answered.";
+      if (flip) msg += " Cause: the world changed. The crosswind now pushes north, after the model was learned; the model is stale, and one-step accuracy on the new yard cannot see it because the most likely move is still \"no gust\". Watch the imagined-against-real gap on live routes (practitioner session 9).";
+      if (you.gap > 0.15 && s.logPolicy !== "habit" && !flip) msg += " The gap is large: do not sign a readiness note on this setting.";
+      verdict.textContent = msg;
+    }, 20);
+  }
+
+  function canon() { seedSel.value = "1219"; nSel.value = "3000"; polSel.value = "random"; ensSel.value = "5"; repSel.value = "on"; hSel.value = "8"; flip = false; }
+  $("gulp10-habit").addEventListener("click", function () { canon(); polSel.value = "habit"; ensSel.value = "1"; render(); });
+  $("gulp10-long").addEventListener("click", function () { canon(); ensSel.value = "1"; repSel.value = "off"; hSel.value = "24"; render(); });
+  $("gulp10-flip").addEventListener("click", function () { canon(); flip = true; render(); });
+  $("gulp10-reset").addEventListener("click", function () { canon(); render(); });
+  [seedSel, nSel, polSel, ensSel, repSel, hSel].forEach(function (el) { el.addEventListener("change", render); });
+
+  var st = WMX.selfTestResult || WMX.selfTest();
+  var faults = WMX.FAULTS.filter(function (f) { return !WMX.selfTest(f).pass; }).length;
+  self.textContent = st.pass
+    ? "The engine's " + st.checks.length + " self-checks pass in this browser, and " + faults + " of " + WMX.FAULTS.length + " planted faults make a check fail, as they should. Synthetic: Gullhaven yard and every logged move are constructed."
+    : "The engine's self-check did not pass in this browser, so nothing above should be believed.";
+  render();
+})();
+</script>
+<style>
+  #gulp10-bench .sql-code { border: 1px solid var(--hairline); border-radius: 8px; max-width: 24rem; }
+  #gulp10-bench .gulp10-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .2rem .9rem; margin-top: .4rem; }
+  #gulp10-bench .gulp10-grid .sql-code { width: 100%; }
+  #gulp10-bench table.sql-table { margin: .6rem 0 .2rem; font-size: .78rem; }
+  #gulp10-bench table.sql-table td:first-child { min-width: 9rem; }
+  #gulp10-bench .gulp10-btns { display: flex; flex-wrap: wrap; gap: .5rem; margin: .7rem 0 .3rem; }
+  #gulp10-bench tr.gulp10-you td { background: var(--amber-50); }
+  #gulp10-bench #gulp10-out, #gulp10-bench #gulp10-card { overflow-x: auto; }
+  #gulp10-bench table.gulp10-yard { border-collapse: separate; border-spacing: 3px; margin: .4rem 0; font-size: .72rem; }
+  #gulp10-bench table.gulp10-yard td { width: 3.1rem; height: 2rem; text-align: center; background: #fff; border: 1px solid var(--hairline); border-radius: 4px; color: var(--ink); }
+  #gulp10-bench table.gulp10-yard td.gulp10-stack { background: var(--indigo-50); color: var(--muted); }
+  #gulp10-bench table.gulp10-yard td.gulp10-lane { background: var(--indigo-soft); }
+  #gulp10-bench table.gulp10-yard td.gulp10-none { background: var(--amber-50); color: var(--amber-ink-text); font-weight: 700; }
+  #gulp10-bench table.gulp10-yard td.gulp10-goal { background: var(--indigo-deep); color: #fff; font-weight: 700; }
+</style>
+</body>
+</html>

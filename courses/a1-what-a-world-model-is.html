@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Leader session 1 of 6. A world model predicts what happens next in a world if you take an action, so a planner can try things in imagination before trying them for real. Gullhaven Freight Yard, a constructed container yard, shows what that is worth: with good logs and a careful planner the model imagined 86.7 percent of routes would work and 86.7 did; with logs from one habitual route it imagined 100 and 41.7 did.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="What a world model is - learn world models with phoebe">
+<meta property="og:description" content="Leader session 1 of 6. State, action, next state; imagination; and five questions to put to any world model before anyone acts on what it imagines.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/courses/a1-what-a-world-model-is.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="What a world model is - learn world models with phoebe">
+<meta name="twitter:description" content="A model that learned how a world moves is only as good as the parts of the world its data visited.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Leader session 1 · What a world model is - learn world models with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=2">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-world-models-with-phoebe</a> / Leader session 1 of 6</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn World Models with Phoebe · Leader session 1 of 6</div>
+    <h1>What a world <span class="accent">model</span> is</h1>
+    <p class="sub">A dashboard tells you what happened. A world model tells you what would happen next if you did something: given the state of a world and an action, it predicts the next state, so a planner can try a thousand things in imagination before trying one for real. Gullhaven Freight Yard, a constructed container yard whose autonomous tractors route between container stacks, is the case for all sixteen sessions; every Gullhaven number is generated in the page, not observed. Tonight is what a world model is, why imagination is only as good as the data behind it, and five questions to put to any world model before anyone acts on what it imagines. Nothing here is investment advice or a view on any company.</p>
+    <div class="chip-row">
+      <span class="chip level">🟢 Foundations</span>
+      <span class="chip audience">Leaders who fund or approve a world model</span>
+      <span class="chip audience">Data people arriving from the warehouse</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:3">3-18 · Predict, imagine, act</span>
+      <span class="a3" style="flex:3">18-28 · Imagined is a claim</span>
+      <span class="a4" style="flex:4">28-45 · Build-along and Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ INTRO ============ -->
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Gullhaven Freight Yard, the month the tractors start planning</h2>
+    </div>
+    <p class="lede">Gullhaven Freight Yard is constructed: a container yard drawn as a grid of cells, a gate where tractors enter, a quay crane they deliver to, rows of container stacks between them. The short way to the crane runs along a crosswind lane where a gust can push a tractor sideways into a stack; the long way follows a wet south row where tractors slide. For years the tractors followed one fixed depot route, and every move was logged. Now the yard wants them to plan their own routes. A data analyst who came from a retail warehouse is asked to build the thing that will let them: a model of how the yard moves, learned from the logs. The six leader sessions are about deciding with such a model; the ten practitioner sessions are about building one.</p>
+
+    <div class="legend">
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">🔍 Every diagram zooms</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A working definition: a world model predicts the next state of a world from its current state and an action, and a planner uses it to try actions in imagination. Why that makes it different from a forecast: it answers "what if I did this?", not "what will happen?". Why imagination is a claim to check: in Gullhaven's constructed bench, a model learned from 3,000 random moves and used with care imagined 86.7 percent of routes would reach the crane, and 86.7 did; the same amount of data logged only from the old depot route imagined 100 percent, and 41.7 did. And five questions to put to any world model before anyone acts on it. Nothing here is investment advice or a view on any company.</p>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What a world model is, in one definition<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>A world model is a learned function: give it the state of a world and an action, and it predicts the next state (often with how likely each outcome is). Chain those predictions and you can roll the world forward in imagination, one action at a time, without touching the real thing. A planner then searches over actions inside the model and only sends the best plan into the world.</p>
+        <p>The idea is old. Craik (1943) is usually credited with the thought that a mind carries a small-scale model of the world and tries out alternatives in it before acting; that is reported here from secondary accounts. Sutton (1991) put a learned model at the centre of a learning agent, Dyna, which learns the effects of its actions from experience and plans with that model between real steps. What is new since about 2018 is that the model can be a neural network trained on images, video or logs.</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Ha and Schmidhuber (2018) trained a generative model of simple game environments, unsupervised, and showed that a very small controller using the model's compressed features could solve the task; they also trained an agent entirely inside the model's own generated "dream" and moved it back to the real environment. That is the promise in one experiment: learn the world, practise in imagination, act for real.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>The words that keep coming back<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>State.</strong> What the world is like now, in the form the model uses: here, which cell the tractor is in. In video worlds, a compressed summary of the frames so far (practitioner session 4).</li>
+          <li><strong>Action.</strong> What the agent can do: here, move north, east, south or west.</li>
+          <li><strong>Transition, or dynamics.</strong> The rule from state and action to next state. The yard's true dynamics include slides and gusts; the model's are learned from logs.</li>
+          <li><strong>Rollout, or imagination.</strong> Chaining the model's predictions forward to see where a plan would lead.</li>
+          <li><strong>Planner.</strong> The search that tries many plans in the model and picks one (practitioner session 7).</li>
+          <li><strong>Coverage.</strong> Which states and actions the logs actually contain. Everything else, the model is guessing (practitioner session 3).</li>
+          <li><strong>Constructed.</strong> Gullhaven and every number about it are invented so that the truth is knowable. The research is real and cited by author and year.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 1 ============ -->
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers predict, imagine, act</span>
+      <h2>Predict, imagine, act, and the check that ties them</h2>
+      <span class="tag concept">15 min live</span>
+    </div>
+    <p class="lede">Every world model sits inside the same loop. The world produces logs; the model learns from them how one state leads to the next; a planner imagines many futures inside the model and chooses an action; the action goes into the world, which produces the next log. The loop is what makes it useful and also what makes it dangerous: the planner trusts the model exactly where the logs are thin.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 428" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn loop of a world model at Gullhaven yard. The yard, where tractors really move, writes movement logs. The model learns from the logs a rule from state and action to next state. The planner imagines 64 routes inside the model and picks one. The chosen move goes back into the yard. Below the loop, in coral, the check: what the planner imagined compared with what the yard then did, on the same routes.">
+        <defs>
+          <filter id="gula1aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gula1aHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gula1aAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gula1aH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gula1aL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gula1aS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gula1aK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gula1aN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <text class="gula1aH" x="30" y="30">THE LOOP AROUND GULLHAVEN'S WORLD MODEL (CONSTRUCTED)</text>
+
+        <g filter="url(#gula1aSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="40" y="60" width="200" height="96" rx="10" transform="rotate(-0.6 140 108)" fill="url(#gula1aHc)"/>
+          <rect x="330" y="60" width="210" height="96" rx="10" transform="rotate(0.3 435 108)" fill="#FFFFFF"/>
+          <rect x="640" y="60" width="200" height="96" rx="10" transform="rotate(0.5 740 108)" fill="#EAF5F9"/>
+          <rect x="640" y="214" width="200" height="80" rx="10" transform="rotate(-0.4 740 254)" fill="#FFFFFF"/>
+          <rect x="40" y="214" width="200" height="80" rx="10" transform="rotate(0.4 140 254)" fill="#FFFFFF"/>
+          <rect x="330" y="316" width="220" height="56" rx="8" transform="rotate(-0.5 440 344)" fill="#E8835F"/>
+          <path d="M242 108 L326 108" marker-end="url(#gula1aAr)"/>
+          <path d="M542 108 L636 108" marker-end="url(#gula1aAr)"/>
+          <path d="M740 158 L740 210" marker-end="url(#gula1aAr)"/>
+          <path d="M638 254 L244 254" marker-end="url(#gula1aAr)"/>
+          <path d="M740 296 L740 344 L554 344" stroke-dasharray="5 5" marker-end="url(#gula1aAr)"/>
+          <path d="M140 296 L140 344 L326 344" stroke-dasharray="5 5" marker-end="url(#gula1aAr)"/>
+          <path d="M140 212 L140 160" marker-end="url(#gula1aAr)"/>
+          <!-- doodle: a container -->
+          <rect x="806" y="20" width="40" height="22" rx="2" fill="#FFFFFF"/>
+          <path d="M816 24 L816 38 M826 24 L826 38 M836 24 L836 38"/>
+        </g>
+
+        <text class="gula1aK" x="56" y="86">1 · The yard</text>
+        <text class="gula1aK" x="56" y="106">tractors really move;</text>
+        <text class="gula1aK" x="56" y="124">gusts, wet patches</text>
+        <text class="gula1aL" x="346" y="86">2 · The logs</text>
+        <text class="gula1aS" x="346" y="106">cell, move, next cell,</text>
+        <text class="gula1aS" x="346" y="124">crash or not</text>
+        <text class="gula1aL" x="656" y="86">3 · The model</text>
+        <text class="gula1aS" x="656" y="106">state and action in,</text>
+        <text class="gula1aS" x="656" y="124">next state out</text>
+        <text class="gula1aL" x="656" y="240">4 · The planner</text>
+        <text class="gula1aS" x="656" y="260">imagines 64 routes,</text>
+        <text class="gula1aS" x="656" y="278">sends the best move</text>
+        <text class="gula1aK" x="346" y="340">the check: imagined success</text>
+        <text class="gula1aK" x="346" y="358">vs real, same routes</text>
+        <text class="gula1aL" x="56" y="240">The move</text>
+        <text class="gula1aS" x="56" y="260">goes into the yard and</text>
+        <text class="gula1aS" x="56" y="278">becomes the next log</text>
+
+        <text class="gula1aN" x="30" y="396">The planner only knows the yard through box 3. Where the logs are thin, box 3 guesses, and box 4 believes it.</text>
+        <text class="gula1aN" x="30" y="414">Without the coral check, nobody knows whether what the model imagines is what the yard does.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral box is the cheapest part to build and the one most often missing: the same routes scored in imagination and in the world.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>A world model is not a forecast<span class="mini">6 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>A forecast</strong> answers "what will happen?" given that the world keeps doing what it did. Next week's container volume is a forecast. It never has to consider an action nobody took.</p>
+        <p><strong>A world model</strong> answers "what would happen if I did this?" for actions the logs may never contain. That is why it is powerful (you can try a new route without risking a tractor) and why it is fragile (the logs only show what the old policy did, so the model is weakest exactly where a new plan wants to go).</p>
+        <p><strong>A planner</strong> turns the model into decisions. It does not ask whether the model is right; it asks which plan the model likes best. Leader session 5 draws why that one fact changes the playbook a warehouse team brings with it.</p>
+        <p>Forecasting methods have their own sibling course; here the point is the action. Physical robot arms, demonstrations and sim-to-real transfer live in <a href="https://phoebefu6.github.io/learn-physical-ai-robotics-with-phoebe/">learn physical AI and robotics</a>.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Three things people call a world model<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The phrase covers three method families, and leader session 2 takes each in turn. Latent dynamics models compress observations into a small state and predict how it moves, then train or plan by imagining in that state (Hafner et al. 2019, 2020, 2023). Joint-embedding predictive architectures predict the meaning of what comes next rather than its pixels (LeCun 2022; Assran et al. 2023). Generative interactive video worlds learn from video to produce the next frame given an action (Bruce et al. 2024). They differ in what they predict; they share the loop in the figure.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>The claim that it leads to general intelligence<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>LeCun (2022), a position paper, argues that a predictive world model is the central module an autonomous intelligent system needs, and that predicting in a learned representation is the way to build it. Others argue that very large sequence models may learn enough about the world implicitly, without a separate world model. Neither side has settled it, and nothing about using a world model well at Gullhaven depends on settling it. Treat confident claims in either direction as positions, not findings.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 2 ============ -->
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers imagined success against real success, from the bench</span>
+      <h2>What the model imagines is a claim</h2>
+      <span class="tag concept">10 min live</span>
+    </div>
+    <p class="lede">The figure shows the same planner on the same 60 constructed routes in two settings. Learned from 3,000 random moves across the yard, the model's imagination and the yard agree. Learned from 3,000 moves along the old depot route, the model has never seen the lane and imagines it clean. The widget below runs the real engine so you can see each setting.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn comparison of two Gullhaven models, seed 1219. Left: logs from 3,000 random moves, an ensemble of five, replanning; imagined success 86.7 percent, real 86.7. Right: logs from 3,000 moves of the old depot route; 51.9 percent of the yard never logged; imagined 100.0, real 41.7 in coral, a gap of 58.3 points. One-step accuracy is 92.8 percent in both.">
+        <defs>
+          <filter id="gula1bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="13" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gula1bHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gula1bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gula1bH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gula1bL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gula1bS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gula1bV { font: 800 16px Inter, sans-serif; fill: #034A64; }
+          .gula1bB { font: 800 12px Inter, sans-serif; fill: #991B1B; }
+          .gula1bN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gula1bSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="28" y="34" width="400" height="236" rx="12" transform="rotate(-0.3 228 152)" fill="#FFFFFF"/>
+          <rect x="458" y="34" width="400" height="236" rx="12" transform="rotate(0.3 658 152)" fill="#FEF2F2" stroke="#FCA5A5"/>
+          <path d="M60 226 L400 226"/>
+          <path d="M490 226 L830 226"/>
+          <rect x="110" y="122" width="70" height="104" rx="3" fill="url(#gula1bHc)"/>
+          <rect x="250" y="122" width="70" height="104" rx="3" fill="#046B90"/>
+          <rect x="540" y="106" width="70" height="120" rx="3" fill="url(#gula1bHc)"/>
+          <rect x="680" y="176" width="70" height="50" rx="3" fill="#E8835F"/>
+        </g>
+
+        <text class="gula1bH" x="40" y="54">LOGS FROM ALL OVER THE YARD</text>
+        <text class="gula1bH" x="470" y="54">LOGS FROM THE OLD DEPOT ROUTE</text>
+        <text class="gula1bS" x="40" y="72">0.0% of the yard never logged</text>
+        <text class="gula1bS" x="470" y="72">51.9% of the yard never logged</text>
+
+        <text class="gula1bV" x="120" y="114">86.7%</text>
+        <text class="gula1bV" x="260" y="114">86.7%</text>
+        <text class="gula1bV" x="544" y="98">100.0%</text>
+        <text class="gula1bV" x="690" y="168">41.7%</text>
+        <text class="gula1bS" x="118" y="244">imagined</text>
+        <text class="gula1bS" x="270" y="244">real</text>
+        <text class="gula1bS" x="548" y="244">imagined</text>
+        <text class="gula1bS" x="700" y="244">real</text>
+        <text class="gula1bB" x="490" y="262">gap 58.3 points</text>
+        <text class="gula1bL" x="60" y="262">gap 0.0 points</text>
+
+        <text class="gula1bN" x="30" y="294">Same planner, same 60 routes, same amount of data (seed 1219). One-step accuracy reads 92.8% on both models.</text>
+        <text class="gula1bN" x="30" y="312">The right-hand model is not wrong where it was trained. It is wrong where the planner wanted to go.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral bar is what the yard delivered when the model had never seen the lane: fewer than half the routes it was sure of.</figcaption>
+    </figure>
+
+    <div class="wk" id="gula1-pair">
+      <div class="wk-head">
+        <b>Live</b>
+        <span class="wk-hint">Pick a setting. The engine logs moves in a constructed yard, learns a world model from them, plans 60 routes inside the model and drives the same routes in the true yard, all in your browser. Everything here is synthetic and labelled so.</span>
+      </div>
+      <div class="wk-body">
+        <label class="sql-label" for="gula1-pick">Setting</label>
+        <select class="sql-code" id="gula1-pick"></select>
+        <div id="gula1-out"></div>
+        <p class="sql-note" id="gula1-verdict">...</p>
+      </div>
+      <div class="wk-foot" id="gula1-self">...</div>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Reading the settings<span class="mini">5 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>A small random log.</strong> 300 moves leave 28.2 percent of the yard unseen, and plans executed eight moves at a time reach the crane on 10.0 percent of routes.</p>
+        <p><strong>More logs, a planner that keeps looking, and an ensemble.</strong> Real success climbs to 23.3, then 58.3, then 86.7 percent, and imagination and reality end up level.</p>
+        <p><strong>The depot route.</strong> Same 3,000 moves, all from one habit. The model imagines 100.0 percent, the yard delivers 41.7.</p>
+        <p><strong>The crosswind flips.</strong> The good model, after the yard changed: imagined 86.7, real 45.0.</p>
+        <p>Through all of it the model's one-step accuracy sits near 92.8 percent. If someone shows you only that number, you have not been told whether the model is safe to plan with.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Why planners find the holes<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>A planner searches for the plan the model scores best. If the model is wrong in some region in a flattering direction, the search will find that region, because that is what search does. Janner et al. (2019) put the trade-off plainly: data generated by a model is cheap but biased. Yu et al. (2020) and Kidambi et al. (2020) build the remedy into the planning itself, by penalising plans that go where the model is unsure. Leader session 3 is about where the data comes from; practitioner session 8 is about the planner exploiting the gaps.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 3 ============ -->
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · build-along</span>
+      <h2>Five questions to put to any world model</h2>
+      <span class="tag demo">★ 17 min · everyone builds</span>
+    </div>
+    <p class="lede">You will leave with a one-page check you can run on any world model before anyone acts on what it imagines, whether a supplier shows it to you or your own team built it. The figure is the order to ask in: each question guards one link of the loop.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn row of five question cards, each tied to one link of the world model loop. One, what world and what actions: guards the scope. Two, where did the data come from, and what did it never visit: guards the logs, in coral. Three, how is it scored: one-step or task success: guards the model. Four, how is the planner kept out of the holes: guards the planner. Five, how would you know the world changed: guards the check.">
+        <defs>
+          <filter id="gula1cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="17" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gula1cHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gula1cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gula1cH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gula1cL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gula1cS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gula1cK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gula1cV { font: 800 18px Inter, sans-serif; fill: #034A64; }
+          .gula1cX { font: 800 18px Inter, sans-serif; fill: #0E2530; }
+          .gula1cN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <text class="gula1cH" x="30" y="30">FIVE QUESTIONS, ONE PER LINK OF THE LOOP</text>
+
+        <g filter="url(#gula1cSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="56" width="152" height="150" rx="10" transform="rotate(-1 106 131)" fill="#FFFFFF"/>
+          <rect x="200" y="56" width="152" height="150" rx="10" transform="rotate(0.8 276 131)" fill="#E8835F"/>
+          <rect x="370" y="56" width="152" height="150" rx="10" transform="rotate(-0.6 446 131)" fill="#FFFFFF"/>
+          <rect x="540" y="56" width="152" height="150" rx="10" transform="rotate(0.7 616 131)" fill="#FFFFFF"/>
+          <rect x="710" y="56" width="152" height="150" rx="10" transform="rotate(-0.8 786 131)" fill="#EAF5F9"/>
+        </g>
+
+        <text class="gula1cV" x="46" y="86">1</text>
+        <text class="gula1cL" x="46" y="112">What world, and</text>
+        <text class="gula1cL" x="46" y="128">which actions?</text>
+        <text class="gula1cS" x="46" y="166">guards: the scope</text>
+        <text class="gula1cX" x="216" y="86">2</text>
+        <text class="gula1cL" x="216" y="112">Where did the data</text>
+        <text class="gula1cL" x="216" y="128">never go?</text>
+        <text class="gula1cK" x="216" y="166">guards: the logs</text>
+        <text class="gula1cV" x="386" y="86">3</text>
+        <text class="gula1cL" x="386" y="112">Scored one step,</text>
+        <text class="gula1cL" x="386" y="128">or on the task?</text>
+        <text class="gula1cS" x="386" y="166">guards: the model</text>
+        <text class="gula1cV" x="556" y="86">4</text>
+        <text class="gula1cL" x="556" y="112">What keeps the</text>
+        <text class="gula1cL" x="556" y="128">planner honest?</text>
+        <text class="gula1cS" x="556" y="166">guards: the planner</text>
+        <text class="gula1cV" x="726" y="86">5</text>
+        <text class="gula1cL" x="726" y="112">How would you know</text>
+        <text class="gula1cL" x="726" y="128">the world changed?</text>
+        <text class="gula1cS" x="726" y="166">guards: the check</text>
+
+        <text class="gula1cN" x="30" y="246">Ask in this order. A model that cannot answer 2 has unknown holes; one that answers 3 with a one-step score has not</text>
+        <text class="gula1cN" x="30" y="264">been tested on what you will use it for. Question 5 is where models that were once right go quietly wrong.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral card is the question most world model claims cannot answer with a number.</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step"><div>
+        <h4>Ask what world, and which actions</h4>
+        <p>Write the world (one yard, one fleet, one game) and the list of actions the model accepts. A model trained on one world says nothing about another, and an action it never saw is an action it is guessing about.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>Ask where the data never went</h4>
+        <p>Ask which policy wrote the logs and what share of states and actions they contain. At Gullhaven, logs from the depot route left 51.9 percent of the yard unseen, including the short way to the crane.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>Ask how it is scored</h4>
+        <p>If the answer is next-step accuracy, ask for task success: the same plans, executed in the world, against what the model imagined. Gullhaven's one-step accuracy was 92.8 percent on a model whose plans worked 41.7 percent of the time.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>Ask what keeps the planner honest</h4>
+        <p>Replanning after each step, an ensemble whose disagreement is penalised, a rule against plans that leave the data. Write which one, or "none". At Gullhaven replanning took real success from 23.3 to 58.3 percent and the ensemble to 86.7.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>Ask how anyone would know the world changed</h4>
+        <p>Ask who watches imagined against real success on live use, and how often. Commit to a guess before practitioner session 9: when Gullhaven's crosswind flips, what happens to the one-step accuracy?</p>
+      </div></div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>The habit to keep.</strong> When someone shows you a world model, do not ask how realistic its imagined futures look. Ask what world, where the data never went, how it is scored, what keeps the planner honest, and how anyone would know the world changed.</p>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">What makes a world model different from a forecast?</p>
+      <button class="qopt" type="button">A · It uses more data</button>
+      <button class="qopt" type="button">B · It predicts the next state given an action, so a planner can ask "what if I did this?" for actions nobody took</button>
+      <button class="qopt" type="button">C · It is always a video generator</button>
+      <p class="qwhy">A forecast assumes the world keeps doing what it did. A world model is conditioned on the action, which is what lets a planner try things in imagination, and also what makes it weak where the logs never went.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">Gullhaven's model learned from depot-route logs (constructed) imagines 100.0 percent of routes reach the crane. 41.7 percent do. What most likely went wrong?</p>
+      <button class="qopt" type="button">A · The yard had a bad day</button>
+      <button class="qopt" type="button">B · The model was too small</button>
+      <button class="qopt" type="button">C · The logs never visited the lane, so the model guessed it was clean, and the planner sent the tractors there</button>
+      <p class="qwhy">51.9 percent of the yard was never logged. The model fell back to a guess with no gusts, and the planner found the shortest route through the guess.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">A team reports 92.8 percent next-step accuracy for its world model. What should a leader ask to see before routing tractors with it?</p>
+      <button class="qopt" type="button">A · Imagined success against real success on the same routes, and what share of states and actions the logs never covered</button>
+      <button class="qopt" type="button">B · A longer training run</button>
+      <button class="qopt" type="button">C · Nothing; 92.8 percent is high</button>
+      <p class="qwhy">At Gullhaven the same 92.8 percent sat behind models whose plans worked 86.7 percent of the time and 41.7 percent of the time. The number does not tell them apart; the route comparison does.</p>
+    </div>
+
+    <div class="quiz-score"></div>
+  </section>
+
+  <!-- ============ HOMEWORK ============ -->
+  <section class="section" id="homework">
+    <div class="section-kicker">
+      <span class="klabel">Before session 2</span>
+      <h2>Homework</h2>
+    </div>
+    <p class="lede">Twenty minutes, on one claim and on one decision.</p>
+    <div class="steps">
+      <div class="step"><div>
+        <h4>Run the five questions on one public claim</h4>
+        <p>Pick any public description of a world model, from any field, and write one line per question. Do not judge the claim; mark which questions it leaves unanswered.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>Name the action</h4>
+        <p>For a system you know, write the one decision a world model of it would let you try in imagination, and the policy that wrote the logs you have today. Leader session 3 starts from that sentence.</p>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ============ OFFICIAL ============ -->
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Covered tonight</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Learn the world, act in imagination</span><span class="note">Ha and Schmidhuber (2018), "World Models". Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Planning with a learned model</span><span class="note">Sutton (1991), Dyna. Reported from the bibliographic record.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Model data is cheap but biased</span><span class="note">Janner et al. (2019), "When to Trust Your Model". Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">The Gullhaven pair</span><span class="note">Constructed and computed in the page: imagined 86.7 and real 86.7; depot-route logs imagined 100.0 and real 41.7.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">Mental models</span><span class="note">Craik (1943), The Nature of Explanation. Reported from secondary accounts.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">World models and general intelligence</span><span class="note">LeCun (2022), a position paper; reported. Taught as a disagreement.</span></div>
+      <div class="covered-row"><span class="status pill light">○</span><span class="name">Robot arms and sim-to-real</span><span class="note">Live in <a href="https://phoebefu6.github.io/learn-physical-ai-robotics-with-phoebe/">learn physical AI and robotics</a>.</span></div>
+      <div class="covered-row"><span class="status pill light">○</span><span class="name">Named products, labs or companies</span><span class="note">Out of scope by design. Gullhaven is constructed; nothing here is investment advice or a view on any company.</span></div>
+    </div>
+    <p class="mono">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <!-- ============ CHEAT SHEET ============ -->
+  <section class="section" id="cheatsheet">
+    <div class="section-kicker">
+      <span class="klabel">Take this with you</span>
+      <h2>Cheat sheet</h2>
+    </div>
+    <div class="cheat">
+      <div class="cheat-item"><strong>The one sentence.</strong> A world model predicts the next state from the state and an action.</div>
+      <div class="cheat-item"><strong>The loop.</strong> World, logs, model, planner, action, new logs.</div>
+      <div class="cheat-item"><strong>Not a forecast.</strong> It answers "what if I did this?", including for actions nobody took.</div>
+      <div class="cheat-item"><strong>The check.</strong> Imagined success against real success, on the same routes.</div>
+      <div class="cheat-item"><strong>Coverage is the weak point.</strong> Depot-route logs: 51.9% unseen; imagined 100.0, real 41.7 (constructed).</div>
+      <div class="cheat-item"><strong>Done with care.</strong> Random logs, replanning, ensemble: imagined 86.7, real 86.7.</div>
+      <div class="cheat-item"><strong>One-step is not the test.</strong> 92.8% behind both models above.</div>
+      <div class="cheat-item"><strong>Five questions.</strong> What world? Where did data never go? Scored how? What keeps the planner honest? How would you know it changed?</div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p><strong>Three families of world model.</strong> Latent dynamics with imagination, joint-embedding prediction, and generative interactive video worlds: what each predicts, and the open argument about whether video generators learn physics.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <div class="wrap">
+      <p>Leader session 1 of 6 · learn-world-models-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></p>
+      <nav class="pagenav">
+        <a href="../index.html">← All sessions</a>
+        <a href="a2-three-families-of-world-model.html">Next: Three families of world model →</a>
+      </nav>
+    </div>
+  </footer>
+
+</main>
+
+<script src="../assets/wmx-live.js?v=2"></script>
+<script src="../assets/app.js?v=1"></script>
+<script>
+(function () {
+  if (typeof WMX === "undefined") return;
+  var sel = document.getElementById("gula1-pick");
+  var out = document.getElementById("gula1-out");
+  var verdict = document.getElementById("gula1-verdict");
+  var self = document.getElementById("gula1-self");
+  if (!sel || !out) return;
+  var L = WMX.ladder({});
+  var rows = L.rungs.concat(L.anti, [L.brk]);
+  var names = ["Rung 1 · 300 random moves, plan 8 then execute 8", "Rung 2 · 3,000 random moves, no replanning", "Rung 3 · + replanning after every move", "Rung 4 · + ensemble of 5", "Anti-lever · logs from the depot route only", "Anti-lever · plan 24 ahead, no replanning", "Break · the crosswind flips after learning"];
+  rows.forEach(function (r, i) {
+    var o = document.createElement("option");
+    o.value = String(i);
+    o.textContent = names[i];
+    sel.appendChild(o);
+  });
+  sel.value = "3";
+  function pct(x) { return (100 * x).toFixed(1) + "%"; }
+  function render() {
+    var r = rows[Number(sel.value)];
+    out.innerHTML = '<table class="sql-table"><thead><tr><th>Measure, 60 routes</th><th>Value</th></tr></thead><tbody>' +
+      "<tr><td>Routes the model imagined would reach the crane</td><td><b>" + pct(r.imagined) + "</b></td></tr>" +
+      "<tr><td>Routes that really reached it in the yard</td><td><b>" + pct(r.real) + "</b></td></tr>" +
+      "<tr><td>Routes that ended in a collision</td><td>" + pct(r.collisions) + "</td></tr>" +
+      "<tr><td>Share of the yard's cell-and-move pairs never logged</td><td>" + pct(r.unseen) + "</td></tr>" +
+      "<tr><td>One-step accuracy on 600 fresh moves</td><td>" + pct(r.oneStep) + "</td></tr></tbody></table>";
+    var v, gap = r.imagined - r.real;
+    if (r.id === "habit") v = "The model never saw most of the lane, guessed it was clean, and the planner sent tractors there: imagined " + pct(r.imagined) + ", real " + pct(r.real) + ".";
+    else if (r.id === "flip") v = "The yard changed after the model was learned. The model still imagines " + pct(r.imagined) + "; the yard delivers " + pct(r.real) + ".";
+    else if (r.id === "long") v = "A 24-move plan driven without looking again: " + pct(r.real) + " arrive, and the model itself expected almost none to.";
+    else v = "Imagined " + pct(r.imagined) + " against real " + pct(r.real) + ": a gap of " + (100 * gap).toFixed(1) + " points" + (Math.abs(gap) <= 0.1 ? ", close enough that the model's imagination can be taken seriously." : ".");
+    verdict.textContent = v;
+  }
+  sel.addEventListener("change", render);
+  render();
+  var st = WMX.selfTestResult || WMX.selfTest();
+  self.textContent = st.pass
+    ? "Synthetic and constructed: Gullhaven yard and every logged move are generated (seed 1219). The engine's " + st.checks.length + " self-checks pass in this browser."
+    : "The engine's self-check did not pass in this browser, so nothing above should be believed.";
+})();
+</script>
+<style>
+  #gula1-pair .sql-code { border: 1px solid var(--hairline); border-radius: 8px; max-width: 26rem; }
+  #gula1-pair table.sql-table { margin: .6rem 0 .2rem; font-size: .85rem; }
+</style>
+</body>
+</html>

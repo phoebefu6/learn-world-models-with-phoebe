@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Sixteen sessions on world models as a data problem: predicting the next state given an action, the three method families, where the training data comes from and what it never visited, latent state, compounding error, planning in imagination, model exploitation and ensembles, evaluation and drift, and a learn-then-plan bench with two anti-levers and a break button. Gullhaven Freight Yard is constructed. Free. Not investment advice.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Learn World Models with Phoebe">
+<meta property="og:description" content="A world model learned from one habitual route imagined 100 percent of routes would reach the crane. 41.7 percent did. Learned from the whole yard and used with care: 86.7 imagined, 86.7 real.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Learn World Models with Phoebe">
+<meta name="twitter:description" content="A model that learned how a world moves is only as good as the parts of the world its data visited. Sixteen sessions for data people and the leaders who fund them.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Learn World Models with Phoebe</title>
+<link rel="stylesheet" href="assets/style.css?v=2">
+<style>
+  .stats-row { display: flex; gap: 2.4rem; margin-top: 1.5rem; flex-wrap: wrap; }
+  .stat b { display: block; font-size: 2.1rem; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--indigo-deep); }
+  .stat span { font-size: .72rem; opacity: 1; text-transform: uppercase; letter-spacing: .09em; font-weight: 600; color: var(--ink); }
+
+  .course-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+  .course-card {
+    border: 1px solid var(--hairline);
+    border-top: 4px solid var(--diff, var(--indigo));
+    border-radius: var(--radius);
+    padding: 1.2rem 1.3rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    text-decoration: none;
+    color: var(--ink);
+    background: #fff;
+    transition: box-shadow .15s ease, border-color .15s ease, transform .15s ease;
+    position: relative;
+  }
+  .course-card:hover { border-color: var(--indigo-soft); border-top-color: var(--diff, var(--indigo)); box-shadow: 0 8px 28px rgba(4,107,144,.16); transform: translateY(-3px); }
+  .course-card .cicon { font-size: 1.7rem; line-height: 1; }
+  .course-card .cnum { font-size: .72rem; font-weight: 700; color: var(--indigo); text-transform: uppercase; letter-spacing: .1em; }
+  .course-card h3 { font-size: 1.05rem; font-weight: 800; line-height: 1.3; }
+  .course-card p { font-size: .85rem; color: var(--muted); flex: 1; }
+  .course-card .meta { display: flex; gap: .4rem; flex-wrap: wrap; }
+
+  .diff-legend { display: flex; gap: 1rem; margin-top: 1.6rem; font-size: .74rem; color: var(--muted); font-weight: 600; flex-wrap: wrap; }
+  .diff-legend i { display: inline-block; width: .85rem; height: .35rem; border-radius: 999px; margin-right: .35rem; vertical-align: middle; }
+
+  .paths { margin-top: 2.6rem; }
+  .paths h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: .3rem; }
+  .paths .plede { color: var(--muted); font-size: .92rem; margin-bottom: .8rem; }
+  .path { display: flex; gap: .55rem; align-items: center; padding: .75rem 0; border-bottom: .5px solid var(--hairline); flex-wrap: wrap; }
+  .path:last-child { border-bottom: none; }
+  .path b { min-width: 15.5rem; font-size: .9rem; }
+  .path .pstep { background: var(--indigo-50); color: var(--indigo-deep); border-radius: 999px; padding: .16rem .68rem; font-weight: 700; font-size: .8rem; text-decoration: none; transition: all .12s ease; }
+  .path .pstep:hover { background: var(--indigo); color: #fff; }
+  .path .parr { color: var(--muted); font-weight: 700; }
+
+  .transfer { margin-top: 2.6rem; }
+  .transfer h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: .3rem; }
+  .transfer .plede { color: var(--muted); font-size: .92rem; margin-bottom: .9rem; }
+  .transfer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
+  .transfer-col { border: 1px solid var(--hairline); border-radius: var(--radius); background: #fff; padding: 1rem 1.1rem 1rem; }
+  .transfer-col h3 { font-size: .78rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; margin-bottom: .6rem; padding-bottom: .5rem; border-bottom: 2px solid var(--indigo-soft); color: var(--indigo-deep); }
+  .transfer-col.keep h3 { border-bottom-color: var(--indigo); }
+  .transfer-col.learn h3 { border-bottom-color: var(--amber); color: var(--amber-ink-text); }
+  .transfer-col.unlearn h3 { border-bottom-color: var(--ink); color: var(--ink); }
+  .transfer-col ul { list-style: none; margin: 0; padding: 0; }
+  .transfer-col li { font-size: .86rem; color: var(--ink); padding: .35rem 0 .35rem 1rem; position: relative; line-height: 1.5; }
+  .transfer-col li::before { content: ""; position: absolute; left: 0; top: .85rem; width: .45rem; height: .45rem; border-radius: 999px; background: var(--indigo-mid); }
+  .transfer-col.learn li::before { background: var(--amber); }
+  .transfer-col.unlearn li::before { background: var(--ink); }
+
+  .mm-section { margin-top: 1.6rem; }
+  .mm-section h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: .2rem; }
+  .mm-section .mm-lede { color: var(--muted); font-size: .92rem; margin-bottom: .4rem; }
+  .mm-wrap { border: 1px solid var(--hairline); border-radius: var(--radius); background: linear-gradient(180deg, var(--paper), var(--indigo-50)); padding: .6rem; overflow-x: auto; }
+  .mm-svg { width: 100%; height: auto; display: block; max-width: 60rem; margin: 0 auto; min-width: 34rem; }
+  .mm-link { cursor: pointer; text-decoration: none; }
+  .mm-node rect { transition: opacity .15s ease, filter .15s ease; }
+  .mm-node text { pointer-events: none; }
+  .mm-link:hover .mm-node rect { filter: brightness(1.06); }
+  .mm-edge { transition: opacity .15s ease; }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn with Phoebe · Emerging Tech</div>
+    <h1>Learn <span class="accent">World Models</span> with Phoebe</h1>
+    <p class="sub">A dashboard tells you what happened. A world model tells you what would happen next if you did something: it learns, from logs or video, how a world moves in response to actions, so a planner can try a thousand plans in imagination before trying one for real. That is only as good as the parts of the world the data visited, and a planner will find every place the model is wrong. Gullhaven Freight Yard, a constructed container yard whose tractors are about to plan their own routes, runs through every session: a model learned from 300 random moves gets 10.0 percent of routes to the crane, and with 3,000 moves, replanning and an ensemble it gets 86.7, exactly what it imagined; learned from 3,000 moves of one habitual route it imagines 100 percent and delivers 41.7. Six leader sessions on the decision, ten practitioner sessions on the build. The research is cited by author and year; every Gullhaven number is constructed and computed in the page. Nothing here is investment advice or a view on any company.</p>
+    <div class="stats-row">
+      <div class="stat"><b data-count="16">16</b><span>sessions, two tracks</span></div>
+      <div class="stat"><b>10.0 to 86.7</b><span>% of routes arrive, up the ladder</span></div>
+      <div class="stat"><b>100 vs 41.7</b><span>% imagined vs real, habitual logs</span></div>
+      <div class="stat"><b>92.8%</b><span>one-step accuracy, on every rung</span></div>
+      <div class="stat"><b data-count="45">45</b><span>min per session</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section ihx-hero" aria-label="A hand-drawn map of the yard and the cells a habitual log never visits">
+    <figure class="zoomable" style="margin:0 0 1rem">
+      <svg viewBox="0 0 880 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn map of the constructed Gullhaven yard, 10 cells by 6, gate S on the west end of a two-row crosswind lane, quay crane G top right, container stacks above and below the lane, two wet cells on the south row. On the right, a model learned from 3,000 random moves across the yard imagines 86.7 percent of routes reach the crane, and 86.7 do. Revealed by the button: the old depot route around the south and east edges, 16 cells in coral that a log of that route never visits, including most of the lane, and a model learned from it that imagines 100.0 percent and delivers 41.7.">
+        <defs>
+          <filter id="gulxSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="31" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gulxHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gulxAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gulxH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gulxL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gulxS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gulxV { font: 800 20px Inter, sans-serif; fill: #034A64; }
+          .gulxB { font: 800 20px Inter, sans-serif; fill: #991B1B; }
+          .gulxC { font: 800 12px Inter, sans-serif; fill: #034A64; }
+          .gulxW { font: 800 12px Inter, sans-serif; fill: #FFFFFF; }
+          .gulxN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+          .gulx-top { transition: opacity .3s ease; opacity: 0; }
+          .gulx-on .gulx-top { opacity: 1; }
+          @media (prefers-reduced-motion: reduce) { .gulx-top { transition: none; } }
+        </style>
+
+        <text class="gulxH" x="40" y="40">GULLHAVEN YARD (CONSTRUCTED)</text>
+        <text class="gulxH" x="470" y="40">WHAT THE MODEL IMAGINES, WHAT THE YARD DOES</text>
+
+        <g filter="url(#gulxSk)" fill="none" stroke="#0E2530" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="40" y="70" width="32" height="32" rx="3" fill="url(#gulxHc)"/>
+          <rect x="76" y="70" width="32" height="32" rx="3" fill="url(#gulxHc)"/>
+          <rect x="112" y="70" width="32" height="32" rx="3" fill="url(#gulxHc)"/>
+          <rect x="148" y="70" width="32" height="32" rx="3" fill="url(#gulxHc)"/>
+          <rect x="184" y="70" width="32" height="32" rx="3" fill="#FFFFFF"/>
+          <rect x="220" y="70" width="32" height="32" rx="3" fill="#FFFFFF"/>
+          <rect x="256" y="70" width="32" height="32" rx="3" fill="#FFFFFF"/>
+          <rect x="292" y="70" width="32" height="32" rx="3" fill="#FFFFFF"/>
+          <rect x="328" y="70" width="32" height="32" rx="3" fill="#FFFFFF"/>
+          <rect x="364" y="70" width="32" height="32" rx="3" fill="#034A64"/>
+          <rect x="40" y="106" width="32" height="32" rx="3" fill="url(#gulxHc)"/>
+          <rect x="76" y="106" width="32" height="32" rx="3" fill="url(#gulxHc)"/>
+          <rect x="112" y="106" width="32" height="32" rx="3" fill="url(#gulxHc)"/>
+          <rect x="148" y="106" width="32" height="32" rx="3" fill="url(#gulxHc)"/>
+          <rect x="184" y="106" width="32" height="32" rx="3" fill="#FFFFFF"/>
+          <rect x="220" y="106" width="32" height="32" rx="3" fill="url(#gulxHc)"/>
+          <rect x="256" y="106" width="32" height="32" rx="3" fill="url(#gulxHc)"/>
+          <rect x="292" y="106" width="32" height="32" rx="3" fill="url(#gulxHc)"/>
+          <rect x="328" y="106" width="32" height="32" rx="3" fill="url(#gulxHc)"/>
+          <rect x="364" y="106" width="32" height="32" rx="3" fill="#FFFFFF"/>
+          <rect x="40" y="142" width="32" height="32" rx="3" fill="#FFFFFF"/>
+          <rect x="76" y="142" width="32" height="32" rx="3" fill="#EAF5F9"/>
+          <rect x="112" y="142" width="32" height="32" rx="3" fill="#EAF5F9"/>
+          <rect x="148" y="142" width="32" height="32" rx="3" fill="#EAF5F9"/>
+          <rect x="184" y="142" width="32" height="32" rx="3" fill="#EAF5F9"/>
+          <rect x="220" y="142" width="32" height="32" rx="3" fill="#EAF5F9"/>
+          <rect x="256" y="142" width="32" height="32" rx="3" fill="#EAF5F9"/>
+          <rect x="292" y="142" width="32" height="32" rx="3" fill="#EAF5F9"/>
+          <rect x="328" y="142" width="32" height="32" rx="3" fill="#EAF5F9"/>
+          <rect x="364" y="142" width="32" height="32" rx="3" fill="#FFFFFF"/>
+          <rect x="40" y="178" width="32" height="32" rx="3" fill="#FFFFFF"/>
+          <rect x="76" y="178" width="32" height="32" rx="3" fill="#EAF5F9"/>
+          <rect x="112" y="178" width="32" height="32" rx="3" fill="#EAF5F9"/>
+          <rect x="148" y="178" width="32" height="32" rx="3" fill="#EAF5F9"/>
+          <rect x="184" y="178" width="32" height="32" rx="3" fill="#EAF5F9"/>
+          <rect x="220" y="178" width="32" height="32" rx="3" fill="#EAF5F9"/>
+          <rect x="256" y="178" width="32" height="32" rx="3" fill="#EAF5F9"/>
+          <rect x="292" y="178" width="32" height="32" rx="3" fill="#EAF5F9"/>
+          <rect x="328" y="178" width="32" height="32" rx="3" fill="#EAF5F9"/>
+          <rect x="364" y="178" width="32" height="32" rx="3" fill="#FFFFFF"/>
+          <rect x="40" y="214" width="32" height="32" rx="3" fill="#FFFFFF"/>
+          <rect x="76" y="214" width="32" height="32" rx="3" fill="url(#gulxHc)"/>
+          <rect x="112" y="214" width="32" height="32" rx="3" fill="url(#gulxHc)"/>
+          <rect x="148" y="214" width="32" height="32" rx="3" fill="url(#gulxHc)"/>
+          <rect x="184" y="214" width="32" height="32" rx="3" fill="url(#gulxHc)"/>
+          <rect x="220" y="214" width="32" height="32" rx="3" fill="url(#gulxHc)"/>
+          <rect x="256" y="214" width="32" height="32" rx="3" fill="url(#gulxHc)"/>
+          <rect x="292" y="214" width="32" height="32" rx="3" fill="url(#gulxHc)"/>
+          <rect x="328" y="214" width="32" height="32" rx="3" fill="url(#gulxHc)"/>
+          <rect x="364" y="214" width="32" height="32" rx="3" fill="#FFFFFF"/>
+          <rect x="40" y="250" width="32" height="32" rx="3" fill="#FFFFFF"/>
+          <rect x="76" y="250" width="32" height="32" rx="3" fill="#FFFFFF"/>
+          <rect x="112" y="250" width="32" height="32" rx="3" fill="#FFFFFF"/>
+          <rect x="148" y="250" width="32" height="32" rx="3" fill="#FFFFFF"/>
+          <rect x="184" y="250" width="32" height="32" rx="3" fill="#B5DDEB"/>
+          <rect x="220" y="250" width="32" height="32" rx="3" fill="#B5DDEB"/>
+          <rect x="256" y="250" width="32" height="32" rx="3" fill="#FFFFFF"/>
+          <rect x="292" y="250" width="32" height="32" rx="3" fill="#FFFFFF"/>
+          <rect x="328" y="250" width="32" height="32" rx="3" fill="#FFFFFF"/>
+          <rect x="364" y="250" width="32" height="32" rx="3" fill="#FFFFFF"/>
+          <rect x="470" y="64" width="180" height="170" rx="10" transform="rotate(-0.5 560 149)" fill="#FFFFFF"/>
+          <!-- doodle: a crane -->
+          <path d="M420 100 L420 40 L450 40 M420 52 L444 40 M446 40 L446 58"/>
+        </g>
+        <g class="gulx-top" filter="url(#gulxSk)" fill="none" stroke="#0E2530" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="184" y="70" width="32" height="32" rx="3" fill="#E8835F"/>
+          <rect x="220" y="70" width="32" height="32" rx="3" fill="#E8835F"/>
+          <rect x="256" y="70" width="32" height="32" rx="3" fill="#E8835F"/>
+          <rect x="292" y="70" width="32" height="32" rx="3" fill="#E8835F"/>
+          <rect x="328" y="70" width="32" height="32" rx="3" fill="#E8835F"/>
+          <rect x="184" y="106" width="32" height="32" rx="3" fill="#E8835F"/>
+          <rect x="112" y="142" width="32" height="32" rx="3" fill="#E8835F"/>
+          <rect x="148" y="142" width="32" height="32" rx="3" fill="#E8835F"/>
+          <rect x="184" y="142" width="32" height="32" rx="3" fill="#E8835F"/>
+          <rect x="220" y="142" width="32" height="32" rx="3" fill="#E8835F"/>
+          <rect x="256" y="142" width="32" height="32" rx="3" fill="#E8835F"/>
+          <rect x="112" y="178" width="32" height="32" rx="3" fill="#E8835F"/>
+          <rect x="148" y="178" width="32" height="32" rx="3" fill="#E8835F"/>
+          <rect x="184" y="178" width="32" height="32" rx="3" fill="#E8835F"/>
+          <rect x="220" y="178" width="32" height="32" rx="3" fill="#E8835F"/>
+          <rect x="256" y="178" width="32" height="32" rx="3" fill="#E8835F"/>
+          <path d="M56 172 L56 266 L380 266 L380 108" stroke="#034A64" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#gulxAr)"/>
+          <rect x="670" y="64" width="180" height="170" rx="10" transform="rotate(0.5 760 149)" fill="#FEF2F2" stroke="#FCA5A5"/>
+        </g>
+
+        <text class="gulxC" x="51" y="163">S</text>
+        <text class="gulxW" x="375" y="91">G</text>
+        <text class="gulxS" x="40" y="306">Hachure: container stacks. Tint: the crosswind lane. Blue: wet cells.</text>
+
+        <text class="gulxL" x="486" y="90">Random logs</text>
+        <text class="gulxS" x="486" y="106">the whole yard visited</text>
+        <text class="gulxS" x="486" y="138">imagined</text>
+        <text class="gulxV" x="486" y="162">86.7%</text>
+        <text class="gulxS" x="486" y="192">real</text>
+        <text class="gulxV" x="486" y="216">86.7%</text>
+        <g class="gulx-top">
+          <text class="gulxL" x="686" y="90">Depot-route logs</text>
+          <text class="gulxS" x="686" y="106">coral: never logged</text>
+          <text class="gulxS" x="686" y="138">imagined</text>
+          <text class="gulxV" x="686" y="162">100.0%</text>
+          <text class="gulxS" x="686" y="192">real</text>
+          <text class="gulxB" x="686" y="216">41.7%</text>
+          <text class="gulxN" x="470" y="300">Same amount of data, 3,000 moves. The habitual log never saw the lane,</text>
+          <text class="gulxN" x="470" y="318">so the model guessed it was calm and the planner sent the tractors there.</text>
+        </g>
+        <text class="gulxN" x="470" y="264">Seed 1219, 60 routes, same planner. One-step accuracy 92.8% for both.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the gap between imagined and real is the whole course: where the data went decides where the model can be trusted.</figcaption>
+    </figure>
+    <div class="ihx-row">
+      <button type="button" class="btn primary" id="gulx-toggle">Log only the old depot route</button>
+      <span class="ihx-hint" id="gulx-hint">Canon numbers from the bench, seed 1219. Press it and watch the coral cells.</span>
+    </div>
+    <div class="ihx-guess" id="gulx-guess">
+      <p class="ihx-q"><b>Guess first.</b> Gullhaven's model, learned from 3,000 moves of the old depot route, imagines that 100 percent of tractor routes to the crane will arrive. What share do you think really do?</p>
+      <div class="ihx-slider">
+        <input type="range" id="gulx-g" min="0" max="100" step="5" value="90" aria-label="your guess, percent of routes that arrive">
+        <output for="gulx-g" id="gulx-gv">90%</output>
+        <button type="button" class="btn" id="gulx-reveal">Lock my guess</button>
+      </div>
+      <p class="ihx-answer" id="gulx-ans" hidden></p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="paths" style="margin-top:0">
+      <h2>Leader track 🧭 <span style="font-size:.85rem;font-weight:600;color:var(--muted)">· six sessions, no code</span></h2>
+      <p class="plede">For anyone who funds, approves or acts on what a world model imagines. What one is, the three method families, where the data comes from and what it never visited, when a learned model beats a hand-built one, why the traditional playbook breaks here, and a transfer map for anyone arriving from a data team.</p>
+    </div>
+    <div class="course-grid">
+      <a class="course-card" href="courses/a1-what-a-world-model-is.html" style="--diff:#34D399">
+        <span class="cicon">🌍</span>
+        <span class="cnum">Leader session 1 · start here</span>
+        <h3>What a world model is</h3>
+        <p>State, action, next state; imagination as a claim to check; five questions to put to any world model.</p>
+        <span class="meta"><span class="pill amber">▶ Start here</span></span>
+      </a>
+      <a class="course-card" href="courses/a2-three-families-of-world-model.html" style="--diff:#FBBF24">
+        <span class="cicon">🧬</span>
+        <span class="cnum">Leader session 2</span>
+        <h3>Three families of world model</h3>
+        <p>Latent dynamics, joint-embedding prediction, generative video worlds: what each predicts, and the open argument.</p>
+      </a>
+      <a class="course-card" href="courses/a3-where-the-world-comes-from.html" style="--diff:#FBBF24">
+        <span class="cicon">🗂️</span>
+        <span class="cnum">Leader session 3</span>
+        <h3>Where the world comes from</h3>
+        <p>Logs, video and simulation, and the places nobody logged: 51.9 percent of the yard, from one habitual route.</p>
+      </a>
+      <a class="course-card" href="courses/a4-learned-hand-built-or-twin.html" style="--diff:#FB923C">
+        <span class="cicon">⚖️</span>
+        <span class="cnum">Leader session 4</span>
+        <h3>Learned, hand-built or twin?</h3>
+        <p>When a model learned from data beats a simulator someone wrote, and when a calibrated twin beats both.</p>
+      </a>
+      <a class="course-card" href="courses/a5-why-the-traditional-playbook-breaks-here.html" style="--diff:#FB923C">
+        <span class="cicon">🧩</span>
+        <span class="cnum">Leader session 5</span>
+        <h3>Why the traditional playbook breaks here</h3>
+        <p>The source, the identity, the ground truth, the feedback loop and the cost of being wrong, each drawn as a mechanism.</p>
+      </a>
+      <a class="course-card" href="courses/a6-from-warehouse-to-world-models.html" style="--diff:#FB923C">
+        <span class="cicon">🗺️</span>
+        <span class="cnum">Leader session 6</span>
+        <h3>From warehouse to world models: the transfer map</h3>
+        <p>What carries over, what must be learned, what must be unlearned, and a 90-day self-study ladder on free sources.</p>
+      </a>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="paths" style="margin-top:0">
+      <h2>Practitioner track 🛠️ <span style="font-size:.85rem;font-weight:600;color:var(--muted)">· ten sessions, hands on</span></h2>
+      <p class="plede">For whoever has to build a world model and defend what it imagines. Transition tables, learning from logs, coverage, latent state, pixel and embedding objectives, compounding error, planning, exploitation and ensembles, evaluation and drift, and a bench with two anti-levers and a break button.</p>
+    </div>
+    <div class="course-grid">
+      <a class="course-card" href="courses/p1-state-action-next-state.html" style="--diff:#34D399">
+        <span class="cicon">🧭</span>
+        <span class="cnum">Practitioner session 1 · start here</span>
+        <h3>State, action, next state</h3>
+        <p>Write the yard's transition table by hand in Python: from one lane cell, east crashes one time in five.</p>
+        <span class="meta"><span class="pill amber">▶ Start here</span></span>
+      </a>
+      <a class="course-card" href="courses/p2-learning-the-dynamics-from-logs.html" style="--diff:#34D399">
+        <span class="cicon">📒</span>
+        <span class="cnum">Practitioner session 2</span>
+        <h3>Learning the dynamics from logs</h3>
+        <p>Counts per cell and move, a fallback for what was never logged, and a score on held-out moves.</p>
+      </a>
+      <a class="course-card" href="courses/p3-coverage-and-the-cell-nobody-visited.html" style="--diff:#FBBF24">
+        <span class="cicon">🕳️</span>
+        <span class="cnum">Practitioner session 3</span>
+        <h3>Coverage and the cell nobody visited</h3>
+        <p>Same 3,000 moves, two logging policies: 0.0 percent of the yard unseen, or 51.9.</p>
+      </a>
+      <a class="course-card" href="courses/p4-latent-state.html" style="--diff:#FBBF24">
+        <span class="cicon">🫥</span>
+        <span class="cnum">Practitioner session 4</span>
+        <h3>Latent state</h3>
+        <p>When one observation is not enough to predict the next: a compressed state learned from what came before.</p>
+      </a>
+      <a class="course-card" href="courses/p5-predict-pixels-or-predict-meaning.html" style="--diff:#FBBF24">
+        <span class="cicon">🖼️</span>
+        <span class="cnum">Practitioner session 5</span>
+        <h3>Predict pixels or predict meaning</h3>
+        <p>Reconstruction against joint-embedding objectives, and why a model that predicts meaning can collapse.</p>
+      </a>
+      <a class="course-card" href="courses/p6-imagining-ahead-compounding-error.html" style="--diff:#FB923C">
+        <span class="cicon">📉</span>
+        <span class="cnum">Practitioner session 6</span>
+        <h3>Imagining ahead: compounding error</h3>
+        <p>Small one-step errors become large ones over a long rollout: survival in the yard and in imagination.</p>
+      </a>
+      <a class="course-card" href="courses/p7-planning-inside-the-model.html" style="--diff:#FB923C">
+        <span class="cicon">🎲</span>
+        <span class="cnum">Practitioner session 7</span>
+        <h3>Planning inside the model</h3>
+        <p>Random shooting and model-predictive control: replanning takes real success from 23.3 to 58.3 percent.</p>
+      </a>
+      <a class="course-card" href="courses/p8-when-the-planner-exploits-the-model.html" style="--diff:#FB923C">
+        <span class="cicon">🪤</span>
+        <span class="cnum">Practitioner session 8</span>
+        <h3>When the planner exploits the model</h3>
+        <p>Ensembles as uncertainty and a penalty for disagreement: 86.7 imagined, 86.7 real.</p>
+      </a>
+      <a class="course-card" href="courses/p9-evaluating-and-monitoring-a-world-model.html" style="--diff:#FB923C">
+        <span class="cicon">🩺</span>
+        <span class="cnum">Practitioner session 9</span>
+        <h3>Evaluating and monitoring a world model</h3>
+        <p>One-step accuracy against task success, and the gap to watch when the world changes underneath the model.</p>
+      </a>
+      <a class="course-card" href="courses/p10-the-gullhaven-bench.html" style="--diff:#F87171">
+        <span class="cicon">🎛️</span>
+        <span class="cnum">Practitioner session 10 · capstone</span>
+        <h3>The Gullhaven bench</h3>
+        <p>Every rung live: 10.0, 23.3, 58.3, 86.7 percent. Log one habit, plan blind, flip the crosswind.</p>
+      </a>
+    </div>
+    <div class="diff-legend">
+      <span><i style="background:#34D399"></i>Foundations</span>
+      <span><i style="background:#FBBF24"></i>Working depth</span>
+      <span><i style="background:#FB923C"></i>Advanced</span>
+      <span><i style="background:#F87171"></i>Hardest</span>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="paths">
+      <h2>Four ways through</h2>
+      <p class="plede">Everyone starts at session 1 of their track. These are the shortest useful routes if you cannot take all sixteen.</p>
+      <div class="path"><b>I am asked to fund or approve one</b>
+        <a class="pstep" href="courses/a1-what-a-world-model-is.html">What it is</a><span class="parr">→</span>
+        <a class="pstep" href="courses/a3-where-the-world-comes-from.html">Where the data comes from</a><span class="parr">→</span>
+        <a class="pstep" href="courses/a4-learned-hand-built-or-twin.html">Learned or hand-built</a>
+      </div>
+      <div class="path"><b>I own the data that trains it</b>
+        <a class="pstep" href="courses/p1-state-action-next-state.html">Transition table</a><span class="parr">→</span>
+        <a class="pstep" href="courses/p2-learning-the-dynamics-from-logs.html">Learning from logs</a><span class="parr">→</span>
+        <a class="pstep" href="courses/p3-coverage-and-the-cell-nobody-visited.html">Coverage</a>
+      </div>
+      <div class="path"><b>I build and test the model</b>
+        <a class="pstep" href="courses/p6-imagining-ahead-compounding-error.html">Compounding error</a><span class="parr">→</span>
+        <a class="pstep" href="courses/p7-planning-inside-the-model.html">Planning</a><span class="parr">→</span>
+        <a class="pstep" href="courses/p8-when-the-planner-exploits-the-model.html">Exploitation</a><span class="parr">→</span>
+        <a class="pstep" href="courses/p10-the-gullhaven-bench.html">The bench</a>
+      </div>
+      <div class="path"><b>I am moving in from a data team</b>
+        <a class="pstep" href="courses/a5-why-the-traditional-playbook-breaks-here.html">Why it breaks</a><span class="parr">→</span>
+        <a class="pstep" href="courses/a6-from-warehouse-to-world-models.html">The transfer map</a><span class="parr">→</span>
+        <a class="pstep" href="courses/p1-state-action-next-state.html">Transition table</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="transfer">
+      <h2>If you come from a data team</h2>
+      <p class="plede">Leader session 6 in three columns. What a conventional analyst, engineer or scientist already has that is worth more here, what is new, and what is actively dangerous.</p>
+      <div class="transfer-grid">
+        <div class="transfer-col keep">
+          <h3>Carries over</h3>
+          <ul>
+            <li>Logs as fact tables: a logged move is a row, a count model is a GROUP BY</li>
+            <li>Held-out evaluation, now on fresh moves the model never saw</li>
+            <li>Coverage checks: which combinations the data actually contains</li>
+            <li>Lineage: which logging policy wrote the data a model learned from</li>
+          </ul>
+        </div>
+        <div class="transfer-col learn">
+          <h3>Must learn</h3>
+          <ul>
+            <li>Actions as inputs: the model answers "what if I did this?", not "what will happen?"</li>
+            <li>Rollouts in imagination, and how one-step errors compound over many steps</li>
+            <li>Planning by search: random shooting, replanning, model-predictive control</li>
+            <li>Ensembles whose disagreement marks where the model does not know</li>
+          </ul>
+        </div>
+        <div class="transfer-col unlearn">
+          <h3>Must unlearn</h3>
+          <ul>
+            <li>"Accuracy is the release metric": 92.8 percent sat behind 86.7 and 41.7 percent real success</li>
+            <li>"A missing combination did not happen": here it means nobody tried it, and the planner will</li>
+            <li>"More data fixes it": the same 3,000 moves left half the yard blank when logged by habit</li>
+            <li>"The model is done once trained": a flipped crosswind took 86.7 imagined to 45.0 real</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section mm-section">
+    <h2>The whole thing on one page</h2>
+    <p class="mm-lede">Every idea and the session that owns it. Click any node to jump there.</p>
+    <div class="mm-wrap"><div id="mindmap"></div></div>
+  </section>
+
+  <section class="section">
+    <div class="paths">
+      <h2>What is real here</h2>
+      <p class="plede">Every number was computed before any page quoted it. The research is real and cited by author and year; the yard around it is constructed.</p>
+      <table style="width:100%;border-collapse:collapse">
+        <tr><td style="padding:.5rem 0;font-weight:700">The research</td><td style="padding:.5rem 0;color:var(--muted)">Learned world models and training in imagination (2018 to 2023), planning in a learned latent space (2019), ensembles of probabilistic dynamics models (2018), offline model-based learning under limited coverage (2020), compounding prediction error (2022), joint-embedding prediction (2022, 2023) and generative interactive environments (2024), cited on each page</td></tr>
+        <tr><td style="padding:.5rem 0;font-weight:700">The ladder</td><td style="padding:.5rem 0;color:var(--muted)">10.0, 23.3, 58.3 and 86.7 percent of 60 constructed routes reach the crane; one-step accuracy 90.7, then 92.8 on every rung</td></tr>
+        <tr><td style="padding:.5rem 0;font-weight:700">The anti-levers and the break</td><td style="padding:.5rem 0;color:var(--muted)">Logging only the depot route leaves 51.9 percent of the yard unseen: imagined 100.0, real 41.7. Planning 24 moves ahead without replanning: 1.7 percent arrive. Flipping the crosswind after learning: imagined 86.7, real 45.0. All modelled and declared on the widget</td></tr>
+        <tr><td style="padding:.5rem 0;font-weight:700">The engine checks itself</td><td style="padding:.5rem 0;color:var(--muted)">Eight properties on every page load, each of six planted faults shown to make one fail. A Python copy reproduces every bench number exactly</td></tr>
+        <tr><td style="padding:.5rem 0;font-weight:700">Constructed</td><td style="padding:.5rem 0;color:var(--muted)">Gullhaven Freight Yard, its tractors, wind and logs are invented so the truth is knowable. No real company, product, lab or yard appears; nothing here is investment advice</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <footer class="pagefoot">
+    <span class="meta">part of <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a> · by Phoebe Fu · not investment advice · robots and sim-to-real live in <a href="https://phoebefu6.github.io/learn-physical-ai-robotics-with-phoebe/">learn physical AI and robotics ↗</a>, calibrated twins in <a href="https://phoebefu6.github.io/learn-digital-twins-with-phoebe/">learn digital twins ↗</a></span>
+  </footer>
+
+</main>
+
+<script>
+window.MINDMAP_DATA = {
+ "title": "Imagine,\nthen check",
+ "centerColor": "#034A64",
+ "sessions": [
+  {
+   "label": "What it is",
+   "href": "courses/a1-what-a-world-model-is.html",
+   "concepts": [
+    {"label": "State, action, next", "href": "courses/p1-state-action-next-state.html"},
+    {"label": "Imagined vs real", "href": "courses/a1-what-a-world-model-is.html"},
+    {"label": "Learning from logs", "href": "courses/p2-learning-the-dynamics-from-logs.html"}
+   ]
+  },
+  {
+   "label": "Three families",
+   "href": "courses/a2-three-families-of-world-model.html",
+   "concepts": [
+    {"label": "Latent state", "href": "courses/p4-latent-state.html"},
+    {"label": "Video worlds", "href": "courses/a2-three-families-of-world-model.html"},
+    {"label": "Pixels or meaning", "href": "courses/p5-predict-pixels-or-predict-meaning.html"}
+   ]
+  },
+  {
+   "label": "Where data comes from",
+   "href": "courses/a3-where-the-world-comes-from.html",
+   "concepts": [
+    {"label": "Coverage", "href": "courses/p3-coverage-and-the-cell-nobody-visited.html"},
+    {"label": "Habitual logs", "href": "courses/a3-where-the-world-comes-from.html"},
+    {"label": "Exploitation", "href": "courses/p8-when-the-planner-exploits-the-model.html"}
+   ]
+  },
+  {
+   "label": "Learned or hand-built",
+   "href": "courses/a4-learned-hand-built-or-twin.html",
+   "concepts": [
+    {"label": "Compounding error", "href": "courses/p6-imagining-ahead-compounding-error.html"},
+    {"label": "Simulator or twin", "href": "courses/a4-learned-hand-built-or-twin.html"},
+    {"label": "Planning", "href": "courses/p7-planning-inside-the-model.html"}
+   ]
+  },
+  {
+   "label": "Why it breaks",
+   "href": "courses/a5-why-the-traditional-playbook-breaks-here.html",
+   "concepts": [
+    {"label": "Evaluation and drift", "href": "courses/p9-evaluating-and-monitoring-a-world-model.html"},
+    {"label": "Cost of being wrong", "href": "courses/a5-why-the-traditional-playbook-breaks-here.html"},
+    {"label": "One-step is not it", "href": "courses/p9-evaluating-and-monitoring-a-world-model.html"}
+   ]
+  },
+  {
+   "label": "Transfer map",
+   "href": "courses/a6-from-warehouse-to-world-models.html",
+   "concepts": [
+    {"label": "The 90-day ladder", "href": "courses/a6-from-warehouse-to-world-models.html"},
+    {"label": "The Gullhaven bench", "href": "courses/p10-the-gullhaven-bench.html"},
+    {"label": "Unlearn: accuracy", "href": "courses/a6-from-warehouse-to-world-models.html"}
+   ]
+  }
+ ]
+};
+</script>
+<script src="assets/mindmap.js?v=1"></script>
+<script>
+(function(){
+  var fig=document.querySelector('.ihx-hero svg'); if(!fig) return;
+  var on=false, tgl=document.getElementById('gulx-toggle');
+  tgl.addEventListener('click', function(){
+    on=!on; fig.classList.toggle('gulx-on', on);
+    tgl.textContent = on ? 'Log the whole yard again' : 'Log only the old depot route';
+  });
+  var g=document.getElementById('gulx-g'), gv=document.getElementById('gulx-gv'), rv=document.getElementById('gulx-reveal'), ans=document.getElementById('gulx-ans');
+  g.addEventListener('input', function(){ gv.textContent = g.value + '%'; });
+  rv.addEventListener('click', function(){
+    var v=+g.value, line;
+    if (v > 60) line = 'Most people guess high: a model that says 100 percent feels like it knows. It knows the depot route; it guessed the rest.';
+    else line = 'Right direction. The model is confident about the lane because it never saw a gust there, not because there are none.';
+    ans.textContent = 'You said ' + v + ' percent. The bench says 41.7 percent: 25 of 60 routes, while 58.3 percent end in a container stack. The same 3,000 moves logged across the whole yard, with replanning and an ensemble, imagine 86.7 percent and deliver 86.7. ' + line + ' Session 10 lets you rerun it with other seeds.';
+    ans.hidden=false; rv.disabled=true; g.disabled=true;
+    if (!on) tgl.click();
+  });
+})();
+</script>
+<script src="assets/app.js?v=1"></script>
+</body>
+</html>

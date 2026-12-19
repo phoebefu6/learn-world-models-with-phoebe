@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Leader session 4 of 6. Three ways to get a world to plan in: a model learned from data, a simulator someone wrote by hand, or a calibrated digital twin. At Gullhaven Freight Yard, a constructed container yard, a hand-built simulator that ignores slides and gusts imagined 100.0 percent of routes would reach the crane and 43.3 did; a model learned from 3,000 random moves imagined 86.7 and 86.7 did; a model learned from depot-route logs did no better than the rulebook.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Learned, hand-built or twin? - learn world models with phoebe">
+<meta property="og:description" content="Leader session 4 of 6. When a learned world model beats a hand-built simulator, when it does not, where a calibrated twin fits, and a four-question decision card.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/courses/a4-learned-hand-built-or-twin.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Learned, hand-built or twin? - learn world models with phoebe">
+<meta name="twitter:description" content="A learned model beats the rulebook only where its logs went. Choose by the physics you know, the data you have, how far plans stray, and the cost of being wrong.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Leader session 4 · Learned, hand-built or twin? - learn world models with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=2">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-world-models-with-phoebe</a> / Leader session 4 of 6</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn World Models with Phoebe · Leader session 4 of 6</div>
+    <h1>Learned, hand-built or <span class="accent">twin</span>?</h1>
+    <p class="sub">Every planner needs a world to imagine in, and there are three ways to get one: learn it from data, have someone write the rules by hand, or keep a hand-written model of one real asset in step with that asset, a calibrated digital twin. Gullhaven Freight Yard, a constructed container yard whose autonomous tractors route between container stacks, already owns two of them: the engine's nominal fallback is exactly what a hand-built simulator that ignores slides and gusts would predict, and the analyst's model is learned from the movement logs. Tonight the two race on the same routes, computed in the page, and you leave with a four-question card for choosing. Every Gullhaven number is generated, not observed. Nothing here is investment advice or a view on any company.</p>
+    <div class="chip-row">
+      <span class="chip level">🟠 Advanced</span>
+      <span class="chip audience">Leaders choosing what to fund: a model, a simulator or a twin</span>
+      <span class="chip audience">Data people asked "why not just simulate it?"</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:3">3-16 · Three ways to get a world</span>
+      <span class="a3" style="flex:3">16-28 · Learned against the rulebook</span>
+      <span class="a4" style="flex:4">28-45 · Build-along and Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ INTRO ============ -->
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Gullhaven Freight Yard, three proposals on one desk</h2>
+    </div>
+    <p class="lede">Gullhaven Freight Yard is constructed. The operations lead has three proposals on the desk for the world the tractors' planner should imagine in. The yard engineer offers the simulator written years ago from the yard plan: a tractor moves one cell per move, stacks and edges stop it, and that is all. The analyst who came from a retail warehouse offers the model learned from months of movement logs. A third proposal says: take the engineer's rules, write in slides and gusts, and keep their rates in step with sensors on the real yard, a calibrated twin. Each one is cheaper or safer somewhere. The job tonight is to know where.</p>
+
+    <div class="legend">
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">🔍 Every diagram zooms</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A clear picture of where each kind of world model comes from and where each is wrong. A computed race at Gullhaven: the hand-built simulator imagined 100.0 percent of routes would reach the crane and 43.3 percent did; a model learned from 3,000 random moves, used as an ensemble of five, imagined 86.7 and 86.7 did; a model learned from 3,000 depot-route moves imagined 100.0 and 41.7 did, no better than the rulebook. And a four-question decision card: what you know about the physics, how much data you have and where, how far plans go from the data, and what being wrong costs. Nothing here is investment advice or a view on any company.</p>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>The question behind the three proposals<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>All three proposals produce the same kind of thing: a function from state and action to next state that a planner can roll forward. They differ in who wrote the rules. A person wrote the hand-built simulator. The logs wrote the learned model. A person wrote the twin's rules and live measurements from one real yard keep tuning them. So the question is never "which is more advanced?". It is "whose mistakes can we afford, on the routes we plan to run?".</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Hafner et al. (2023) ran one configuration of a learned world-model agent across more than 150 tasks, and report it as the first method to collect diamonds in a block-building game from scratch without human data. Nobody wrote a simulator of that game's rules for the agent to plan in; the agent learned its world from its own experience. That is the case for learning: when the rules are too many or too messy to write, the data can write them.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>The words that keep coming back<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>Hand-built simulator.</strong> Rules written by a person from what they know: layout, physics, procedure. At Gullhaven, "a move goes one cell; stacks and edges stop you".</li>
+          <li><strong>Nominal move.</strong> The move the rules expect, with nothing going wrong: no slide, no gust. The engine's fallback for any cell and move the logs never contain.</li>
+          <li><strong>Learned world model.</strong> Rules estimated from logged experience. At Gullhaven, counts of what followed each cell and move.</li>
+          <li><strong>Calibrated digital twin.</strong> A hand-written model of one specific real asset, kept in step with it by live measurements. Here only as a contrast; how it is tuned lives in the <a href="https://phoebefu6.github.io/learn-digital-twins-with-phoebe/">digital twins sibling</a>.</li>
+          <li><strong>Out of distribution.</strong> A situation unlike anything in the training data. Where learned models are weakest.</li>
+          <li><strong>Constructed.</strong> Gullhaven and every number about it are invented so that the truth is knowable. The research is real and cited by author and year.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 1 ============ -->
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers where each kind of world model comes from and where it is wrong</span>
+      <h2>Three ways to get a world</h2>
+      <span class="tag concept">13 min live</span>
+    </div>
+    <p class="lede">Draw each option as a pipeline and the decision gets simpler. Every one has a source for its rules, a model the planner imagines in, a place where it is right and a place where it is wrong. None of them is wrong nowhere. The figure puts the three wrong places side by side, because the decision is which of them your plans will visit.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn three-column comparison. Hand-built simulator: a person writes rules from the yard plan; every move is nominal, no slide, no gust; right about the layout with no logs needed; wrong wherever a rule was left out. Learned world model: 3,000 logged moves; counts of what followed each cell and move, slides and gusts included; right wherever the logs went; wrong where they never went, where it falls back to a guess. Calibrated twin, as a contrast: written rules plus live readings from one yard; right about that yard as it is, if the rules have the right shape; wrong about effects nobody wrote and about any other yard. In coral: the decision is which wrong place your plans will visit, and what it costs there.">
+        <defs>
+          <filter id="gula4aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="41" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gula4aHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gula4aAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gula4aH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gula4aL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gula4aS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gula4aK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gula4aN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gula4aSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="76" width="260" height="70" rx="10" transform="rotate(-0.5 160 111)" fill="#FFFFFF"/>
+          <rect x="310" y="76" width="260" height="70" rx="10" transform="rotate(0.4 440 111)" fill="url(#gula4aHc)"/>
+          <rect x="590" y="76" width="260" height="70" rx="10" transform="rotate(-0.3 720 111)" fill="#FFFFFF"/>
+          <rect x="30" y="182" width="260" height="70" rx="10" transform="rotate(0.4 160 217)" fill="#EAF5F9"/>
+          <rect x="310" y="182" width="260" height="70" rx="10" transform="rotate(-0.4 440 217)" fill="#EAF5F9"/>
+          <rect x="590" y="182" width="260" height="70" rx="10" transform="rotate(0.5 720 217)" fill="#EAF5F9"/>
+          <rect x="30" y="280" width="260" height="56" rx="8" transform="rotate(-0.4 160 308)" fill="#FFFFFF"/>
+          <rect x="310" y="280" width="260" height="56" rx="8" transform="rotate(0.3 440 308)" fill="#FFFFFF"/>
+          <rect x="590" y="280" width="260" height="56" rx="8" transform="rotate(-0.5 720 308)" fill="#FFFFFF"/>
+          <rect x="30" y="350" width="260" height="56" rx="8" transform="rotate(0.5 160 378)" fill="#FFFFFF"/>
+          <rect x="310" y="350" width="260" height="56" rx="8" transform="rotate(-0.3 440 378)" fill="#FFFFFF"/>
+          <rect x="590" y="350" width="260" height="56" rx="8" transform="rotate(0.4 720 378)" fill="#FFFFFF"/>
+          <rect x="30" y="424" width="820" height="40" rx="8" transform="rotate(-0.2 440 444)" fill="#E8835F"/>
+          <path d="M160 148 L160 178" marker-end="url(#gula4aAr)"/>
+          <path d="M440 148 L440 178" marker-end="url(#gula4aAr)"/>
+          <path d="M720 148 L720 178" marker-end="url(#gula4aAr)"/>
+          <path d="M160 254 L160 276" marker-end="url(#gula4aAr)"/>
+          <path d="M440 254 L440 276" marker-end="url(#gula4aAr)"/>
+          <path d="M720 254 L720 276" marker-end="url(#gula4aAr)"/>
+          <!-- doodle: a yard tractor -->
+          <rect x="806" y="16" width="34" height="18" rx="3" fill="#FFFFFF"/>
+          <rect x="822" y="5" width="14" height="10" rx="2" fill="#FFFFFF"/>
+          <circle cx="814" cy="38" r="4" fill="#FFFFFF"/>
+          <circle cx="834" cy="38" r="4" fill="#FFFFFF"/>
+        </g>
+
+        <text class="gula4aH" x="30" y="30">THREE WAYS TO GET A WORLD TO PLAN IN (GULLHAVEN, CONSTRUCTED)</text>
+        <text class="gula4aH" x="30" y="64">HAND-BUILT SIMULATOR</text>
+        <text class="gula4aH" x="310" y="64">LEARNED WORLD MODEL</text>
+        <text class="gula4aH" x="590" y="64">CALIBRATED TWIN (CONTRAST)</text>
+
+        <text class="gula4aL" x="46" y="100">Source: a person writes rules</text>
+        <text class="gula4aS" x="46" y="118">from the yard plan, and</text>
+        <text class="gula4aS" x="46" y="134">"a tractor moves one cell"</text>
+        <text class="gula4aK" x="326" y="100">Source: 3,000 logged moves</text>
+        <text class="gula4aK" x="326" y="118">cell, move, what followed,</text>
+        <text class="gula4aK" x="326" y="134">written by a logging policy</text>
+        <text class="gula4aL" x="606" y="100">Source: written rules plus</text>
+        <text class="gula4aS" x="606" y="118">live readings from this one</text>
+        <text class="gula4aS" x="606" y="134">yard, kept in step with it</text>
+
+        <text class="gula4aL" x="46" y="206">Every move is nominal</text>
+        <text class="gula4aS" x="46" y="224">no slide, no gust, ever;</text>
+        <text class="gula4aS" x="46" y="240">the same yard every time</text>
+        <text class="gula4aL" x="326" y="206">Counts of what followed</text>
+        <text class="gula4aS" x="326" y="224">each cell and move, slides</text>
+        <text class="gula4aS" x="326" y="240">and gusts included</text>
+        <text class="gula4aL" x="606" y="206">Written rules, tuned rates</text>
+        <text class="gula4aS" x="606" y="224">tracks one real asset</text>
+        <text class="gula4aS" x="606" y="240">as it drifts</text>
+
+        <text class="gula4aL" x="46" y="304">Right: the layout, every cell</text>
+        <text class="gula4aS" x="46" y="322">needs no logs at all</text>
+        <text class="gula4aL" x="326" y="304">Right: wherever logs went</text>
+        <text class="gula4aS" x="326" y="322">rates learned, not assumed</text>
+        <text class="gula4aL" x="606" y="304">Right: this yard, as it is</text>
+        <text class="gula4aS" x="606" y="322">if the rules have the right shape</text>
+
+        <text class="gula4aL" x="46" y="374">Wrong: wherever a rule</text>
+        <text class="gula4aS" x="46" y="392">was left out: slides, gusts</text>
+        <text class="gula4aL" x="326" y="374">Wrong: where logs never went</text>
+        <text class="gula4aS" x="326" y="392">there it falls back to a guess</text>
+        <text class="gula4aL" x="606" y="374">Wrong: effects nobody wrote</text>
+        <text class="gula4aS" x="606" y="392">and any other yard</text>
+
+        <text class="gula4aL" x="46" y="449">The decision: which of these three wrong places will your plans visit, and what does being wrong cost there?</text>
+
+        <text class="gula4aN" x="30" y="486">Constructed. The hand-built column is the engine's nominal fallback; Part 2 races it against learning.</text>
+        <text class="gula4aN" x="30" y="504">How a twin's rates are tuned lives in the digital twins sibling; here it is only the contrast.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - every option is wrong somewhere; the coral line is the only question that picks between them.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Hand-built: the rules someone wrote<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>What it is.</strong> A person who knows the world writes its rules: the yard plan, how far a tractor goes per move, what stops it. It needs no logs at all, so it exists on day one, and every rule can be read, argued with and audited one at a time.</p>
+        <p><strong>Where it is right.</strong> Wherever the rules are complete. At Gullhaven the layout is known exactly, so the simulator is right about every stack and every edge, in every cell, including cells no tractor has ever visited.</p>
+        <p><strong>Where it is wrong.</strong> Wherever the writer left something out, and it is wrong there with total confidence. Gullhaven's simulator has no slides and no gusts, because nobody wrote them in. It does not know it does not know; it imagines the lane as clean as the yard plan.</p>
+        <p>This is not a strawman. The engine's nominal fallback, the move it predicts for any cell and move the logs never contain, is exactly this simulator. Every learned model at Gullhaven is a hand-built simulator wherever its logs are empty.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Learned: the rules the logs wrote<span class="mini">5 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>What it is.</strong> A model estimated from what actually happened: for each cell and move, what followed and how often. Nobody has to know the slide rate on the wet row; the logs show it.</p>
+        <p><strong>Where it is right.</strong> Wherever the logs went, including effects nobody thought to write down. That is its whole advantage over the rulebook.</p>
+        <p><strong>Where it is wrong.</strong> Where the logs never went, and in situations unlike anything logged. There it either guesses or, at Gullhaven, falls back to the rulebook.</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Kang et al. (2024) trained video generation models on a simple 2D physics simulator, where the true laws are known, and tested them. In distribution they generalised well, and they improved with scale on new combinations of familiar pieces. Out of distribution they failed. They mostly imitated the closest training example rather than learning the rule, matching by colour first, then size, velocity and shape, and the authors conclude that scaling alone appears insufficient to discover physical laws. A learned world is a library of cases; it is only as good as its nearest case.</p>
+        </div>
+        <p>Kang et al. (2024) is one side of an open argument. Bruce et al. (2024) present controllable worlds generated from unlabelled video as a step towards generalist agents. Both findings are true about their own tests; leader session 2 lays out the disagreement, and nothing at Gullhaven depends on settling it.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>The twin, as a contrast only<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>A calibrated digital twin starts like the hand-built simulator, with rules a person wrote, but it is tied to one specific real asset and kept in step with it by live measurements. Its structure comes from knowledge; its rates come from that asset's sensors. That makes it strong exactly where both others struggle: one asset whose physics is understood but whose behaviour drifts with wear, weather and load.</p>
+        <p>Its weak places follow from the same design. It cannot represent an effect nobody wrote into its structure, however good its sensors, and it describes one asset, not a fleet or a class of situations. How a twin's parameters are calibrated and how the Kalman filter keeps its state in step with the real thing are taught properly in <a href="https://phoebefu6.github.io/learn-digital-twins-with-phoebe/">learn digital twins</a>. Here, the twin is one column in the decision, nothing more.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Mixing them is normal<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The three are not exclusive. A common design writes the parts of the world that are well understood (the yard plan, what stops a tractor) and learns the parts that are not (how often the lane gusts, how the wet row behaves). Gullhaven's engine is already a crude version of that mix: learned counts where the logs exist, hand-built nominal moves where they do not.</p>
+        <p>The mix decides where each kind of error lives, so ask for it to be drawn. "Which rules were written, which were learned, and which cells fall back to which?" is a fair question for any team, and the answer tells you which column of the figure you are really funding. Sutton (1991) already planned with a model that real experience keeps updating, so the mix is an old idea with new parts.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 2 ============ -->
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers where a learned model beats a hand-built simulator, and where it does not, from the bench</span>
+      <h2>Learned against the rulebook, on the same routes</h2>
+      <span class="tag concept">12 min live</span>
+    </div>
+    <p class="lede">The engine can run the hand-built simulator as a world model: give it no logs at all and every cell and move falls back to the nominal move. Plug that into the same planner, drive the same 60 constructed routes, and compare it with two learned models. The figure is the default run; the widget below computes it live and lets you flip the crosswind.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 368" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn three-panel bar chart, Gullhaven seed 1219, 60 routes, replanning after every move. Hand-built, nominal only, no logs: imagined 100.0 percent, real 43.3 percent in coral, gap 56.7 points; the lane is assumed clean. Learned from 3,000 random moves, ensemble of five: imagined 86.7, real 86.7, gap 0.0; the gust rate was learned. Learned from depot-route logs, 51.9 percent of pairs never logged: imagined 100.0, real 41.7, gap 58.3; the lane is barely logged and falls back to the same nominal guess. One-step accuracy reads 92.8 percent for all three.">
+        <defs>
+          <filter id="gula4bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="43" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gula4bHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gula4bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gula4bH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gula4bL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gula4bS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gula4bV { font: 800 16px Inter, sans-serif; fill: #034A64; }
+          .gula4bB { font: 800 12px Inter, sans-serif; fill: #991B1B; }
+          .gula4bN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gula4bSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="28" y="40" width="264" height="270" rx="12" transform="rotate(-0.3 160 175)" fill="#FFFFFF"/>
+          <rect x="308" y="40" width="264" height="270" rx="12" transform="rotate(0.3 440 175)" fill="#FFFFFF"/>
+          <rect x="588" y="40" width="264" height="270" rx="12" transform="rotate(-0.2 720 175)" fill="#FFFFFF"/>
+          <path d="M58 240 L262 240"/>
+          <path d="M338 240 L542 240"/>
+          <path d="M618 240 L822 240"/>
+          <rect x="78" y="110" width="64" height="130" rx="3" fill="url(#gula4bHc)"/>
+          <rect x="178" y="184" width="64" height="56" rx="3" fill="#E8835F"/>
+          <rect x="358" y="127" width="64" height="113" rx="3" fill="url(#gula4bHc)"/>
+          <rect x="458" y="127" width="64" height="113" rx="3" fill="#046B90"/>
+          <rect x="638" y="110" width="64" height="130" rx="3" fill="url(#gula4bHc)"/>
+          <rect x="738" y="186" width="64" height="54" rx="3" fill="#046B90"/>
+          <!-- doodle: a wind streak over the lane -->
+          <path d="M530 98 C540 92 550 104 562 98"/>
+          <path d="M524 108 C536 102 548 114 562 108"/>
+        </g>
+
+        <text class="gula4bH" x="44" y="62">HAND-BUILT, NOMINAL ONLY</text>
+        <text class="gula4bS" x="44" y="80">no logs; no slides, no gusts</text>
+        <text class="gula4bH" x="324" y="62">LEARNED, 3,000 RANDOM MOVES</text>
+        <text class="gula4bS" x="324" y="80">ensemble of 5; 0.0% never logged</text>
+        <text class="gula4bH" x="604" y="62">LEARNED, DEPOT-ROUTE LOGS</text>
+        <text class="gula4bS" x="604" y="80">51.9% of pairs never logged</text>
+
+        <text class="gula4bV" x="80" y="102">100.0%</text>
+        <text class="gula4bV" x="184" y="176">43.3%</text>
+        <text class="gula4bV" x="364" y="119">86.7%</text>
+        <text class="gula4bV" x="464" y="119">86.7%</text>
+        <text class="gula4bV" x="640" y="102">100.0%</text>
+        <text class="gula4bV" x="744" y="178">41.7%</text>
+
+        <text class="gula4bS" x="86" y="256">imagined</text>
+        <text class="gula4bS" x="198" y="256">real</text>
+        <text class="gula4bS" x="366" y="256">imagined</text>
+        <text class="gula4bS" x="478" y="256">real</text>
+        <text class="gula4bS" x="646" y="256">imagined</text>
+        <text class="gula4bS" x="758" y="256">real</text>
+
+        <text class="gula4bS" x="44" y="278">lane: assumed clean, by the rules</text>
+        <text class="gula4bS" x="324" y="278">lane: gust rate learned from logs</text>
+        <text class="gula4bS" x="604" y="278">lane: barely logged, falls back</text>
+        <text class="gula4bB" x="44" y="298">gap 56.7 points</text>
+        <text class="gula4bL" x="324" y="298">gap 0.0 points</text>
+        <text class="gula4bB" x="604" y="298">gap 58.3 points</text>
+
+        <text class="gula4bN" x="30" y="336">Constructed, seed 1219, 60 routes, replanning after every move. One-step accuracy reads 92.8% for all three.</text>
+        <text class="gula4bN" x="30" y="356">Learning beat the rulebook by 43.3 points where the logs went; where they did not, it was the rulebook.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral bar is the hand-built simulator's real result; the right-hand panel shows a learned model that quietly turned back into it.</figcaption>
+    </figure>
+
+    <div class="wk" id="gula4-race">
+      <div class="wk-head">
+        <b>Live</b>
+        <span class="wk-hint">Constructed and computed in your browser, declared here: Gullhaven yard, 10 by 6 cells, a crosswind lane that pushes a tractor south with probability 0.20, two wet cells on the south row that slide a tractor one extra cell with probability 0.50. The hand-built simulator is the engine's model with no logs, so every cell and move is the nominal move. The learned models are fitted on 3,000 logged moves (random, or the old depot route). Same planner for all: random shooting, 64 sequences of 8 moves, replanning after every move, 60 seeded routes in the true yard and 60 inside the model. Seed 1219.</span>
+      </div>
+      <div class="wk-body">
+        <label class="sql-label" for="gula4-wind">The true yard while the routes run</label>
+        <select class="sql-code" id="gula4-wind">
+          <option value="asis" selected>as logged: the crosswind pushes south</option>
+          <option value="flip">changed: the crosswind now pushes north</option>
+        </select>
+        <label class="sql-label" for="gula4-pick">World model to read in detail</label>
+        <select class="sql-code" id="gula4-pick">
+          <option value="hand">Hand-built simulator, nominal only (no logs)</option>
+          <option value="single">Learned from 3,000 random moves, one model</option>
+          <option value="ens" selected>Learned from 3,000 random moves, ensemble of 5</option>
+          <option value="habit">Learned from 3,000 depot-route moves</option>
+        </select>
+        <div id="gula4-out"></div>
+        <p class="sql-note" id="gula4-verdict">...</p>
+      </div>
+      <div class="wk-foot" id="gula4-self">...</div>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Reading the race<span class="mini">5 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>The hand-built simulator.</strong> It imagines 100.0 percent of routes reach the crane, because in its world nothing ever goes wrong. The yard delivers 43.3 percent; 56.7 percent of routes end in a collision. The planner did exactly what it should with the world it was given: it took the short way down the lane, which the simulator says is clean.</p>
+        <p><strong>Where learning wins.</strong> Learned from 3,000 random moves, a single model imagines 68.3 percent and the yard delivers 58.3. Used as an ensemble of five with disagreement penalised, it imagines 86.7 and the yard delivers 86.7. That is 43.3 points better than the rulebook, and the model's imagination can now be believed. The only thing the logs added was the slides and gusts nobody wrote down.</p>
+        <p><strong>Where it does not.</strong> Learned from 3,000 moves along the old depot route, the model has barely seen the lane, so there it falls back to the nominal move: it becomes the hand-built simulator exactly where the planner wants to go. It imagines 100.0 percent; the yard delivers 41.7, no better than the rulebook's 43.3. Same amount of data, none of the benefit.</p>
+        <p><strong>How far plans go.</strong> The widget's patrol column rolls one fixed 24-move loop along the lane and the wet row. The hand-built simulator says every tractor is still running after 24 moves; in the true yard 4.6 percent are. A rule that is slightly wrong on every move is very wrong over a long plan.</p>
+        <p>One-step accuracy reads 92.8 percent for the hand-built simulator and for both learned models, because the nominal move is the most likely single outcome almost everywhere. That number cannot choose between them. The routes can.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Cheap imagination, biased imagination<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Janner et al. (2019) state the trade-off directly: data generated by a model is cheap but biased. Their remedy is to keep imagination close to reality, using short model rollouts branched from states that really occurred, and they report better sample efficiency than earlier model-based methods and good results on long tasks where those methods failed.</p>
+        </div>
+        <p>Read Gullhaven through that lens. Every one of the three worlds is cheap to imagine in; the question is where its bias sits. The hand-built simulator's bias is everywhere the writer was silent, and it grows with every move of a plan. The learned model's bias sits where the logs are thin, so it stays small as long as plans stay near the data. "How far do our plans go from the data?" is therefore a design question, not a detail: short replanned horizons near logged states favour a learned model, and long plans into unlogged territory punish it.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>When the crosswind flips, nobody is safe<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Set the widget's true yard to "changed". The learned ensemble was fitted on the old wind; it still imagines 86.7 percent and the yard now delivers 45.0. The hand-built simulator never knew about wind in either direction, and it falls further. Neither notices on its own: one-step accuracy still reads about the same, because "no gust" is still the most likely outcome in the lane.</p>
+        <p>This is the situation a calibrated twin is built for: one asset, known physics, behaviour that drifts. But a twin only tracks a change its structure can represent. If its writer included a crosswind with a direction to estimate, live readings can follow the flip; if not, it is as blind as the rulebook. For learned and hand-built alike, the defence is the one from leader session 1: watch imagined against real success on live routes, and treat a widening gap as an alarm (practitioner session 9).</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 3 ============ -->
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · build-along</span>
+      <h2>The decision card: four questions, three answers</h2>
+      <span class="tag demo">★ 17 min · everyone builds</span>
+    </div>
+    <p class="lede">You will leave with a one-page card for choosing between a learned world model, a hand-built simulator and a calibrated twin for one decision of your own. The figure is the card filled in for the general case: read a row to see who wins on that driver, read a column to see what you are signing up to watch. Then fill it in for Gullhaven, and for your own world.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 444" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn decision matrix. Columns: hand-built, learned, twin as contrast. Row one, what you know about the physics: hand-built when rules are known and writable but it misses what nobody wrote; learned when rules are too messy to write but the effects are logged; twin when rules are known but rates drift on one real asset. Row two, how much data and where: hand-built needs little or none; learned needs many logs covering where plans will go; twin needs a live sensor stream from the one asset. Row three, in coral, how far plans go from the data: hand-built holds far out if its rules hold everywhere; learned is weak far out and imitates the nearest case; twin holds as far as its written rules reach. Row four, cost of being wrong: audit hand-built rule by rule; penalise the learned model's uncertainty and watch imagined against real; keep a twin's sensors honest and re-check its rules.">
+        <defs>
+          <filter id="gula4cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="47" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gula4cHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gula4cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gula4cH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gula4cL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gula4cS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gula4cW { font: 800 12px Inter, sans-serif; fill: #FFFFFF; }
+          .gula4cN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gula4cSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="250" y="50" width="196" height="36" rx="8" transform="rotate(-0.4 348 68)" fill="#046B90"/>
+          <rect x="456" y="50" width="196" height="36" rx="8" transform="rotate(0.3 554 68)" fill="#046B90"/>
+          <rect x="662" y="50" width="196" height="36" rx="8" transform="rotate(-0.3 760 68)" fill="#034A64"/>
+          <rect x="30" y="96" width="210" height="64" rx="8" transform="rotate(0.3 135 128)" fill="#EAF5F9"/>
+          <rect x="30" y="170" width="210" height="64" rx="8" transform="rotate(-0.3 135 202)" fill="#EAF5F9"/>
+          <rect x="30" y="244" width="210" height="64" rx="8" transform="rotate(0.4 135 276)" fill="#E8835F"/>
+          <rect x="30" y="318" width="210" height="64" rx="8" transform="rotate(-0.4 135 350)" fill="#EAF5F9"/>
+          <rect x="250" y="96" width="196" height="64" rx="8" transform="rotate(-0.3 348 128)" fill="#FFFFFF"/>
+          <rect x="456" y="96" width="196" height="64" rx="8" transform="rotate(0.3 554 128)" fill="#FFFFFF"/>
+          <rect x="662" y="96" width="196" height="64" rx="8" transform="rotate(-0.4 760 128)" fill="#FFFFFF"/>
+          <rect x="250" y="170" width="196" height="64" rx="8" transform="rotate(0.4 348 202)" fill="#FFFFFF"/>
+          <rect x="456" y="170" width="196" height="64" rx="8" transform="rotate(-0.3 554 202)" fill="#FFFFFF"/>
+          <rect x="662" y="170" width="196" height="64" rx="8" transform="rotate(0.3 760 202)" fill="#FFFFFF"/>
+          <rect x="250" y="244" width="196" height="64" rx="8" transform="rotate(-0.4 348 276)" fill="#FFFFFF"/>
+          <rect x="456" y="244" width="196" height="64" rx="8" transform="rotate(0.4 554 276)" fill="url(#gula4cHc)"/>
+          <rect x="662" y="244" width="196" height="64" rx="8" transform="rotate(-0.3 760 276)" fill="#FFFFFF"/>
+          <rect x="250" y="318" width="196" height="64" rx="8" transform="rotate(0.3 348 350)" fill="#FFFFFF"/>
+          <rect x="456" y="318" width="196" height="64" rx="8" transform="rotate(-0.4 554 350)" fill="#FFFFFF"/>
+          <rect x="662" y="318" width="196" height="64" rx="8" transform="rotate(0.4 760 350)" fill="#FFFFFF"/>
+          <!-- doodle: a quay crane -->
+          <path d="M60 86 L60 52 L120 52 M60 60 L104 52 M112 52 L112 66"/>
+          <rect x="105" y="66" width="14" height="10" rx="1" fill="#FFFFFF"/>
+          <path d="M48 86 L72 86"/>
+        </g>
+
+        <text class="gula4cH" x="30" y="30">THE DECISION CARD: WHO WINS ON EACH DRIVER</text>
+        <text class="gula4cW" x="266" y="73">HAND-BUILT</text>
+        <text class="gula4cW" x="472" y="73">LEARNED</text>
+        <text class="gula4cW" x="678" y="73">TWIN (CONTRAST)</text>
+
+        <text class="gula4cL" x="44" y="122">What you know about</text>
+        <text class="gula4cL" x="44" y="140">the physics</text>
+        <text class="gula4cL" x="44" y="196">How much data,</text>
+        <text class="gula4cL" x="44" y="214">and where</text>
+        <text class="gula4cL" x="44" y="270">How far plans go</text>
+        <text class="gula4cL" x="44" y="288">from the data</text>
+        <text class="gula4cL" x="44" y="344">Cost of being wrong</text>
+        <text class="gula4cS" x="44" y="362">and how you would see it</text>
+
+        <text class="gula4cS" x="264" y="122">rules known, writable;</text>
+        <text class="gula4cS" x="264" y="140">misses what nobody wrote</text>
+        <text class="gula4cS" x="470" y="122">rules too messy to write,</text>
+        <text class="gula4cS" x="470" y="140">but the effects are logged</text>
+        <text class="gula4cS" x="676" y="122">rules known, but rates</text>
+        <text class="gula4cS" x="676" y="140">drift on one real asset</text>
+
+        <text class="gula4cS" x="264" y="196">little or no data needed;</text>
+        <text class="gula4cS" x="264" y="214">the rules stand in for it</text>
+        <text class="gula4cS" x="470" y="196">many logs, covering where</text>
+        <text class="gula4cS" x="470" y="214">the plans will go</text>
+        <text class="gula4cS" x="676" y="196">a live sensor stream</text>
+        <text class="gula4cS" x="676" y="214">from the one asset</text>
+
+        <text class="gula4cS" x="264" y="270">holds far out, if the</text>
+        <text class="gula4cS" x="264" y="288">rules hold everywhere</text>
+        <text class="gula4cL" x="470" y="270">weak far out: imitates</text>
+        <text class="gula4cL" x="470" y="288">the nearest case it saw</text>
+        <text class="gula4cS" x="676" y="270">holds as far as its</text>
+        <text class="gula4cS" x="676" y="288">written rules reach</text>
+
+        <text class="gula4cS" x="264" y="344">audit rule by rule; blind</text>
+        <text class="gula4cS" x="264" y="362">to effects left out</text>
+        <text class="gula4cS" x="470" y="344">penalise uncertainty and</text>
+        <text class="gula4cS" x="470" y="362">watch imagined vs real</text>
+        <text class="gula4cS" x="676" y="344">keep sensors honest and</text>
+        <text class="gula4cS" x="676" y="362">re-check the rules</text>
+
+        <text class="gula4cN" x="30" y="408">Read across a row for who wins on that driver; read down a column for what you sign up to watch.</text>
+        <text class="gula4cN" x="30" y="428">Gullhaven: physics half known, logs plentiful, plans run through the lane. Learned, with its checks.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral row is the driver teams forget to ask about: how far the plans will travel from the data.</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step"><div>
+        <h4>Write what you know about the physics</h4>
+        <p>Pick one decision a planner would make in your world. List the rules you could write down today and the effects you know matter but could not write (Gullhaven: the layout is exact; slides and gusts are known to exist, their rates are not). Mostly writable points to hand-built or twin; mostly unwritable points to learned.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>Map how much data you have, and where</h4>
+        <p>Name the policy that wrote your logs and the parts of the world it never visited. Leader session 3 is the method. Gullhaven's depot-route logs left 51.9 percent of cell-and-move pairs unseen, and that turned a learned model back into the rulebook. Data that exists but not where plans go is worth little; a live sensor stream from one asset is a twin's signal, not a learned model's training set.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>Ask how far the plans will go from the data</h4>
+        <p>Write the longest plan the planner will run and whether it replans. Write whether the plans will reach states the logs never contain. Kang et al. (2024) is the warning for learned models out of distribution; Janner et al. (2019) is the design answer: keep imagination short and close to real states.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>Price being wrong, and how you would see it</h4>
+        <p>Write what one wrong prediction costs (at Gullhaven, a tractor in a stack) and how each option would show its error: an audit of written rules, an imagined-against-real gap on live routes, a twin's residuals against its sensors. If you cannot name how you would see it being wrong, the option is not ready, whichever column it sits in.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>Choose, and name the check you will keep</h4>
+        <p>Circle one column, or a written-plus-learned mix, and write one sentence: "We choose X because Y; we will know it is wrong when Z." For Gullhaven: a learned ensemble from random logs, because the effects that matter are logged and the plans stay near them; we will know it is wrong when imagined and real success part on live routes.</p>
+      </div></div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>The habit to keep.</strong> When someone proposes a learned model, a simulator or a twin, do not ask which is more advanced. Ask where its rules came from, where it is wrong, whether your plans will go there, and what it costs when they do.</p>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">At Gullhaven (constructed), a model learned from 3,000 depot-route moves reaches the crane on 41.7 percent of routes; the hand-built simulator with no slides or gusts reaches it on 43.3. Why did the learned model not beat the rulebook?</p>
+      <button class="qopt" type="button">A · 3,000 moves is too little data for any learned model</button>
+      <button class="qopt" type="button">B · Learned models are always worse than hand-built ones</button>
+      <button class="qopt" type="button">C · The logs barely visited the lane, so there the model fell back to the nominal move, the same guess the hand-built simulator makes</button>
+      <p class="qwhy">The same 3,000 moves logged at random gave an ensemble that reached the crane on 86.7 percent of routes. Volume was not the problem; where the data went was. Where it is empty, the learned model is the rulebook.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">Kang et al. (2024) found that video models trained on a 2D physics simulator generalise in distribution but fail out of distribution, mostly imitating the closest training example. What does that mean for choosing a learned world model?</p>
+      <button class="qopt" type="button">A · Ask how far your plans will take the model from its training data; far out, it is copying the nearest case, not applying a rule</button>
+      <button class="qopt" type="button">B · Train a bigger model and the problem goes away</button>
+      <button class="qopt" type="button">C · Learned models cannot be used for planning at all</button>
+      <p class="qwhy">The authors report that scaling alone appears insufficient to discover physical laws. Learned models can serve well near their data; the decision turns on whether the plans stay there.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">A terminal has one crane whose physics is well understood, whose wear changes its behaviour month by month, and which carries live sensors. Which option does the decision card point to first?</p>
+      <button class="qopt" type="button">A · A model learned from last year's logs, used unchanged</button>
+      <button class="qopt" type="button">B · A calibrated digital twin: written rules for known physics, kept in step with this one asset by its live readings</button>
+      <button class="qopt" type="button">C · A hand-built simulator written once and never updated</button>
+      <p class="qwhy">Known physics, one asset, drift, and a sensor stream is the twin's home ground. How it is calibrated and kept in step is taught in learn digital twins; here the point is recognising when it is the right column.</p>
+    </div>
+
+    <div class="quiz-score"></div>
+  </section>
+
+  <!-- ============ HOMEWORK ============ -->
+  <section class="section" id="homework">
+    <div class="section-kicker">
+      <span class="klabel">Before session 5</span>
+      <h2>Homework</h2>
+    </div>
+    <p class="lede">Twenty minutes, on one decision of your own.</p>
+    <div class="steps">
+      <div class="step"><div>
+        <h4>Fill the card for one real decision</h4>
+        <p>Take one decision a planner could make in a system you know. Answer the four rows for it and circle a column. Keep the sentence: "We choose X because Y; we will know it is wrong when Z."</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>Find the rulebook inside the model</h4>
+        <p>If your organisation already has a learned model of anything, ask what it predicts where it has no data. A default, an average, last year's rule? That fallback is a hand-built simulator nobody reviewed. Leader session 5 shows why the usual data team checks do not catch it.</p>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ============ OFFICIAL ============ -->
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Covered tonight</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Case-based imitation and out-of-distribution failure</span><span class="note">Kang et al. (2024), "How Far is Video Generation from World Model: A Physical Law Perspective". Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Model data is cheap but biased; keep rollouts short</span><span class="note">Janner et al. (2019), "When to Trust Your Model". Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">The Gullhaven race</span><span class="note">Constructed and computed in the page, seed 1219: hand-built imagined 100.0, real 43.3; learned ensemble 86.7 and 86.7; depot-route learned 100.0 and 41.7.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">A learned world where nobody wrote the rules</span><span class="note">Hafner et al. (2023). Read at source.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">Do video generators learn physics?</span><span class="note">Bruce et al. (2024) against Kang et al. (2024). Taught as a disagreement, not resolved.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">Planning with a model that experience updates</span><span class="note">Sutton (1991), Dyna. Reported from the bibliographic record.</span></div>
+      <div class="covered-row"><span class="status pill light">○</span><span class="name">Calibrating a twin and the Kalman filter</span><span class="note">Contrast only here; taught in <a href="https://phoebefu6.github.io/learn-digital-twins-with-phoebe/">learn digital twins</a>.</span></div>
+      <div class="covered-row"><span class="status pill light">○</span><span class="name">Named products, labs or companies</span><span class="note">Out of scope by design. Gullhaven is constructed; nothing here is investment advice or a view on any company.</span></div>
+    </div>
+    <p class="mono">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <!-- ============ CHEAT SHEET ============ -->
+  <section class="section" id="cheatsheet">
+    <div class="section-kicker">
+      <span class="klabel">Take this with you</span>
+      <h2>Cheat sheet</h2>
+    </div>
+    <div class="cheat">
+      <div class="cheat-item"><strong>Three sources of rules.</strong> A person (hand-built), the logs (learned), a person plus live readings from one asset (twin).</div>
+      <div class="cheat-item"><strong>Each is wrong somewhere.</strong> Where a rule was left out; where the logs never went; effects nobody wrote and other assets.</div>
+      <div class="cheat-item"><strong>The rulebook at Gullhaven.</strong> No slides, no gusts: imagined 100.0, real 43.3 (constructed).</div>
+      <div class="cheat-item"><strong>Learning wins where logs went.</strong> Random logs, ensemble of 5: imagined 86.7, real 86.7.</div>
+      <div class="cheat-item"><strong>And only there.</strong> Depot-route logs: real 41.7, no better than the rulebook; empty cells fall back to it.</div>
+      <div class="cheat-item"><strong>Far from data.</strong> Learned models copy the nearest case (Kang et al. 2024); keep rollouts short and near real states (Janner et al. 2019).</div>
+      <div class="cheat-item"><strong>One-step cannot choose.</strong> 92.8% for the hand-built simulator and both learned models.</div>
+      <div class="cheat-item"><strong>Four questions.</strong> Physics you know? Data, and where? How far do plans go? What does wrong cost, and how would you see it?</div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p><strong>Why the traditional playbook breaks here.</strong> Five mechanisms that make a world model unlike a warehouse table: logs written by a policy, a state that is not a row, ground truth nobody observed, a planner that chooses the data it is judged on, and a crash as the cost of being wrong.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <div class="wrap">
+      <p>Leader session 4 of 6 · learn-world-models-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></p>
+      <nav class="pagenav">
+        <a href="a3-where-the-world-comes-from.html">← Prev: Where the world comes from</a>
+        <a href="a5-why-the-traditional-playbook-breaks-here.html">Next: Why the traditional playbook breaks here →</a>
+      </nav>
+    </div>
+  </footer>
+
+</main>
+
+<script src="../assets/wmx-live.js?v=2"></script>
+<script src="../assets/app.js?v=1"></script>
+<script>
+(function () {
+  if (typeof WMX === "undefined") return;
+  var wind = document.getElementById("gula4-wind");
+  var pick = document.getElementById("gula4-pick");
+  var out = document.getElementById("gula4-out");
+  var verdict = document.getElementById("gula4-verdict");
+  var self = document.getElementById("gula4-self");
+  if (!wind || !pick || !out) return;
+  var SEED = 1219, models = null, cache = {};
+  var NAMES = {
+    hand: "Hand-built, nominal only",
+    single: "Learned, random logs, one model",
+    ens: "Learned, random logs, ensemble of 5",
+    habit: "Learned, depot-route logs"
+  };
+  var ORDER = ["hand", "single", "ens", "habit"];
+
+  function build() {
+    var rlog = WMX.makeLog(SEED, 3000, "random");
+    var hlog = WMX.makeLog(SEED, 3000, "habit");
+    var nom = WMX.fit([], null, -1);
+    var full = WMX.fit(rlog, null, -1);
+    var hab = WMX.fit(hlog, null, -1);
+    return {
+      hand: { ms: [nom], full: nom, logged: false },
+      single: { ms: [full], full: full, logged: true },
+      ens: { ms: WMX.models(rlog, SEED, 5), full: full, logged: true },
+      habit: { ms: [hab], full: hab, logged: true }
+    };
+  }
+  function score(id, flip) {
+    var key = id + (flip ? "-flip" : "");
+    if (cache[key]) return cache[key];
+    var m = models[id];
+    var o = { seed: SEED, replan: true, horizon: 8, K: 64, flip: flip };
+    var real = WMX.drive(m.ms, null, o, SEED);
+    var imag = WMX.drive(m.ms, m.full, o, SEED);
+    var c = WMX.compound(SEED, m.full, flip), last = c[c.length - 1];
+    cache[key] = {
+      imagined: imag.success, real: real.success, crashes: real.collisions,
+      unseen: WMX.unseenShare(m.full), logged: m.logged,
+      oneStep: WMX.heldOut(SEED, m.full, flip),
+      patrolImag: last.imagined, patrolReal: last.real
+    };
+    return cache[key];
+  }
+  function pct(x) { return (100 * x).toFixed(1) + "%"; }
+  function pts(x) { return (100 * x).toFixed(1); }
+
+  function render() {
+    out.innerHTML = '<p class="sql-note">Logging, learning, imagining and driving 60 routes for each world model in your browser...</p>';
+    setTimeout(function () {
+      if (!models) models = build();
+      var flip = wind.value === "flip";
+      var html = '<table class="sql-table"><thead><tr><th>World model</th><th>Imagined</th><th>Real</th><th>Crashes</th><th>Patrol, 24 moves: imagined / real still running</th><th>Pairs never logged</th><th>One-step acc.</th></tr></thead><tbody>';
+      ORDER.forEach(function (id) {
+        var r = score(id, flip);
+        html += "<tr" + (id === pick.value ? ' class="gula4-you"' : "") + "><td>" + NAMES[id] + "</td><td>" + pct(r.imagined) + "</td><td><b>" + pct(r.real) + "</b></td><td>" + pct(r.crashes) + "</td><td>" + pct(r.patrolImag) + " / " + pct(r.patrolReal) + "</td><td>" + (r.logged ? pct(r.unseen) : "all (no logs)") + "</td><td>" + pct(r.oneStep) + "</td></tr>";
+      });
+      html += "</tbody></table>";
+      out.innerHTML = html;
+
+      var id = pick.value, r = score(id, flip), h = score("hand", flip);
+      var d = r.real - h.real, msg;
+      if (id === "hand") {
+        msg = "The hand-built simulator imagines " + pct(r.imagined) + " of routes reach the crane because nothing ever goes wrong in its world; the yard delivers " + pct(r.real) + ". It is the engine's nominal fallback: no slide, no gust, anywhere.";
+      } else {
+        msg = NAMES[id] + ": imagined " + pct(r.imagined) + ", real " + pct(r.real) + ". Against the hand-built simulator's " + pct(h.real) + ", that is " + (d >= 0 ? pts(d) + " points better" : pts(-d) + " points worse") + " on the same routes.";
+        if (id === "habit") msg += " The depot-route logs barely visit the lane, so there the model falls back to the nominal move: where the planner wants to go, it is the rulebook.";
+        else if (id === "ens") msg += " The logs taught it the slides and gusts nobody wrote down, and the ensemble's disagreement penalty keeps the planner near what it knows.";
+        else msg += " The logs taught it the slides and gusts; a single model still lets the planner lean on its luckiest guesses.";
+      }
+      if (flip) msg += " The crosswind changed after every model was built: the learned models learned the old wind, the hand-built one never knew any. One-step accuracy barely moves; only the imagined-against-real gap shows it.";
+      verdict.textContent = msg;
+    }, 30);
+  }
+  wind.addEventListener("change", render);
+  pick.addEventListener("change", render);
+  render();
+  var st = WMX.selfTestResult || WMX.selfTest();
+  self.textContent = st.pass
+    ? "Synthetic and constructed: Gullhaven yard and every logged move are generated (seed 1219); your numbers will differ on another seed. The engine's " + st.checks.length + " self-checks pass in this browser."
+    : "The engine's self-check did not pass in this browser, so nothing above should be believed.";
+})();
+</script>
+<style>
+  #gula4-race .sql-code { border: 1px solid var(--hairline); border-radius: 8px; max-width: 26rem; width: 100%; margin-bottom: .5rem; }
+  #gula4-race #gula4-out { overflow-x: auto; }
+  #gula4-race table.sql-table { margin: .6rem 0 .2rem; font-size: .8rem; }
+  #gula4-race table.sql-table td:first-child { min-width: 11rem; }
+  #gula4-race tr.gula4-you td { background: var(--amber-50); }
+</style>
+</body>
+</html>

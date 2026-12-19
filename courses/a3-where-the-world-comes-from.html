@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Leader session 3 of 6. A world model learns from logs, video or simulation, and it only knows the parts of the world its sources visited. Gullhaven Freight Yard, a constructed container yard, shows the cost: 3,000 moves logged along one habitual depot route leave 51.9 percent of the yard's cell-and-move pairs unseen; 3,000 random moves leave 0.0.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Where the world comes from - learn world models with phoebe">
+<meta property="og:description" content="Leader session 3 of 6. Logs, video and simulation as sources; coverage; the places nobody logged; and the one column every world model's data sheet must keep: the logging policy.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/courses/a3-where-the-world-comes-from.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Where the world comes from - learn world models with phoebe">
+<meta name="twitter:description" content="A world model knows only where its data went. Keep the column that says who chose the actions.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Leader session 3 · Where the world comes from - learn world models with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=2">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-world-models-with-phoebe</a> / Leader session 3 of 6</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn World Models with Phoebe · Leader session 3 of 6</div>
+    <h1>Where the <span class="accent">world</span> comes from</h1>
+    <p class="sub">A world model is learned from something: logs of what happened, video of a world moving, or a simulator someone built. Each source shows some of the world and hides the rest, and the model is confident in both. Gullhaven Freight Yard is constructed, a container yard whose autonomous tractors route between stacks, and every Gullhaven number here is generated in the page, not observed. Tonight is the three sources, what coverage means, the places nobody logged, the research answer to them, and the one column a data sheet for a world model must never drop. Nothing here is investment advice or a view on any company.</p>
+    <div class="chip-row">
+      <span class="chip level">🟡 Working depth</span>
+      <span class="chip audience">Leaders who fund or approve a world model</span>
+      <span class="chip audience">Data people arriving from the warehouse</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:3">3-16 · Three sources</span>
+      <span class="a3" style="flex:3">16-28 · The places nobody logged</span>
+      <span class="a4" style="flex:4">28-45 · Build-along and Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ INTRO ============ -->
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Gullhaven has 3,000 logged moves, and they all went the same way</h2>
+    </div>
+    <p class="lede">The analyst from the retail warehouse has done the obvious first thing: pulled every tractor movement the yard ever logged. There are plenty of rows. What nobody wrote down is that for years the tractors followed one fixed depot route: down the west side, east along the wet south row, up to the quay crane. The short way, straight along the crosswind lane, was almost never driven. The logs are not a sample of the yard. They are a record of one habit. In a warehouse, a big table feels like a safe table. For a world model, the question is not how many rows you have but where the rows went, and who decided that.</p>
+
+    <div class="legend">
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">🔍 Every diagram zooms</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> The three places a world model's training data comes from (logs, video, simulation) and the blind spot each one carries. A working meaning of coverage: the share of the world's state-and-action pairs the data contains at least once. The Gullhaven numbers that make it concrete: 3,000 moves logged along the habitual depot route leave 51.9 percent of the yard's cell-and-move pairs unseen; 3,000 random moves leave 0.0 percent; 300 random moves leave 28.2. The research answer to the gaps, from Yu et al. (2020) and Kidambi et al. (2020): be pessimistic where nobody logged. And a data-sourcing sheet whose most important column says who chose the actions.</p>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Why the source decides what the model can know<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>A world model predicts the next state from a state and an action (leader session 1). It learns that rule from examples, so it can only learn the rule where it has examples. Everywhere else it falls back on a guess: at Gullhaven, the guess is "the tractor moves exactly as steered, no slide, no gust". The guess is not marked as a guess. It comes out of the model with the same confidence as everything else.</p>
+        <p>That makes the data's origin a property of the model, not a footnote on it. A warehouse table describes what happened and is judged on whether it describes it correctly. A world model's training data also decides which questions the model can answer at all, and a planner will ask the ones it cannot.</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Yu et al. (2020) and Kidambi et al. (2020) both start exactly where Gullhaven is: a fixed log, written earlier by some other way of acting, and no chance to go and collect more. Both papers treat the distance from that log as the central risk. A policy trained in a learned model, they observe, is drawn towards the regions where the model is unreliable, which are often the regions far from the logged data.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>The words for tonight<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>Logging policy.</strong> Whatever chose the actions while the data was being recorded: a fixed route, a human driver, an older controller, a random sweep. It decides which state-and-action pairs exist in the logs.</li>
+          <li><strong>State-action pair.</strong> One cell and one move. Gullhaven has 39 free cells other than the crane and 4 moves each, so 156 pairs.</li>
+          <li><strong>Coverage.</strong> Which pairs appear at least once in the data. Its complement, the unseen share, is the part of the world the model is guessing about.</li>
+          <li><strong>Offline.</strong> Learning and planning from a fixed log, with no new data collected along the way. Most organisations start here.</li>
+          <li><strong>Pessimism.</strong> Scoring a plan lower the further it strays from what was logged, so the planner prefers the parts of the world the data actually saw.</li>
+          <li><strong>Constructed.</strong> Gullhaven and every number about it are invented so that the truth is knowable. The research is real and cited by author and year.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 1 ============ -->
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers logs, video and simulation as sources</span>
+      <h2>Three places a world can come from</h2>
+      <span class="tag concept">13 min live</span>
+    </div>
+    <p class="lede">Every world model is trained on one of three kinds of record, or a mix. Logs are the real world, but only the part someone's policy drove through. Video is plentiful, but usually carries no record of the action that caused the next frame. A simulator gives any state and any action on demand, but it is only as true as the rules its builder wrote. The figure puts the three side by side with the blind spot each one brings.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn comparison of three data sources feeding one world model. Logs from the yard: real dynamics and real actions, written by whoever drove; blind spot, in coral, every move the logging policy never made. Video of a world: plentiful and detailed, often without action labels; blind spot, what nobody filmed and the action itself. A simulator: any state and action on demand with exact labels; blind spot, whatever the builder left out of the rules. All three arrows lead to one box: the world model learns what its sources show.">
+        <defs>
+          <filter id="gula3aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="31" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gula3aHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gula3aAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gula3aH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gula3aL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gula3aS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gula3aK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gula3aW { font: 800 12px Inter, sans-serif; fill: #FFFFFF; }
+          .gula3aN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <text class="gula3aH" x="30" y="30">THREE SOURCES, THREE BLIND SPOTS</text>
+
+        <g filter="url(#gula3aSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="260" height="236" rx="12" transform="rotate(-0.5 160 168)" fill="#FFFFFF"/>
+          <rect x="310" y="50" width="260" height="236" rx="12" transform="rotate(0.4 440 168)" fill="#FFFFFF"/>
+          <rect x="590" y="50" width="260" height="236" rx="12" transform="rotate(-0.3 720 168)" fill="#EAF5F9"/>
+          <rect x="44" y="200" width="232" height="70" rx="8" transform="rotate(0.5 160 235)" fill="#E8835F"/>
+          <rect x="324" y="200" width="232" height="70" rx="8" transform="rotate(-0.4 440 235)" fill="#FFFFFF"/>
+          <rect x="604" y="200" width="232" height="70" rx="8" transform="rotate(0.4 720 235)" fill="#FFFFFF"/>
+          <rect x="320" y="334" width="240" height="54" rx="10" transform="rotate(-0.4 440 361)" fill="#046B90"/>
+          <path d="M160 292 L316 350" marker-end="url(#gula3aAr)"/>
+          <path d="M440 292 L440 330" marker-end="url(#gula3aAr)"/>
+          <path d="M720 292 L564 350" marker-end="url(#gula3aAr)"/>
+          <!-- doodle: a yard tractor -->
+          <rect x="236" y="62" width="34" height="16" rx="3" fill="#FFFFFF"/>
+          <rect x="258" y="51" width="12" height="10" rx="2" fill="#FFFFFF"/>
+          <circle cx="244" cy="82" r="4" fill="#FFFFFF"/>
+          <circle cx="262" cy="82" r="4" fill="#FFFFFF"/>
+        </g>
+
+        <text class="gula3aL" x="46" y="76">1 · Logs from the yard</text>
+        <text class="gula3aS" x="46" y="108">cell, move, next cell, crash</text>
+        <text class="gula3aS" x="46" y="128">real dynamics, real actions</text>
+        <text class="gula3aS" x="46" y="148">written by whoever drove,</text>
+        <text class="gula3aS" x="46" y="168">only where they drove</text>
+        <text class="gula3aK" x="58" y="228">Blind spot: every move the</text>
+        <text class="gula3aK" x="58" y="248">logging policy never made</text>
+
+        <text class="gula3aL" x="326" y="76">2 · Video of a world</text>
+        <text class="gula3aS" x="326" y="108">plentiful, rich in detail</text>
+        <text class="gula3aS" x="326" y="128">often no action labels, so</text>
+        <text class="gula3aS" x="326" y="148">the model must infer what</text>
+        <text class="gula3aS" x="326" y="168">caused each next frame</text>
+        <text class="gula3aK" x="338" y="228">Blind spot: what nobody</text>
+        <text class="gula3aK" x="338" y="248">filmed, and the action itself</text>
+
+        <text class="gula3aL" x="606" y="76">3 · A simulator</text>
+        <text class="gula3aS" x="606" y="108">any state, any action</text>
+        <text class="gula3aS" x="606" y="128">exact action labels</text>
+        <text class="gula3aS" x="606" y="148">as many runs as you pay for</text>
+        <text class="gula3aS" x="606" y="168">true only as far as its rules</text>
+        <text class="gula3aK" x="618" y="228">Blind spot: whatever the</text>
+        <text class="gula3aK" x="618" y="248">builder left out of the rules</text>
+
+        <text class="gula3aW" x="336" y="356">The world model</text>
+        <text class="gula3aW" x="336" y="376">learns what its sources show</text>
+
+        <text class="gula3aN" x="30" y="414">Every source has a blind spot; the model fills each one with a confident guess.</text>
+        <text class="gula3aN" x="30" y="432">For logs, the blind spot is set by one decision nobody records: the policy that chose the moves.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral box is the blind spot Gullhaven has: the moves its old depot route never made.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Logs: the real world, through one keyhole<span class="mini">5 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>What logs give you.</strong> The real dynamics: the slides on the wet row and the gusts in the lane really happened, with the action that preceded them. For a planning problem that is precious, because the action is the whole point of a world model.</p>
+        <p><strong>What logs hide.</strong> Every state the old policy never reached and every action it never took there. A logging policy is a filter, and it filters on exactly the thing a new planner will change: the choice of action. When the planner is asked to find a better route, the better route is, almost by definition, one the old policy did not drive.</p>
+        <p><strong>Why it is easy to miss.</strong> Logs from a habit look like ordinary operational data: timestamped, complete, large. Nothing in a row says "this exists because the depot route passes here". The policy that produced the rows is metadata, and metadata is what gets dropped on the way into a warehouse.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Video: plenty of world, little record of the action<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Video is the most abundant record of how worlds move, and almost none of it says what action produced the next frame. Bruce et al. (2024) trained generative interactive environments on unlabelled video with no action labels at all: a video tokenizer, an autoregressive dynamics model, and a latent action model that infers a small set of actions from how frames change. The result can be controlled frame by frame. That is one answer to the missing action: learn what the actions must have been.</p>
+        <p>Whether a model trained this way has learned how the world works, or how videos of the world tend to look, is argued. Kang et al. (2024) trained video generation models on data from a 2D physics simulator, so the true laws were known, and found that the models generalised well within their training distribution but failed outside it, mostly imitating the closest training example rather than learning the rule; when matching, they weighed colour first, then size, velocity and shape. Bruce et al. (2024) present controllable generated worlds as a step towards generalist agents. Both findings are true about their own tests. Leader session 2 sets out the families; the question for tonight is simpler: what did the video never show?</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Simulation: any action you like, inside someone's rules<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>A simulator removes the coverage problem and replaces it with a fidelity problem. You can visit every cell with every move, as often as you like, and the labels are exact. But the data is only as true as the rules, and the rules are only as true as what the builder knew. A gust model nobody calibrated produces perfectly covered, perfectly wrong data.</p>
+        <p>Kang et al. (2024) is a useful example the other way round: they chose a simulator as the source precisely because it made the ground truth knowable, which is the same reason Gullhaven is constructed. Moving a policy trained in simulation onto real machines, and randomising the simulator so the policy survives the move, is its own discipline: see <a href="https://phoebefu6.github.io/learn-physical-ai-robotics-with-phoebe/">learn physical AI and robotics</a>. Choosing between a learned model, a hand-built simulator and a calibrated twin is leader session 4.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>A fourth source: the model's own imagination<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Once a model exists, it can generate data too. Ha and Schmidhuber (2018) trained an agent entirely inside a learned model's generated "dream" and moved it back to the real environment. Janner et al. (2019) state the catch plainly: model-generated data is cheap but biased, and they keep imagined rollouts short and branched from real data for that reason. Imagined data inherits every blind spot of the data the model was learned from, then adds its own errors on top. Treat it as a multiplier on the original sources, never as a new source of truth.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 2 ============ -->
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers coverage, the places nobody logged, and the research answer</span>
+      <h2>The places nobody logged</h2>
+      <span class="tag concept">12 min live</span>
+    </div>
+    <p class="lede">Gullhaven's yard has 156 cell-and-move pairs. The figure shows, cell by cell, where two constructed logs went. On the left, 3,000 moves from the old depot route: the tractors went down the west side, along the wet south row and up to the crane, and 51.9 percent of the pairs never appear. On the right, only 300 moves but chosen at random: 28.2 percent unseen, scattered. A random log of 3,000 moves leaves 0.0 percent. Same yard, and the decisive variable is not how much was logged but who chose the moves.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn map of Gullhaven yard twice, seed 1219, constructed. Left: logs from 3,000 moves along the old depot route, drawn as a path from the gate down the west side, east along the south row and up to the crane. Sixteen cells have no logged move at all, in coral, ten of them in the crosswind lane and the rest along the top row; 51.9 percent of cell-and-move pairs never logged. Right: logs from 300 random moves; six cells have no logged move, mostly on the top row; 28.2 percent of pairs never logged. A random log of 3,000 moves leaves 0.0 percent.">
+        <defs>
+          <filter id="gula3bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="37" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gula3bHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gula3bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gula3bH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gula3bL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gula3bS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gula3bV { font: 800 16px Inter, sans-serif; fill: #034A64; }
+          .gula3bA { font: 700 11px Inter, sans-serif; fill: #046B90; }
+          .gula3bN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <text class="gula3bH" x="30" y="30">WHERE THE LOGS WENT (CONSTRUCTED, SEED 1219)</text>
+
+        <g filter="url(#gula3bSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="40" y="44" width="380" height="268" rx="12" transform="rotate(-0.3 230 178)" fill="#FFFFFF"/>
+          <rect x="460" y="44" width="380" height="268" rx="12" transform="rotate(0.3 650 178)" fill="#FFFFFF"/>
+          <rect x="110" y="110" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="136" y="110" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="162" y="110" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="188" y="110" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="214" y="110" width="26" height="26" fill="#E8835F"/>
+          <rect x="240" y="110" width="26" height="26" fill="#E8835F"/>
+          <rect x="266" y="110" width="26" height="26" fill="#E8835F"/>
+          <rect x="292" y="110" width="26" height="26" fill="#E8835F"/>
+          <rect x="318" y="110" width="26" height="26" fill="#E8835F"/>
+          <rect x="344" y="110" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="110" y="136" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="136" y="136" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="162" y="136" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="188" y="136" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="214" y="136" width="26" height="26" fill="#E8835F"/>
+          <rect x="240" y="136" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="266" y="136" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="292" y="136" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="318" y="136" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="344" y="136" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="110" y="162" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="136" y="162" width="26" height="26" fill="#EAF5F9"/>
+          <rect x="162" y="162" width="26" height="26" fill="#E8835F"/>
+          <rect x="188" y="162" width="26" height="26" fill="#E8835F"/>
+          <rect x="214" y="162" width="26" height="26" fill="#E8835F"/>
+          <rect x="240" y="162" width="26" height="26" fill="#E8835F"/>
+          <rect x="266" y="162" width="26" height="26" fill="#E8835F"/>
+          <rect x="292" y="162" width="26" height="26" fill="#EAF5F9"/>
+          <rect x="318" y="162" width="26" height="26" fill="#EAF5F9"/>
+          <rect x="344" y="162" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="110" y="188" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="136" y="188" width="26" height="26" fill="#EAF5F9"/>
+          <rect x="162" y="188" width="26" height="26" fill="#E8835F"/>
+          <rect x="188" y="188" width="26" height="26" fill="#E8835F"/>
+          <rect x="214" y="188" width="26" height="26" fill="#E8835F"/>
+          <rect x="240" y="188" width="26" height="26" fill="#E8835F"/>
+          <rect x="266" y="188" width="26" height="26" fill="#E8835F"/>
+          <rect x="292" y="188" width="26" height="26" fill="#EAF5F9"/>
+          <rect x="318" y="188" width="26" height="26" fill="#EAF5F9"/>
+          <rect x="344" y="188" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="110" y="214" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="136" y="214" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="162" y="214" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="188" y="214" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="214" y="214" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="240" y="214" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="266" y="214" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="292" y="214" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="318" y="214" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="344" y="214" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="110" y="240" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="136" y="240" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="162" y="240" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="188" y="240" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="214" y="240" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="240" y="240" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="266" y="240" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="292" y="240" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="318" y="240" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="344" y="240" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="530" y="110" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="556" y="110" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="582" y="110" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="608" y="110" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="634" y="110" width="26" height="26" fill="#E8835F"/>
+          <rect x="660" y="110" width="26" height="26" fill="#E8835F"/>
+          <rect x="686" y="110" width="26" height="26" fill="#E8835F"/>
+          <rect x="712" y="110" width="26" height="26" fill="#E8835F"/>
+          <rect x="738" y="110" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="764" y="110" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="530" y="136" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="556" y="136" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="582" y="136" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="608" y="136" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="634" y="136" width="26" height="26" fill="#E8835F"/>
+          <rect x="660" y="136" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="686" y="136" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="712" y="136" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="738" y="136" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="764" y="136" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="530" y="162" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="556" y="162" width="26" height="26" fill="#EAF5F9"/>
+          <rect x="582" y="162" width="26" height="26" fill="#EAF5F9"/>
+          <rect x="608" y="162" width="26" height="26" fill="#EAF5F9"/>
+          <rect x="634" y="162" width="26" height="26" fill="#EAF5F9"/>
+          <rect x="660" y="162" width="26" height="26" fill="#EAF5F9"/>
+          <rect x="686" y="162" width="26" height="26" fill="#EAF5F9"/>
+          <rect x="712" y="162" width="26" height="26" fill="#EAF5F9"/>
+          <rect x="738" y="162" width="26" height="26" fill="#EAF5F9"/>
+          <rect x="764" y="162" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="530" y="188" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="556" y="188" width="26" height="26" fill="#EAF5F9"/>
+          <rect x="582" y="188" width="26" height="26" fill="#EAF5F9"/>
+          <rect x="608" y="188" width="26" height="26" fill="#EAF5F9"/>
+          <rect x="634" y="188" width="26" height="26" fill="#EAF5F9"/>
+          <rect x="660" y="188" width="26" height="26" fill="#EAF5F9"/>
+          <rect x="686" y="188" width="26" height="26" fill="#EAF5F9"/>
+          <rect x="712" y="188" width="26" height="26" fill="#EAF5F9"/>
+          <rect x="738" y="188" width="26" height="26" fill="#EAF5F9"/>
+          <rect x="764" y="188" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="530" y="214" width="26" height="26" fill="#E8835F"/>
+          <rect x="556" y="214" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="582" y="214" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="608" y="214" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="634" y="214" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="660" y="214" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="686" y="214" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="712" y="214" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="738" y="214" width="26" height="26" fill="#C3D4DB"/>
+          <rect x="764" y="214" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="530" y="240" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="556" y="240" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="582" y="240" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="608" y="240" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="634" y="240" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="660" y="240" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="686" y="240" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="712" y="240" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="738" y="240" width="26" height="26" fill="#FFFFFF"/>
+          <rect x="764" y="240" width="26" height="26" fill="#FFFFFF"/>
+          <path d="M123 175 L123 253 L357 253 L357 127" stroke="#046B90" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#gula3bAr)"/>
+          <!-- doodle: a wind streak over the right panel -->
+          <path d="M770 62 Q790 56 808 62 Q822 66 828 58"/>
+          <path d="M760 74 Q782 68 804 74"/>
+          <rect x="40" y="326" width="14" height="14" rx="2" fill="#E8835F"/>
+          <rect x="250" y="326" width="14" height="14" rx="2" fill="#EAF5F9"/>
+          <rect x="470" y="326" width="14" height="14" rx="2" fill="#C3D4DB"/>
+        </g>
+
+        <text class="gula3bL" x="56" y="68">Depot-route log, 3,000 moves</text>
+        <text class="gula3bV" x="56" y="92">51.9% never logged</text>
+        <text class="gula3bL" x="476" y="68">Random log, 300 moves</text>
+        <text class="gula3bV" x="476" y="92">28.2% never logged</text>
+        <text class="gula3bA" x="94" y="179">S</text>
+        <text class="gula3bA" x="353" y="104">G</text>
+        <text class="gula3bA" x="514" y="179">S</text>
+        <text class="gula3bA" x="773" y="104">G</text>
+        <text class="gula3bS" x="110" y="290">dashed: the old depot route</text>
+        <text class="gula3bS" x="530" y="290">random starts, 20 moves each</text>
+        <text class="gula3bS" x="62" y="337">cell with no logged move</text>
+        <text class="gula3bS" x="272" y="337">crosswind lane, logged</text>
+        <text class="gula3bS" x="492" y="337">container stack</text>
+
+        <text class="gula3bN" x="30" y="370">A random log of 3,000 moves leaves 0.0% unseen. The depot log is just as big and leaves most of the lane dark.</text>
+        <text class="gula3bN" x="30" y="388">The lane is the short way to the crane, so it is the first place a planner will want to send a tractor.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral cells are where the model will guess "no gust, no slide", and the left map puts most of them on the shortest route.</figcaption>
+    </figure>
+
+    <div class="wk" id="gula3-cover">
+      <div class="wk-head">
+        <b>Live</b>
+        <span class="wk-hint">Pick who chose the moves and how many were logged. The engine writes the log in a constructed yard (10 by 6 cells, gate S, quay crane G, a two-row crosswind lane, two wet cells on the south row), counts which of the 156 cell-and-move pairs it contains, and maps the cells nobody logged, all in your browser. Random logs start at random cells, 20 moves each; the depot-route log follows the old fixed route with 10 percent random moves. Synthetic and constructed, seed 1219.</span>
+      </div>
+      <div class="wk-body">
+        <div class="gula3-grid">
+          <div><label class="sql-label" for="gula3-pol">Logging policy</label>
+          <select class="sql-code" id="gula3-pol"><option value="habit">Old depot route (habit)</option><option value="random">Random moves</option></select></div>
+          <div><label class="sql-label" for="gula3-n">Logged moves</label>
+          <select class="sql-code" id="gula3-n"><option value="100">100</option><option value="300">300</option><option value="1000">1,000</option><option value="3000">3,000</option></select></div>
+        </div>
+        <div id="gula3-out"></div>
+        <div id="gula3-yard"></div>
+        <p class="sql-note" id="gula3-verdict">...</p>
+      </div>
+      <div class="wk-foot" id="gula3-self">...</div>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Coverage, and why more of the same does not buy it<span class="mini">5 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>Coverage is a count, not a feeling.</strong> List every state and every action the model will be asked about; mark which pairs appear in the data at least once. At Gullhaven that is 156 pairs. At the widget's default setting, the depot-route log of 3,000 moves, 16 cells have no logged move at all, 10 of them among the 16 cells of the crosswind lane, and 51.9 percent of the pairs are unseen.</p>
+        <p><strong>Size and coverage are different axes.</strong> Switch the widget between the two policies at the same size, then step the size up under each. A random log closes its gaps quickly; the depot-route log adds rows along the route it already knows. More data from the same habit buys confidence about the places you already understood.</p>
+        <p><strong>The accuracy number cannot see it.</strong> Gullhaven's one-step accuracy on 600 fresh moves reads 92.8 percent for the depot-route model and for the random-log model alike. Moves drawn uniformly are mostly ordinary, and the "no gust, no slide" guess is right about as often as the learned rule. The test is blind exactly where the logs are.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>The research answer: be pessimistic where nobody logged<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>Yu et al. (2020)</strong> penalise each imagined step by an estimate of how unsure the model is there. A plan through well-logged cells scores close to what the model predicts; a plan through the places nobody logged pays a penalty that grows with the uncertainty. The policy learns to avoid regions where the model is unreliable, and the authors show it maximises a lower bound on the true return. They also characterise the trade-off: leaving the data's support can pay, but only if the gain beats the risk.</p>
+        <p><strong>Kidambi et al. (2020)</strong> build a pessimistic version of the world from the logs: wherever the model is unsure, the pessimistic world treats the move as ending badly. Plan inside that world, and performance in the real world is approximately bounded below by performance in the pessimistic one. The planner cannot exploit a hole that has been filled with a wall.</p>
+        <p>Both answers turn "we do not know what happens there" into a cost the planner can see. Neither creates coverage; they stop the planner from spending what the data never earned. Training a policy against such a reward uses value learning, which belongs to a planned reinforcement learning sibling course. Practitioner session 8 shows the ensemble version of the same idea at work on Gullhaven.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>What the gaps cost, in Gullhaven's numbers<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Leader session 1 showed the consequence. A planner using the depot-route model, with replanning after every move, imagined 100.0 percent of routes would reach the crane; 41.7 percent did. The model had never seen most of the lane, guessed it calm, and the planner found the shortest route through the guess. The same planner on a model learned from 3,000 random moves, with an ensemble whose disagreement is penalised, imagined 86.7 percent and the yard delivered 86.7. The difference is the logging policy, not the amount of data, and not the planner.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 3 ============ -->
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · build-along</span>
+      <h2>A data-sourcing sheet with the column most teams drop</h2>
+      <span class="tag demo">★ 17 min · everyone builds</span>
+    </div>
+    <p class="lede">You will leave with a one-page sheet for any world model's data, whether your team is assembling it or a supplier is describing theirs. One row per source. The column that matters most is the one a warehouse pipeline drops first: the logging policy, meaning who or what chose the actions. With it, the unseen share and the blind spots follow. Without it, nobody can even ask where the data never went.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn data-sourcing sheet for Gullhaven, constructed. Five columns: source, logging policy (in coral, the column to keep), moves, unseen pairs, never visited. Row one, depot-route log, the old fixed route, 3,000 moves, 51.9 percent unseen, 16 cells, 10 of them in the lane. Row two, random sweep, uniform random moves, 3,000 moves, 0.0 percent unseen, nothing. Row three, small sweep, uniform random moves, 300 moves, 28.2 percent unseen, 6 cells, 4 on the top row.">
+        <defs>
+          <filter id="gula3cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="41" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gula3cHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gula3cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gula3cH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gula3cL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gula3cS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gula3cK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gula3cV { font: 800 14px Inter, sans-serif; fill: #034A64; }
+          .gula3cN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <text class="gula3cH" x="30" y="30">GULLHAVEN'S DATA-SOURCING SHEET (CONSTRUCTED)</text>
+
+        <g filter="url(#gula3cSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="820" height="196" rx="10" transform="rotate(0.2 440 148)" fill="#FFFFFF"/>
+          <rect x="30" y="50" width="150" height="40" rx="6" fill="#EAF5F9"/>
+          <rect x="180" y="50" width="210" height="40" rx="6" fill="#E8835F"/>
+          <rect x="390" y="50" width="90" height="40" rx="6" fill="#EAF5F9"/>
+          <rect x="480" y="50" width="110" height="40" rx="6" fill="#EAF5F9"/>
+          <rect x="590" y="50" width="260" height="40" rx="6" fill="#EAF5F9"/>
+          <path d="M30 142 L850 142"/>
+          <path d="M30 194 L850 194"/>
+          <path d="M180 90 L180 246"/>
+          <path d="M390 90 L390 246"/>
+          <path d="M480 90 L480 246"/>
+          <path d="M590 90 L590 246"/>
+          <!-- doodle: a container -->
+          <rect x="806" y="14" width="40" height="22" rx="2" fill="#FFFFFF"/>
+          <path d="M816 18 L816 32 M826 18 L826 32 M836 18 L836 32"/>
+        </g>
+
+        <text class="gula3cL" x="44" y="75">Source</text>
+        <text class="gula3cL" x="194" y="75">Logging policy: who chose</text>
+        <text class="gula3cL" x="404" y="75">Moves</text>
+        <text class="gula3cL" x="494" y="75">Unseen pairs</text>
+        <text class="gula3cL" x="604" y="75">Never visited</text>
+
+        <text class="gula3cL" x="44" y="122">Depot-route log</text>
+        <text class="gula3cK" x="194" y="122">the old fixed route, a habit</text>
+        <text class="gula3cS" x="404" y="122">3,000</text>
+        <text class="gula3cV" x="494" y="123">51.9%</text>
+        <text class="gula3cS" x="604" y="122">16 cells, 10 of them in the lane</text>
+
+        <text class="gula3cL" x="44" y="174">Random sweep</text>
+        <text class="gula3cK" x="194" y="174">uniform random moves</text>
+        <text class="gula3cS" x="404" y="174">3,000</text>
+        <text class="gula3cV" x="494" y="175">0.0%</text>
+        <text class="gula3cS" x="604" y="174">nothing: every pair seen</text>
+
+        <text class="gula3cL" x="44" y="226">Small sweep</text>
+        <text class="gula3cK" x="194" y="226">uniform random moves</text>
+        <text class="gula3cS" x="404" y="226">300</text>
+        <text class="gula3cV" x="494" y="227">28.2%</text>
+        <text class="gula3cS" x="604" y="226">6 cells, 4 on the top row</text>
+
+        <text class="gula3cN" x="30" y="282">The unseen share is a fact about the logging policy, not the amount of data: same 3,000 moves, 51.9% against 0.0%.</text>
+        <text class="gula3cN" x="30" y="300">Keep the policy column and the other columns follow from it; drop it and nobody can ask where the data never went.</text>
+        <text class="gula3cS" x="30" y="318">Seed 1219. Cell counts are the widget's printout at each setting.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral column is the one that explains every number to its right.</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step"><div>
+        <h4>List every source, one row each</h4>
+        <p>Logs, video, simulation runs, imagined rollouts. Write each as its own row even if they are mixed later: their blind spots are different, and a mix hides which one a gap came from.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>Write the logging policy for each row</h4>
+        <p>Who or what chose the actions while this data was recorded: a fixed route, an older controller, human operators following a rule, a deliberate random sweep, a simulator's scenario list. If nobody knows, write "unknown" and treat that as a finding, not a gap in the form.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>Write what it never visited</h4>
+        <p>If the states and actions can be listed, ask for the unseen share, as Gullhaven's 51.9 percent. If they cannot, name the regions in words: "night shifts", "the north gate", "any move against the habit". Video rows also write "action labels: none or inferred"; simulator rows write "rules built by, calibrated against".</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>Mark where the planner will want to go</h4>
+        <p>Name the decisions the model will be used for, and circle every row whose blind spot sits on the way. At Gullhaven the planner wants the short way to the crane, and the depot-route log has 10 of the 16 lane cells with no logged move. That overlap is the risk, not the unseen share by itself.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>Choose: collect, constrain or penalise</h4>
+        <p>For each circled gap write one of three responses. Collect: log deliberately varied moves there, with whatever safety margin real equipment needs. Constrain: forbid plans that leave the logged region. Penalise: make uncertainty a cost, as Yu et al. (2020) and Kidambi et al. (2020) do. "None" is an allowed answer, but it has to be written down and signed.</p>
+      </div></div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>The habit to keep.</strong> Never accept a world model's data as a row count. Ask who chose the actions, what the data never visited, and whether the planner is about to go there. The logging policy is the column to keep, from the first extract onward.</p>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">Gullhaven has 3,000 moves logged along the old depot route and could log 3,000 more of the same. Why does that barely help the model plan the short way to the crane?</p>
+      <button class="qopt" type="button">A · 3,000 moves is too few for any world model</button>
+      <button class="qopt" type="button">B · The model is too small to use more data</button>
+      <button class="qopt" type="button">C · The new rows follow the same habit, so they keep missing the lane the planner wants</button>
+      <p class="qwhy">Coverage is set by who chose the moves. 3,000 random moves leave 0.0 percent of pairs unseen; 3,000 depot-route moves leave 51.9 percent, most of the lane among them. More of the same habit fills in what is already known.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">A supplier offers a world model trained on a very large archive of video. What is the first gap to ask about?</p>
+      <button class="qopt" type="button">A · Whether the video records the actions that caused each next frame, and what it never filmed</button>
+      <button class="qopt" type="button">B · The resolution of the video</button>
+      <button class="qopt" type="button">C · Nothing; a large archive covers the world</button>
+      <p class="qwhy">Video usually carries no action labels, so the model must infer them, as Bruce et al. (2024) do with a latent action model. Whether such models learn the rules or imitate the closest example is argued (Kang et al. 2024). Either way, what nobody filmed is a blind spot.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">What do Yu et al. (2020) and Kidambi et al. (2020) do about the places nobody logged?</p>
+      <button class="qopt" type="button">A · They collect more data there before planning</button>
+      <button class="qopt" type="button">B · They make the model's uncertainty a cost, so plans that leave the logged region score worse</button>
+      <button class="qopt" type="button">C · They retrain the model until its one-step accuracy is higher</button>
+      <p class="qwhy">Both work offline, from a fixed log. One penalises each imagined step by the model's uncertainty; the other plans in a pessimistic version of the world. Neither adds coverage; both stop the planner spending what the data never earned.</p>
+    </div>
+
+    <div class="quiz-score"></div>
+  </section>
+
+  <!-- ============ HOMEWORK ============ -->
+  <section class="section" id="homework">
+    <div class="section-kicker">
+      <span class="klabel">Before session 4</span>
+      <h2>Homework</h2>
+    </div>
+    <p class="lede">Twenty minutes, on data you already own.</p>
+    <div class="steps">
+      <div class="step"><div>
+        <h4>Fill one row of the sheet for real</h4>
+        <p>Take one operational log in your organisation that someone might one day learn a model of a process from. Write its source, its logging policy (who chose the actions), and one region it never visited. If you cannot name the logging policy, find out who could.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>Name the alternative source</h4>
+        <p>For the same process, write whether video or a simulator exists, and the blind spot each would bring. Leader session 4 asks when a hand-built simulator or a calibrated twin beats a learned model; bring this row to it.</p>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ============ OFFICIAL ============ -->
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Covered tonight</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Pessimism where the model is unsure</span><span class="note">Yu et al. (2020), offline model-based policy optimisation with an uncertainty penalty. Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Planning in a pessimistic world</span><span class="note">Kidambi et al. (2020), offline model-based reinforcement learning with a pessimistic model. Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Video without action labels</span><span class="note">Bruce et al. (2024); a latent action model learned from unlabelled video. Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Model data is cheap but biased</span><span class="note">Janner et al. (2019), "When to Trust Your Model". Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Gullhaven coverage</span><span class="note">Constructed and computed in the page: depot-route log 51.9% of pairs unseen; random 3,000 moves 0.0%; random 300 moves 28.2%.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">Do video generators learn physics?</span><span class="note">Kang et al. (2024), "How Far is Video Generation from World Model: A Physical Law Perspective", against Bruce et al. (2024). Taught as a disagreement.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">Training inside the model's dream</span><span class="note">Ha and Schmidhuber (2018), "World Models". Read at source; mentioned as a fourth source.</span></div>
+      <div class="covered-row"><span class="status pill light">○</span><span class="name">Sim-to-real and domain randomisation</span><span class="note">Live in <a href="https://phoebefu6.github.io/learn-physical-ai-robotics-with-phoebe/">learn physical AI and robotics</a>.</span></div>
+      <div class="covered-row"><span class="status pill light">○</span><span class="name">Named products, labs or companies</span><span class="note">Out of scope by design. Gullhaven is constructed.</span></div>
+    </div>
+    <p class="mono">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <!-- ============ CHEAT SHEET ============ -->
+  <section class="section" id="cheatsheet">
+    <div class="section-kicker">
+      <span class="klabel">Take this with you</span>
+      <h2>Cheat sheet</h2>
+    </div>
+    <div class="cheat">
+      <div class="cheat-item"><strong>Three sources.</strong> Logs (real, but only where the policy drove), video (plentiful, usually no actions), simulation (any action, only as true as its rules).</div>
+      <div class="cheat-item"><strong>Coverage.</strong> The share of state-and-action pairs the data contains at least once. The rest, the model guesses.</div>
+      <div class="cheat-item"><strong>The guess is silent.</strong> An unseen pair comes out with the same confidence as a seen one.</div>
+      <div class="cheat-item"><strong>Policy, not size.</strong> 3,000 depot-route moves: 51.9% unseen. 3,000 random: 0.0%. 300 random: 28.2% (constructed).</div>
+      <div class="cheat-item"><strong>Accuracy is blind here.</strong> One-step accuracy reads 92.8% for both 3,000-move models.</div>
+      <div class="cheat-item"><strong>The planner goes to the gaps.</strong> A better route is one the old policy did not drive.</div>
+      <div class="cheat-item"><strong>Research answer.</strong> Make uncertainty a cost: Yu et al. (2020), Kidambi et al. (2020).</div>
+      <div class="cheat-item"><strong>The column to keep.</strong> Logging policy: who chose the actions. Then collect, constrain or penalise each gap.</div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p><strong>Learned, hand-built or twin?</strong> When a model learned from data beats a simulator someone wrote by hand, when a calibrated twin beats both, and what each costs you in the places nobody logged.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <div class="wrap">
+      <p>Leader session 3 of 6 · learn-world-models-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></p>
+      <nav class="pagenav">
+        <a href="a2-three-families-of-world-model.html">← Prev: Three families of world model</a>
+        <a href="a4-learned-hand-built-or-twin.html">Next: Learned, hand-built or twin? →</a>
+      </nav>
+    </div>
+  </footer>
+
+</main>
+
+<script src="../assets/wmx-live.js?v=2"></script>
+<script src="../assets/app.js?v=1"></script>
+<script>
+(function () {
+  if (typeof WMX === "undefined") return;
+  var $ = function (id) { return document.getElementById(id); };
+  var polSel = $("gula3-pol"), nSel = $("gula3-n");
+  var out = $("gula3-out"), yardBox = $("gula3-yard"), verdict = $("gula3-verdict"), self = $("gula3-self");
+  if (!polSel || !nSel || !out) return;
+  polSel.value = "habit";
+  nSel.value = "3000";
+  var laneTotal = WMX.FREE.filter(function (c) { return WMX.GUST[c]; }).length;
+
+  function pct(x) { return (100 * x).toFixed(1) + "%"; }
+
+  function render() {
+    out.innerHTML = '<p class="sql-note">Logging and counting in your browser...</p>';
+    setTimeout(function () {
+      var pol = polSel.value, n = Number(nSel.value);
+      var log = WMX.makeLog(1219, n, pol);
+      var m = WMX.fit(log, null, -1);
+      var u = WMX.unseenShare(m);
+      var visits = [], missing = [], i, x, y, c, a;
+      for (i = 0; i < WMX.MAP.length * 10; i++) { visits.push(0); missing.push(0); }
+      log.forEach(function (r) { visits[r[0]]++; });
+      var none = 0, laneNone = 0, part = 0;
+      WMX.FREE.forEach(function (cell) {
+        if (cell === WMX.GOAL) return;
+        var k = 0;
+        for (a = 0; a < 4; a++) if (!m.tot[cell * 4 + a]) k++;
+        missing[cell] = k;
+        if (k === 4) { none++; if (WMX.GUST[cell]) laneNone++; } else if (k > 0) part++;
+      });
+
+      out.innerHTML = '<table class="sql-table"><thead><tr><th>Measure, ' + n.toLocaleString("en-US") + " logged moves</th><th>Value</th></tr></thead><tbody>" +
+        "<tr><td>Cell-and-move pairs never logged (of 156)</td><td><b>" + pct(u) + "</b></td></tr>" +
+        "<tr><td>Cells with no logged move at all</td><td>" + none + "</td></tr>" +
+        "<tr><td>Crosswind lane cells with no logged move (of " + laneTotal + ")</td><td>" + laneNone + "</td></tr>" +
+        "<tr><td>Cells logged for some moves but not all four</td><td>" + part + "</td></tr></tbody></table>";
+
+      var h = '<p class="sql-note">Where the log went: logged moves starting in each cell. Coral: no move logged from that cell. Light coral: some of its four moves never logged. Blue: crosswind lane, logged.</p>';
+      h += '<table class="gula3-yard" aria-label="Logged moves per cell of the constructed yard"><tbody>';
+      for (y = 0; y < WMX.MAP.length; y++) {
+        h += "<tr>";
+        for (x = 0; x < 10; x++) {
+          c = y * 10 + x;
+          var ch = WMX.MAP[y].charAt(x);
+          if (ch === "#") { h += '<td class="gula3-stack">stack</td>'; continue; }
+          var label = c === WMX.START ? "S " : c === WMX.GOAL ? "G" : "";
+          var cls = c === WMX.GOAL ? "gula3-goal" : missing[c] === 4 ? "gula3-none" : missing[c] > 0 ? "gula3-part" : (WMX.GUST[c] ? "gula3-lane" : "");
+          h += "<td" + (cls ? ' class="' + cls + '"' : "") + ">" + label + (c === WMX.GOAL ? "" : visits[c]) + "</td>";
+        }
+        h += "</tr>";
+      }
+      yardBox.innerHTML = h + "</tbody></table>";
+
+      var canon = pol === "habit" && n === 3000;
+      var v;
+      if (pol === "habit") v = "The depot route leaves " + laneNone + " of the " + laneTotal + " lane cells with no logged move, and " + pct(u) + " of all pairs unseen. The short way to the crane runs through the lane, so the planner will want exactly what nobody logged.";
+      else if (u === 0) v = "Every cell-and-move pair appears at least once. Random moves spread the log across the yard; how often each pair was seen is the next question (practitioner session 3).";
+      else v = "Random moves spread thin at this size: " + none + " cells have no logged move and " + pct(u) + " of pairs are unseen, scattered rather than lined up on one route.";
+      v += canon ? " This is the default setting: it matches the 51.9 percent in the prose." : " Not the default setting: your numbers will differ from the figures in the prose.";
+      verdict.textContent = v;
+    }, 20);
+  }
+
+  polSel.addEventListener("change", render);
+  nSel.addEventListener("change", render);
+  var st = WMX.selfTestResult || WMX.selfTest();
+  self.textContent = st.pass
+    ? "Synthetic and constructed: Gullhaven yard and every logged move are generated (seed 1219). The engine's " + st.checks.length + " self-checks pass in this browser."
+    : "The engine's self-check did not pass in this browser, so nothing above should be believed.";
+  render();
+})();
+</script>
+<style>
+  #gula3-cover .sql-code { border: 1px solid var(--hairline); border-radius: 8px; width: 100%; max-width: 20rem; }
+  #gula3-cover .gula3-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .2rem .9rem; margin-top: .4rem; }
+  #gula3-cover table.sql-table { margin: .6rem 0 .2rem; font-size: .85rem; }
+  #gula3-cover #gula3-yard { overflow-x: auto; }
+  #gula3-cover table.gula3-yard { border-collapse: separate; border-spacing: 3px; margin: .4rem 0; font-size: .72rem; }
+  #gula3-cover table.gula3-yard td { width: 3.1rem; height: 2rem; text-align: center; background: #fff; border: 1px solid var(--hairline); border-radius: 4px; color: var(--ink); }
+  #gula3-cover table.gula3-yard td.gula3-stack { background: var(--indigo-50); color: var(--muted); }
+  #gula3-cover table.gula3-yard td.gula3-lane { background: var(--indigo-soft); }
+  #gula3-cover table.gula3-yard td.gula3-none { background: var(--amber); color: var(--ink); font-weight: 700; }
+  #gula3-cover table.gula3-yard td.gula3-part { background: var(--amber-50); color: var(--ink); }
+  #gula3-cover table.gula3-yard td.gula3-goal { background: var(--indigo-deep); color: #fff; font-weight: 700; }
+</style>
+</body>
+</html>

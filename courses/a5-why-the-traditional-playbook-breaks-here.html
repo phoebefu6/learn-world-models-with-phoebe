@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Leader session 5 of 6. A data team arriving from the warehouse brings a playbook that works on tables. On a world model it breaks in five places: logs written by a policy, a state that is not a row, ground truth nobody observed, a planner that chooses the data it is judged on, and a crash as the cost of being wrong. Gullhaven Freight Yard, a constructed container yard, shows each one with numbers computed in the page.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Why the traditional playbook breaks here - learn world models with phoebe">
+<meta property="og:description" content="Leader session 5 of 6. Five mechanisms that make a world model unlike a warehouse table, each drawn side by side, and five playbook lines to rewrite before anyone routes a tractor.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/courses/a5-why-the-traditional-playbook-breaks-here.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Why the traditional playbook breaks here - learn world models with phoebe">
+<meta name="twitter:description" content="The same 92.8 percent one-step accuracy sat behind plans that worked 86.7 percent of the time and plans that worked 41.7 percent of the time. The warehouse scorecard cannot tell them apart.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-world-models-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Leader session 5 · Why the traditional playbook breaks here - learn world models with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=2">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-world-models-with-phoebe</a> / Leader session 5 of 6</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn World Models with Phoebe · Leader session 5 of 6</div>
+    <h1>Why the traditional playbook <span class="accent">breaks</span> here</h1>
+    <p class="sub">A good data team arrives with a playbook that has earned its keep on tables: check the feed, model the rows, hold out a test set, score against actuals, fix the wrong row. Pointed at a world model, every step can come back green while the tractors still hit the stacks. Tonight is the five places it breaks, each drawn side by side with the warehouse version: the source, the identity, the ground truth, the feedback loop and the cost of being wrong. Gullhaven Freight Yard is constructed, a container yard whose autonomous tractors route between container stacks, and every Gullhaven number is generated in the page, not observed. Nothing here is investment advice or a view on any company.</p>
+    <div class="chip-row">
+      <span class="chip level">🟠 Advanced</span>
+      <span class="chip audience">Leaders whose data team is about to build a world model</span>
+      <span class="chip audience">Data people bringing a warehouse playbook with them</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:3">3-16 · The source and the identity</span>
+      <span class="a3" style="flex:3">16-28 · The truth and the loop</span>
+      <span class="a4" style="flex:4">28-45 · Build-along and Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ INTRO ============ -->
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Gullhaven Freight Yard, the week the old playbook came out</h2>
+    </div>
+    <p class="lede">The analyst who came to Gullhaven from a retail warehouse did everything right by the standards of the last job. The movement log passed every data quality check: 3,000 moves, no missing fields, no broken records. The model was scored on 600 fresh moves and got 92.8 percent of next steps right. The review board signed it off. Then the tractors planned their own routes, and fewer than half reached the crane. Nothing in the playbook was careless. It was written for a world where the data is a neutral record, a row is a thing, the truth arrives on its own, scoring does not change the data, and a mistake costs a correction. A world model lives in a world where none of those five is true.</p>
+
+    <div class="legend">
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">🔍 Every diagram zooms</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> Five mechanisms, each one a step of the warehouse playbook that stops working on a world model, and each drawn as a contrast: the source (logs are written by a policy, not a neutral record), the identity (a state is not a row), the ground truth (the move not taken never has an answer), the feedback loop (the planner chooses the data it will be judged on), and the cost of being wrong (a crash, not a wrong row). One scorecard you can run in the page that shows the warehouse score and the world model score side by side. And five rewritten playbook lines to take to your own team.</p>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>The five mechanisms, in one list<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>The source.</strong> Warehouse: the log records what happened. World model: the log records what one policy chose to do, and nothing else.</li>
+          <li><strong>The identity.</strong> Warehouse: a key says which rows are the same thing. World model: "the same situation" means "the same future", and the state has to carry everything that decides it.</li>
+          <li><strong>The ground truth.</strong> Warehouse: wait and the actual arrives. World model: the move not taken never produces an actual.</li>
+          <li><strong>The feedback loop.</strong> Warehouse: the test set holds still. World model: the planner picks the routes it will be scored on, and its routes write the next log.</li>
+          <li><strong>The cost of being wrong.</strong> Warehouse: rerun the job. World model: the move already happened.</li>
+        </ul>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Yu et al. (2020) work in the setting Gullhaven is in: a fixed set of logs, collected earlier by some other behaviour, and a wish to plan something new from them. Their central move is to treat distance from the logged data as a cost in its own right, penalising a plan by how unsure the model is along it, and they describe the trade-off directly: going beyond the data is where the gains are and also where the model is unreliable. That is the first mechanism, written into the method.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Words that change meaning between the two jobs<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>Log.</strong> Warehouse: the record of events. Here: the diary of one policy. Which policy wrote it is part of the data.</li>
+          <li><strong>Row and state.</strong> A row is an event someone recorded. A state is a claim that nothing outside it matters for what happens next.</li>
+          <li><strong>Ground truth.</strong> Warehouse: the actual, which arrives later. Here: only for moves somebody really made.</li>
+          <li><strong>Test set.</strong> Warehouse: held out and fixed. Here: the routes the planner chose, which is not the same thing.</li>
+          <li><strong>Error.</strong> Warehouse: a wrong number to correct. Here: a wrong move to survive, and errors chain: one bad step puts the next prediction somewhere new.</li>
+          <li><strong>Constructed.</strong> Gullhaven and all its numbers are invented so that the truth is knowable. The research is real and cited by author and year.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 1 ============ -->
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers the source and the identity</span>
+      <h2>The log is a diary, and a state is not a row</h2>
+      <span class="tag concept">13 min live</span>
+    </div>
+    <p class="lede">The first two mechanisms break the playbook before any model is trained. A warehouse team checks that the data is complete and that every record has a key. Both checks pass at Gullhaven. Neither asks the two questions that matter for a world model: which policy wrote these moves, and what has to be in a state for "the same situation" to mean "the same future".</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn contrast, mechanism one, the source. Left, the warehouse: customers buy what they buy and the sales table records every sale as it was; a missing row is a bug to fix and backfill. Right, the world model: the old depot route is the policy that drove, in coral; it wrote a move log of 3,000 moves; 51.9 percent of cell and move pairs were never logged, by design, and no backfill exists.">
+        <defs>
+          <filter id="gula5aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="51" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gula5aHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gula5aAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gula5aH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gula5aL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gula5aS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gula5aK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gula5aV { font: 800 18px Inter, sans-serif; fill: #034A64; }
+          .gula5aN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gula5aSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="28" y="40" width="400" height="250" rx="12" transform="rotate(-0.3 228 165)" fill="#FFFFFF"/>
+          <rect x="458" y="40" width="400" height="250" rx="12" transform="rotate(0.3 658 165)" fill="#FFFFFF"/>
+          <rect x="50" y="104" width="150" height="66" rx="8" transform="rotate(-0.6 125 137)" fill="#FFFFFF"/>
+          <rect x="248" y="104" width="160" height="66" rx="8" transform="rotate(0.5 328 137)" fill="#EAF5F9"/>
+          <rect x="50" y="196" width="358" height="74" rx="8" transform="rotate(0.3 229 233)" fill="#FFFFFF"/>
+          <rect x="480" y="104" width="160" height="66" rx="8" transform="rotate(0.6 560 137)" fill="#E8835F"/>
+          <rect x="680" y="104" width="160" height="66" rx="8" transform="rotate(-0.5 760 137)" fill="url(#gula5aHc)"/>
+          <rect x="480" y="196" width="358" height="74" rx="8" transform="rotate(-0.3 659 233)" fill="#EAF5F9"/>
+          <path d="M204 137 L244 137" marker-end="url(#gula5aAr)"/>
+          <path d="M642 137 L676 137" marker-end="url(#gula5aAr)"/>
+          <!-- doodle: a container -->
+          <rect x="806" y="8" width="40" height="22" rx="2" fill="#FFFFFF"/>
+          <path d="M816 12 L816 26 M826 12 L826 26 M836 12 L836 26"/>
+        </g>
+
+        <text class="gula5aH" x="30" y="26">MECHANISM 1 · THE SOURCE</text>
+        <text class="gula5aH" x="48" y="66">WAREHOUSE: THE SALES TABLE</text>
+        <text class="gula5aS" x="48" y="84">the log is a record of what happened</text>
+        <text class="gula5aH" x="478" y="66">WORLD MODEL: THE MOVE LOG</text>
+        <text class="gula5aS" x="478" y="84">the log is written by a policy</text>
+
+        <text class="gula5aL" x="64" y="130">Customers</text>
+        <text class="gula5aS" x="64" y="150">buy what they buy</text>
+        <text class="gula5aL" x="262" y="130">The sales table</text>
+        <text class="gula5aS" x="262" y="150">every sale, as it was</text>
+        <text class="gula5aL" x="64" y="222">A missing row is a bug</text>
+        <text class="gula5aS" x="64" y="242">fix the feed, backfill, the table is whole</text>
+        <text class="gula5aS" x="64" y="260">nobody chose which sales to record</text>
+
+        <text class="gula5aL" x="494" y="130">The depot route</text>
+        <text class="gula5aK" x="494" y="150">the policy that drove</text>
+        <text class="gula5aL" x="694" y="130">The move log</text>
+        <text class="gula5aK" x="694" y="150">3,000 moves</text>
+        <text class="gula5aV" x="494" y="230">51.9%</text>
+        <text class="gula5aL" x="562" y="229">of cell-and-move pairs never logged</text>
+        <text class="gula5aS" x="494" y="256">the habit never went there; no backfill exists</text>
+
+        <text class="gula5aN" x="30" y="314">Left, a gap is a fault to repair. Right, the gap is the old policy's shadow, and new plans go there.</text>
+        <text class="gula5aN" x="30" y="332">Constructed: Gullhaven, seed 1219, 3,000 logged moves from the depot route.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral box is the column the warehouse playbook never records: which policy wrote the log.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>The log is a policy's diary<span class="mini">6 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>In the warehouse,</strong> customers buy what they buy and the till writes it down. The table can have gaps, but a gap is a fault in the pipe: find it, backfill it, and the table describes the business again. Nobody decided which sales would exist.</p>
+        <p><strong>At Gullhaven,</strong> the tractors followed the depot route for years, and the log is the diary of that habit. Every move in it is real and clean, and it still leaves 51.9 percent of the yard's cell-and-move pairs unseen in the constructed bench, including the short way to the crane along the crosswind lane. There is nothing to backfill. The missing moves were never made.</p>
+        <p><strong>What changes in practice.</strong> "Is the data complete?" becomes "which policy wrote it, and what did that policy never do?". Doubling the log does not answer it: more of the same habit adds rows, not coverage. The data quality report and the coverage report are different documents, and a world model needs both.</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Kidambi et al. (2020) start from the same position: a fixed log written earlier by some other behaviour, and no chance to collect more before deciding. They build a pessimistic version of the world from the logs, one that treats the places the logs never reached as dangerous, and plan only inside it; real performance is then approximately bounded below by performance in the pessimistic model. The source of the log is not a footnote in that method; it is the reason for it.</p>
+        </div>
+      </div>
+    </details>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn contrast, mechanism two, the identity. Left, the warehouse: two rows with the same key, SKU 88 at store 12, 3 units and 2 units, merge to 5 units; identity is given by the key. Right, the world model: two log lines, cell 23 moving east with the wind from the south and with the wind from the north, are merged into one state in coral, but their futures differ; identity is a modelling choice, and leaving out what drives the next step averages two worlds into one.">
+        <defs>
+          <filter id="gula5bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="52" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gula5bHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gula5bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gula5bH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gula5bL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gula5bS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gula5bK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gula5bN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gula5bSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="28" y="40" width="400" height="250" rx="12" transform="rotate(0.3 228 165)" fill="#FFFFFF"/>
+          <rect x="458" y="40" width="400" height="250" rx="12" transform="rotate(-0.3 658 165)" fill="#FFFFFF"/>
+          <rect x="50" y="100" width="220" height="34" rx="6" transform="rotate(-0.4 160 117)" fill="#FFFFFF"/>
+          <rect x="50" y="142" width="220" height="34" rx="6" transform="rotate(0.4 160 159)" fill="#FFFFFF"/>
+          <rect x="316" y="112" width="92" height="52" rx="8" transform="rotate(0.6 362 138)" fill="#EAF5F9"/>
+          <rect x="50" y="200" width="358" height="70" rx="8" transform="rotate(-0.3 229 235)" fill="#FFFFFF"/>
+          <rect x="480" y="100" width="200" height="34" rx="6" transform="rotate(0.4 580 117)" fill="url(#gula5bHc)"/>
+          <rect x="480" y="142" width="200" height="34" rx="6" transform="rotate(-0.4 580 159)" fill="url(#gula5bHc)"/>
+          <rect x="720" y="112" width="118" height="52" rx="8" transform="rotate(-0.6 779 138)" fill="#E8835F"/>
+          <rect x="480" y="200" width="358" height="70" rx="8" transform="rotate(0.3 659 235)" fill="#EAF5F9"/>
+          <path d="M274 138 L312 138" marker-end="url(#gula5bAr)"/>
+          <path d="M684 138 L716 138" marker-end="url(#gula5bAr)"/>
+          <!-- doodle: a wind streak -->
+          <path d="M796 12 Q 816 6 836 12 T 856 14"/>
+          <path d="M806 24 Q 824 18 842 24"/>
+        </g>
+
+        <text class="gula5bH" x="30" y="26">MECHANISM 2 · THE IDENTITY</text>
+        <text class="gula5bH" x="48" y="66">WAREHOUSE: A ROW HAS A KEY</text>
+        <text class="gula5bS" x="48" y="84">same key, same thing: join, dedupe, sum</text>
+        <text class="gula5bH" x="478" y="66">WORLD MODEL: A STATE IS NOT A ROW</text>
+        <text class="gula5bS" x="478" y="84">same situation only if the future agrees</text>
+
+        <text class="gula5bK" x="62" y="121">SKU 88 · store 12 · 3 units</text>
+        <text class="gula5bK" x="62" y="163">SKU 88 · store 12 · 2 units</text>
+        <text class="gula5bL" x="328" y="136">5 units</text>
+        <text class="gula5bS" x="328" y="154">merged</text>
+        <text class="gula5bL" x="64" y="224">Identity is given by the key</text>
+        <text class="gula5bS" x="64" y="246">two rows with one key are one thing, always</text>
+
+        <text class="gula5bK" x="492" y="121">cell 23 · east · wind S</text>
+        <text class="gula5bK" x="492" y="163">cell 23 · east · wind N</text>
+        <text class="gula5bL" x="732" y="136">one state?</text>
+        <text class="gula5bK" x="732" y="154">futures differ</text>
+        <text class="gula5bL" x="494" y="222">Identity is a modelling choice</text>
+        <text class="gula5bS" x="494" y="242">leave out what drives the next step and the</text>
+        <text class="gula5bS" x="494" y="260">model averages two worlds into one</text>
+
+        <text class="gula5bN" x="30" y="314">A row is an event someone recorded. A state is a claim that nothing else matters for what happens next.</text>
+        <text class="gula5bN" x="30" y="332">Constructed: after the crosswind flips, the state reads the same and one-step accuracy still reads 92.8%.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral box is a merge that a key-based playbook would call correct and a world model pays for: two different futures filed under one state.</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>A state is not a row<span class="mini">5 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>In the warehouse,</strong> identity is given. Two rows with the same product and the same store are the same thing; you join them, sum them, and you are right by definition.</p>
+        <p><strong>In a world model,</strong> identity is a modelling choice with a test attached: two moments are "the same situation" only if the same action leads to the same spread of futures from both. Gullhaven's state is the tractor's cell. That works while the crosswind always pushes south. When the wind flips north, a tractor in cell 23 heading east is, by the state's account, exactly where it was yesterday, and its future is not. In the constructed bench the good model's plans then imagine 86.7 percent success and the yard delivers 45.0, while its one-step accuracy still reads 92.8 percent: the most likely prediction in the lane is "no gust", and that is right four times in five whichever way the wind blows.</p>
+        <p><strong>What changes in practice.</strong> "What is the grain of the table?" becomes "what must the state contain for the next step to depend on nothing else?". Leaving something out does not produce an error message. It produces a model that averages two worlds into one, and a planner that trusts the average.</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Hafner et al. (2019) learn the state rather than declaring it: from pixels, a latent state with a deterministic part that carries memory across steps and a stochastic part for what cannot be predicted, trained so that the state is enough to predict ahead several steps, not just one. It is the opposite of a key: the state is whatever turns out to be needed for the future. Practitioner session 4 builds the idea.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Why "just add the column" is not the whole answer<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The tempting fix is the warehouse fix: add a wind column. Two problems remain. First, you can only add what someone measured; many things that change the future (a worn tyre, a driver's habit, a crane's queue) are never in the log at all. Second, every column you add splits the logs into thinner slices, so each state has fewer examples behind it and the share of states the logs never visited grows: the identity mechanism feeds straight back into the source mechanism. Leaders should expect the team to argue about the state for longer than they argued about the schema, and that is a sign of the work being done properly.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 2 ============ -->
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers the ground truth and the feedback loop, from the bench</span>
+      <h2>Nobody saw the road not taken, and the planner picks the exam</h2>
+      <span class="tag concept">12 min live</span>
+    </div>
+    <p class="lede">The next two mechanisms break the playbook's favourite habit: score against actuals on a held-out set. For a world model, the actuals that matter are for moves nobody made, and the "test set" is chosen by the planner, which looks for exactly the routes where the model is most flattering.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 352" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn contrast, mechanism three, the ground truth. Left, the warehouse: a forecast of next week's volume, then the actual arrives on its own; every prediction gets its answer. Right, the world model: a tractor in cell 23; the move taken, east, has its outcome logged; north and west are question marks; south, in coral, is the move the new plan wants, and it was never seen. Ground truth for it exists only if a tractor drives it.">
+        <defs>
+          <filter id="gula5cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="53" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gula5cHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gula5cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gula5cH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gula5cL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gula5cS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gula5cK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gula5cA { font: 700 11px Inter, sans-serif; fill: #046B90; }
+          .gula5cN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gula5cSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="28" y="40" width="400" height="250" rx="12" transform="rotate(-0.3 228 165)" fill="#FFFFFF"/>
+          <rect x="458" y="40" width="400" height="250" rx="12" transform="rotate(0.3 658 165)" fill="#FFFFFF"/>
+          <rect x="50" y="104" width="160" height="66" rx="8" transform="rotate(0.5 130 137)" fill="#FFFFFF"/>
+          <rect x="248" y="104" width="160" height="66" rx="8" transform="rotate(-0.5 328 137)" fill="#EAF5F9"/>
+          <rect x="50" y="196" width="358" height="74" rx="8" transform="rotate(0.3 229 233)" fill="#FFFFFF"/>
+          <rect x="560" y="130" width="44" height="44" rx="4" transform="rotate(0.8 582 152)" fill="#EAF5F9"/>
+          <rect x="654" y="130" width="180" height="44" rx="6" transform="rotate(-0.4 744 152)" fill="url(#gula5cHc)"/>
+          <rect x="520" y="210" width="316" height="40" rx="6" transform="rotate(0.3 678 230)" fill="#E8835F"/>
+          <path d="M212 137 L244 137" marker-end="url(#gula5cAr)"/>
+          <path d="M606 152 L650 152" marker-end="url(#gula5cAr)"/>
+          <path d="M582 128 L582 102" stroke-dasharray="4 4" marker-end="url(#gula5cAr)"/>
+          <path d="M558 152 L514 152" stroke-dasharray="4 4" marker-end="url(#gula5cAr)"/>
+          <path d="M582 176 L582 206" stroke-dasharray="4 4" marker-end="url(#gula5cAr)"/>
+          <!-- doodle: a tractor -->
+          <rect x="808" y="8" width="36" height="16" rx="3" fill="#FFFFFF"/>
+          <path d="M826 8 L826 2 L840 2"/>
+          <circle cx="816" cy="28" r="4" fill="#FFFFFF"/>
+          <circle cx="836" cy="28" r="4" fill="#FFFFFF"/>
+        </g>
+
+        <text class="gula5cH" x="30" y="26">MECHANISM 3 · THE GROUND TRUTH</text>
+        <text class="gula5cH" x="48" y="66">WAREHOUSE: THE TRUTH ARRIVES</text>
+        <text class="gula5cS" x="48" y="84">forecast now, actual later, same question</text>
+        <text class="gula5cH" x="478" y="66">WORLD MODEL: THE ROAD NOT TAKEN</text>
+        <text class="gula5cS" x="478" y="84">only the move taken has an outcome</text>
+
+        <text class="gula5cL" x="64" y="130">Forecast</text>
+        <text class="gula5cS" x="64" y="150">next week's volume</text>
+        <text class="gula5cL" x="262" y="130">Actual</text>
+        <text class="gula5cS" x="262" y="150">arrives on its own</text>
+        <text class="gula5cL" x="64" y="222">Every prediction gets its answer</text>
+        <text class="gula5cS" x="64" y="242">wait, join forecast to actual, score it</text>
+        <text class="gula5cS" x="64" y="260">the question never changes</text>
+
+        <text class="gula5cL" x="572" y="157">23</text>
+        <text class="gula5cK" x="666" y="156">taken: east, outcome logged</text>
+        <text class="gula5cA" x="592" y="110">N ?</text>
+        <text class="gula5cA" x="492" y="145">W ?</text>
+        <text class="gula5cK" x="534" y="234">south: the plan wants it; never seen</text>
+        <text class="gula5cS" x="478" y="276">Ground truth for it exists only if a tractor drives it.</text>
+
+        <text class="gula5cN" x="30" y="314">Constructed: depot-route logs leave 51.9% of pairs unseen. Imagined success 100.0%, real 41.7%.</text>
+        <text class="gula5cN" x="30" y="332">No join recovers the missing outcome. The answer to a counterfactual move costs a real move to get.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral move is the one the new plan needs and the one with no actual anywhere: what the road not taken would have done.</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>There is no actuals table for the road not taken<span class="mini">5 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>In the warehouse,</strong> a forecast is checked by waiting. Next week arrives, the actual lands in a table, you join and score. The question being scored ("how much will we ship?") is the question that was asked.</p>
+        <p><strong>In a world model,</strong> the valuable question is counterfactual: "what would have happened if the tractor had turned south here instead of east?". The log holds the outcome of the move that was made and nothing for the three that were not. No amount of waiting produces the missing outcome; it costs a real move, in the real yard, to get one. Where the depot-route logs never went, Gullhaven's model falls back to the nominal move (no slide, no gust), so its imagination of the lane is clean by default. The constructed result is the one from leader session 1: imagined 100.0 percent of routes reach the crane, 41.7 percent really do.</p>
+        <p><strong>What changes in practice.</strong> "Score it against actuals" becomes two separate scores: how well the model predicts moves like the ones logged, and how often plans built on it really work when executed. Only the second touches the counterfactual, and only for the plans you actually ran.</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Because the missing outcomes cannot be filled in, the offline methods build the doubt into planning instead. Yu et al. (2020) subtract an estimate of the model's uncertainty from what a plan is expected to earn, which makes the planned result a lower bound on the true one rather than a guess. Kidambi et al. (2020) make the unvisited regions of the pessimistic model unattractive outright. Neither pretends the road not taken has an answer.</p>
+        </div>
+      </div>
+    </details>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 356" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn contrast, mechanism four, the feedback loop. Left, the warehouse: history is fixed, the model is trained, the score is taken on held out data; scoring does not change the data. Right, the world model loop: the model rates 64 routes, the planner in coral keeps the top one, the routes are driven where they looked best, and the next log is written by the new policy and fed back to the model. The score is taken where the model flatters itself.">
+        <defs>
+          <filter id="gula5dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="54" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gula5dHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gula5dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gula5dH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gula5dL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gula5dS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gula5dK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gula5dN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gula5dSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="28" y="40" width="400" height="256" rx="12" transform="rotate(0.3 228 168)" fill="#FFFFFF"/>
+          <rect x="458" y="40" width="400" height="256" rx="12" transform="rotate(-0.3 658 168)" fill="#FFFFFF"/>
+          <rect x="50" y="100" width="110" height="56" rx="8" transform="rotate(-0.6 105 128)" fill="#FFFFFF"/>
+          <rect x="186" y="100" width="110" height="56" rx="8" transform="rotate(0.5 241 128)" fill="#EAF5F9"/>
+          <rect x="322" y="100" width="86" height="56" rx="8" transform="rotate(-0.5 365 128)" fill="#FFFFFF"/>
+          <rect x="50" y="186" width="358" height="84" rx="8" transform="rotate(0.3 229 228)" fill="#FFFFFF"/>
+          <rect x="480" y="100" width="150" height="50" rx="8" transform="rotate(0.5 555 125)" fill="#EAF5F9"/>
+          <rect x="688" y="100" width="150" height="50" rx="8" transform="rotate(-0.6 763 125)" fill="#E8835F"/>
+          <rect x="688" y="200" width="150" height="50" rx="8" transform="rotate(0.5 763 225)" fill="#FFFFFF"/>
+          <rect x="480" y="200" width="150" height="50" rx="8" transform="rotate(-0.5 555 225)" fill="url(#gula5dHc)"/>
+          <path d="M162 128 L182 128" marker-end="url(#gula5dAr)"/>
+          <path d="M298 128 L318 128" marker-end="url(#gula5dAr)"/>
+          <path d="M632 125 L684 125" marker-end="url(#gula5dAr)"/>
+          <path d="M763 152 L763 196" marker-end="url(#gula5dAr)"/>
+          <path d="M686 225 L634 225" marker-end="url(#gula5dAr)"/>
+          <path d="M555 198 L555 154" marker-end="url(#gula5dAr)"/>
+          <!-- doodle: a quay crane -->
+          <path d="M812 30 L812 6 L852 6 M812 12 L846 6 M840 6 L840 18"/>
+          <rect x="834" y="18" width="12" height="8" rx="1" fill="#FFFFFF"/>
+        </g>
+
+        <text class="gula5dH" x="30" y="26">MECHANISM 4 · THE FEEDBACK LOOP</text>
+        <text class="gula5dH" x="48" y="66">WAREHOUSE: THE TEST SET HOLDS STILL</text>
+        <text class="gula5dS" x="48" y="84">scored on data the model did not choose</text>
+        <text class="gula5dH" x="478" y="66">WORLD MODEL: THE PLANNER PICKS THE TEST</text>
+        <text class="gula5dS" x="478" y="84">judged on routes it chose itself</text>
+
+        <text class="gula5dL" x="62" y="124">History</text>
+        <text class="gula5dS" x="62" y="142">fixed</text>
+        <text class="gula5dL" x="198" y="124">Model</text>
+        <text class="gula5dS" x="198" y="142">trained</text>
+        <text class="gula5dL" x="334" y="124">Score</text>
+        <text class="gula5dS" x="334" y="142">held out</text>
+        <text class="gula5dL" x="64" y="212">Scoring does not change the data</text>
+        <text class="gula5dS" x="64" y="234">next month's sales do not depend on</text>
+        <text class="gula5dS" x="64" y="252">which forecast won the comparison</text>
+
+        <text class="gula5dL" x="494" y="122">The model</text>
+        <text class="gula5dS" x="494" y="140">rates 64 routes</text>
+        <text class="gula5dL" x="702" y="122">The planner</text>
+        <text class="gula5dK" x="702" y="140">keeps the top one</text>
+        <text class="gula5dL" x="702" y="222">Routes driven</text>
+        <text class="gula5dS" x="702" y="240">where it looked best</text>
+        <text class="gula5dL" x="494" y="222">The next log</text>
+        <text class="gula5dK" x="494" y="240">new policy writes it</text>
+        <text class="gula5dS" x="478" y="280">the score is taken where the model flatters itself</text>
+
+        <text class="gula5dN" x="30" y="320">Constructed: the depot-route model imagined 100.0% success and got 41.7%, on routes its planner chose.</text>
+        <text class="gula5dN" x="30" y="338">Retrain on the next log and the loop closes: tomorrow's data is written by today's model.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral box is the step the warehouse never has: a search that picks its own test, and picks the places the model is too kind.</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>The planner chooses its own exam<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>In the warehouse,</strong> the held-out set is fixed before the bake-off, and nothing about which model wins changes next month's sales. Selection is a step you take once, after the data exists.</p>
+        <p><strong>In a world model,</strong> the planner runs a selection every move. Gullhaven's planner rates 64 candidate routes inside the model and drives the one it likes best. If the model is wrong in some region in a flattering direction, that is where the best-rated route will be, because finding the best-rated route is what the search does. So the routes the system is judged on are not a sample of the yard; they are a sample of the model's optimism. Then the loop closes: the moves the new policy makes become the next log, and the next model learns from data its predecessor chose.</p>
+        <p><strong>What changes in practice.</strong> "Hold out a test set" becomes "measure imagined against real on the routes the planner actually picked, every time it is retrained". A gap that opens between the two is the loop announcing itself.</p>
+        <div class="callout example">
+          <span class="ex-pill">Real world</span>
+          <p>Janner et al. (2019) put the tension in one line: data generated by a model is cheap but biased. Their answer is to branch only short rollouts from real logged states, so the planner never wanders far enough into its own imagination to be fooled for long. Sutton (1991), reported here from the bibliographic record, had already built the closed loop on purpose: real experience updates the model, and the model is used to plan between real steps. The loop is a feature; leaving it unwatched is the failure.</p>
+        </div>
+      </div>
+    </details>
+
+    <div class="wk" id="gula5-cards">
+      <div class="wk-head">
+        <b>Live</b>
+        <span class="wk-hint">Constructed and computed in your browser, declared here: Gullhaven yard, 10 by 6 cells; a crosswind lane where a gust pushes a tractor sideways with probability 0.20; wet cells on the south row that slide a tractor one extra cell with probability 0.50. The model is fitted on 3,000 logged moves, from random exploration (ensemble of 5) or from the old depot route (one model). Planner: random shooting, 64 sequences of 8 moves, replanning after every move. 60 seeded routes in the true yard and 60 inside the model; one-step accuracy on 600 fresh moves. Seed 1219.</span>
+      </div>
+      <div class="wk-body">
+        <label class="sql-label" for="gula5-src">Who wrote the log</label>
+        <select class="sql-code" id="gula5-src">
+          <option value="random" selected>random exploration across the yard</option>
+          <option value="habit">the old depot route, as the tractors always drove</option>
+        </select>
+        <label class="sql-label" for="gula5-wind">The true yard while the routes run</label>
+        <select class="sql-code" id="gula5-wind">
+          <option value="asis" selected>as logged: the crosswind pushes south</option>
+          <option value="flip">changed: the crosswind now pushes north</option>
+        </select>
+        <div id="gula5-out"></div>
+        <p class="sql-note" id="gula5-verdict">...</p>
+      </div>
+      <div class="wk-foot" id="gula5-self">...</div>
+    </div>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Reading the two scorecards<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>At the default,</strong> random logs and the yard as logged, both scorecards agree: one-step accuracy 92.8 percent, no pairs unseen, the planner imagines 86.7 percent of routes reach the crane and 86.7 percent do.</p>
+        <p><strong>Switch the source</strong> to the depot route and watch the warehouse column stand still while the world model column falls apart. <strong>Flip the wind</strong> and the same thing happens for a different mechanism: nothing in the log changed, the world did.</p>
+        <p>Through every setting the warehouse line reads the same. That is the whole session in one table: the playbook's checks are not wrong, they are blind to the five places a world model fails.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Where value learning would come in<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Gullhaven's planner searches inside the model at every move and keeps no memory of which states were good. Many systems also learn a value function or a policy from imagined experience, which adds a sixth thing to watch: the learned values inherit every flattering error in the model. Value learning and Q-learning belong to a planned reinforcement learning sibling; the five mechanisms here apply to them unchanged.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 3 ============ -->
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · build-along</span>
+      <h2>Rewrite five lines of your playbook</h2>
+      <span class="tag demo">★ 17 min · everyone builds</span>
+    </div>
+    <p class="lede">The last mechanism is the one that makes the other four urgent. In the warehouse, a wrong number is corrected and reissued. In the yard, a wrong prediction that a planner acted on is a tractor in a stack, and one wrong step puts the next prediction somewhere the model knows even less about. You will leave with your own playbook, five lines rewritten, one per mechanism.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 362" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hand drawn contrast, mechanism five, the cost of being wrong. Left, the warehouse: a wrong total on a dashboard; fix the row, rerun the job, reissue the report; undo is cheap. The score a table team would read: 92.8 percent. Right, the world model: a wrong prediction, executed, slides or gusts a tractor into a stack; in coral, no rerun, one error feeds the next. Plans of 24 moves with no replanning: 98.3 percent collide.">
+        <defs>
+          <filter id="gula5eSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="55" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="gula5eHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#046B90" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="gula5eAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0E2530" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .gula5eH { font: 800 12px Inter, sans-serif; fill: #0E2530; }
+          .gula5eL { font: 600 12px Inter, sans-serif; fill: #0E2530; }
+          .gula5eS { font: 400 11px Inter, sans-serif; fill: #4A5F69; }
+          .gula5eK { font: 400 11px Inter, sans-serif; fill: #0E2530; }
+          .gula5eV { font: 800 18px Inter, sans-serif; fill: #034A64; }
+          .gula5eN { font: 400 12px Inter, sans-serif; fill: #4A5F69; }
+        </style>
+
+        <g filter="url(#gula5eSk)" fill="none" stroke="#0E2530" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="28" y="40" width="400" height="266" rx="12" transform="rotate(-0.3 228 173)" fill="#FFFFFF"/>
+          <rect x="458" y="40" width="400" height="266" rx="12" transform="rotate(0.3 658 173)" fill="#FFFFFF"/>
+          <rect x="50" y="100" width="358" height="56" rx="8" transform="rotate(0.3 229 128)" fill="#FFFFFF"/>
+          <rect x="50" y="190" width="358" height="56" rx="8" transform="rotate(-0.3 229 218)" fill="#EAF5F9"/>
+          <rect x="480" y="100" width="358" height="56" rx="8" transform="rotate(-0.3 659 128)" fill="url(#gula5eHc)"/>
+          <rect x="480" y="190" width="358" height="56" rx="8" transform="rotate(0.3 659 218)" fill="#E8835F"/>
+          <path d="M229 158 L229 186" marker-end="url(#gula5eAr)"/>
+          <path d="M659 158 L659 186" marker-end="url(#gula5eAr)"/>
+          <!-- doodle: a knocked container -->
+          <rect x="804" y="10" width="40" height="20" rx="2" transform="rotate(-8 824 20)" fill="#FFFFFF"/>
+          <path d="M792 10 L798 16 M792 26 L798 22 M790 18 L797 19"/>
+        </g>
+
+        <text class="gula5eH" x="30" y="26">MECHANISM 5 · THE COST OF BEING WRONG</text>
+        <text class="gula5eH" x="48" y="66">WAREHOUSE: A WRONG ROW</text>
+        <text class="gula5eS" x="48" y="84">the cost of being wrong is a correction</text>
+        <text class="gula5eH" x="478" y="66">WORLD MODEL: A WRONG MOVE</text>
+        <text class="gula5eS" x="478" y="84">the cost of being wrong is a crash</text>
+
+        <text class="gula5eL" x="64" y="124">Wrong total on a dashboard</text>
+        <text class="gula5eS" x="64" y="144">fix the row, rerun the job, reissue the report</text>
+        <text class="gula5eL" x="64" y="214">Undo is cheap</text>
+        <text class="gula5eS" x="64" y="234">the old numbers can be replaced</text>
+        <text class="gula5eS" x="50" y="282">the score a table team would read:</text>
+        <text class="gula5eV" x="276" y="286">92.8%</text>
+
+        <text class="gula5eL" x="494" y="124">Wrong prediction, executed</text>
+        <text class="gula5eK" x="494" y="144">a tractor slides or is gusted into a stack</text>
+        <text class="gula5eL" x="494" y="214">No rerun</text>
+        <text class="gula5eK" x="494" y="234">the move happened; one error feeds the next</text>
+        <text class="gula5eS" x="480" y="282">24-move plans, no replanning:</text>
+        <text class="gula5eV" x="690" y="286">98.3%</text>
+        <text class="gula5eS" x="754" y="282">collide</text>
+
+        <text class="gula5eN" x="30" y="330">Constructed, seed 1219, same model both sides. Chained one-step errors compound (Lambert et al. 2022).</text>
+        <text class="gula5eN" x="30" y="348">The leader's question changes from "how accurate?" to "what happens when it is wrong, and who is nearby?".</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the coral box is why the other four mechanisms matter: in the yard there is no rerun, only the next move from wherever the last one left you.</figcaption>
+    </figure>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p>Lambert et al. (2022) study what happens when one-step predictions are chained: errors that look small one step at a time grow over the horizon, and how large and what shape they grow depends mostly on the dynamics of the system being modelled. In Gullhaven's constructed bench the same model with 92.8 percent one-step accuracy, asked to plan 24 moves ahead and drive them without looking again, sends 98.3 percent of routes into a collision; replanning after every move is what brings it back. Road crash-rate statistics and scenario evaluation live in <a href="https://phoebefu6.github.io/learn-autonomous-driving-with-phoebe/">learn autonomous driving</a>.</p>
+    </div>
+
+    <div class="steps">
+      <div class="step"><div>
+        <h4>The source: rewrite "check the data is complete"</h4>
+        <p>Write the new line as: "Name the policy that wrote the logs, and report the share of states and actions it never visited, next to the data quality report." Then write, for your own system, which policy wrote your logs. At Gullhaven the answer was "the depot route", and 51.9 percent of the yard was missing by design.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>The identity: rewrite "agree the grain of the table"</h4>
+        <p>New line: "Write down what the state contains, and name one thing left out that could change what happens next." For Gullhaven, the wind direction. Ask your team for theirs; if nobody can name one, the question has not been asked yet.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>The ground truth: rewrite "score against actuals"</h4>
+        <p>New line: "Report one-step accuracy and task success separately, and never let the first stand in for the second." Gullhaven's 92.8 percent one-step accuracy sat behind plans that worked 86.7 percent of the time and plans that worked 41.7 percent of the time.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>The feedback loop: rewrite "hold out a test set"</h4>
+        <p>New line: "On every retrain, compare what the model imagined for the routes the planner chose with what those routes really did, and treat a widening gap as a stop signal." Write who owns that comparison and how often it runs.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>The cost of being wrong: rewrite "fix it in the next release"</h4>
+        <p>New line: "Before go-live, agree what the system does when the model is unsure (slow down, replan, hand back), and what a wrong move costs in the real world." Write the worst plausible wrong move in your own system in one sentence, and who would be standing next to it.</p>
+      </div></div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>The habit to keep.</strong> When a warehouse check comes back green on a world model, ask which of the five it can see. Completeness cannot see the source, the key cannot see the state, actuals cannot see the road not taken, a held-out set cannot see the planner's choices, and a rerun cannot undo a crash.</p>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">Gullhaven's depot-route log passes every data quality check: 3,000 moves, no missing fields. Why is it still a problem for a world model?</p>
+      <button class="qopt" type="button">A · 3,000 moves is too few for any model</button>
+      <button class="qopt" type="button">B · The checks were run on the wrong day</button>
+      <button class="qopt" type="button">C · The log is the diary of one policy; it never visited 51.9 percent of the yard's cell-and-move pairs, and no backfill exists for moves nobody made</button>
+      <p class="qwhy">That is the source mechanism. Completeness is about the pipe; coverage is about the policy that wrote the log. The same amount of random logging left nothing unseen.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">After the crosswind flips, the model's one-step accuracy still reads 92.8 percent, but real success on routes falls from 86.7 to 45.0 percent (constructed). Which mechanism is at work?</p>
+      <button class="qopt" type="button">A · The identity: the state is the cell, the wind is not in it, so a tractor in the lane looks like the same situation as yesterday while its future is not</button>
+      <button class="qopt" type="button">B · The log has duplicate rows</button>
+      <button class="qopt" type="button">C · The planner is too slow</button>
+      <p class="qwhy">The state treats two different worlds as one. The most likely prediction in the lane is "no gust", which is right four times in five either way, so one-step accuracy cannot see the change; only imagined against real on routes can.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">Why can't a world model be tested the way a forecast is, by holding out a set and waiting for actuals?</p>
+      <button class="qopt" type="button">A · Because world models do not make predictions</button>
+      <button class="qopt" type="button">B · Because the planner chooses the routes it is judged on, picking the ones the model rates best, and the moves it did not take never produce an actual</button>
+      <button class="qopt" type="button">C · Because the yard has no database</button>
+      <p class="qwhy">Two mechanisms at once: the feedback loop (the test is chosen by the search, so it samples the model's optimism) and the ground truth (the road not taken has no outcome). The depot-route model imagined 100.0 percent on its chosen routes and got 41.7.</p>
+    </div>
+
+    <div class="quiz-score"></div>
+  </section>
+
+  <!-- ============ HOMEWORK ============ -->
+  <section class="section" id="homework">
+    <div class="section-kicker">
+      <span class="klabel">Before session 6</span>
+      <h2>Homework</h2>
+    </div>
+    <p class="lede">Twenty minutes, on your own playbook and one real review.</p>
+    <div class="steps">
+      <div class="step"><div>
+        <h4>Mark your own checklist</h4>
+        <p>Take the review checklist your data team uses today and mark each line with the mechanism it can see, or "none of the five". Lines marked "none" are not wrong; they are simply not the checks a world model needs.</p>
+      </div></div>
+      <div class="step"><div>
+        <h4>Ask one question you could not ask before</h4>
+        <p>Pick one model in your organisation that drives an action, not a report, and ask its owner the source question: which policy wrote the data it learned from? Bring the answer to leader session 6, which turns these five mechanisms into a transfer map.</p>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ============ OFFICIAL ============ -->
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Covered tonight</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Logs from a behaviour policy; penalise uncertainty</span><span class="note">Yu et al. (2020). Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Plan inside a pessimistic model</span><span class="note">Kidambi et al. (2020). Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Compounding prediction errors</span><span class="note">Lambert et al. (2022), "Investigating Compounding Prediction Errors in Learned Dynamics Models". Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Model data is cheap but biased</span><span class="note">Janner et al. (2019), "When to Trust Your Model". Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">A learned latent state</span><span class="note">Hafner et al. (2019), "Learning Latent Dynamics for Planning from Pixels". Read at source.</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">The five mechanisms at Gullhaven</span><span class="note">Constructed and computed in the page: habit 100.0 imagined against 41.7 real, 51.9% unseen; flip 86.7 against 45.0; one-step 92.8 throughout; 24-move plans 98.3% collide.</span></div>
+      <div class="covered-row"><span class="status pill inkpill">◐</span><span class="name">The closed learning and planning loop</span><span class="note">Sutton (1991), Dyna. Reported from the bibliographic record.</span></div>
+      <div class="covered-row"><span class="status pill light">○</span><span class="name">Value learning and Q-learning</span><span class="note">Mentioned only; a planned reinforcement learning sibling.</span></div>
+      <div class="covered-row"><span class="status pill light">○</span><span class="name">Road crash statistics and scenario evaluation</span><span class="note">Live in <a href="https://phoebefu6.github.io/learn-autonomous-driving-with-phoebe/">learn autonomous driving</a>.</span></div>
+      <div class="covered-row"><span class="status pill light">○</span><span class="name">Named products, labs or companies</span><span class="note">Out of scope by design. Gullhaven is constructed.</span></div>
+    </div>
+    <p class="mono">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <!-- ============ CHEAT SHEET ============ -->
+  <section class="section" id="cheatsheet">
+    <div class="section-kicker">
+      <span class="klabel">Take this with you</span>
+      <h2>Cheat sheet</h2>
+    </div>
+    <div class="cheat">
+      <div class="cheat-item"><strong>The source.</strong> Logs are written by a policy. Ask which one, and what it never did.</div>
+      <div class="cheat-item"><strong>The identity.</strong> A state is not a row: it must carry everything that decides the next step.</div>
+      <div class="cheat-item"><strong>The ground truth.</strong> The road not taken never has an actual; it costs a real move to learn.</div>
+      <div class="cheat-item"><strong>The feedback loop.</strong> The planner picks the routes it is judged on, and writes the next log.</div>
+      <div class="cheat-item"><strong>The cost of being wrong.</strong> A crash, not a wrong row. No rerun.</div>
+      <div class="cheat-item"><strong>The blind number.</strong> One-step accuracy 92.8% behind 86.7% real, 41.7% real and 45.0% real (constructed).</div>
+      <div class="cheat-item"><strong>The check that sees.</strong> Imagined against real, on the routes the planner chose, every retrain.</div>
+      <div class="cheat-item"><strong>The habit.</strong> When a warehouse check comes back green, ask which of the five it can see.</div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p><strong>From warehouse to world models: the transfer map.</strong> What a data team carries over, what it must learn and what it must unlearn, item by item, and a 90-day self-study ladder on free sources.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <div class="wrap">
+      <p>Leader session 5 of 6 · learn-world-models-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></p>
+      <nav class="pagenav">
+        <a href="a4-learned-hand-built-or-twin.html">← Prev: Learned, hand-built or twin?</a>
+        <a href="a6-from-warehouse-to-world-models.html">Next: From warehouse to world models: the transfer map →</a>
+      </nav>
+    </div>
+  </footer>
+
+</main>
+
+<script src="../assets/wmx-live.js?v=2"></script>
+<script src="../assets/app.js?v=1"></script>
+<script>
+(function () {
+  if (typeof WMX === "undefined") return;
+  var src = document.getElementById("gula5-src");
+  var wind = document.getElementById("gula5-wind");
+  var out = document.getElementById("gula5-out");
+  var verdict = document.getElementById("gula5-verdict");
+  var self = document.getElementById("gula5-self");
+  if (!src || !wind || !out) return;
+  var L = null, extra = null;
+
+  function row(s, flip) {
+    if (!L) L = WMX.ladder({});
+    if (s === "random") return flip ? L.brk : L.rungs[3];
+    if (!flip) return L.anti[0];
+    if (!extra) {
+      var o = {}, k;
+      for (k in L.anti[0].opts) o[k] = L.anti[0].opts[k];
+      o.flip = true;
+      extra = WMX.run(o);
+    }
+    return extra;
+  }
+  function pct(x) { return (100 * x).toFixed(1) + "%"; }
+  function pts(x) { return (x >= 0 ? "+" : "") + (100 * x).toFixed(1); }
+
+  function render() {
+    out.innerHTML = '<p class="sql-note">Logging 3,000 moves, learning the model, imagining and driving 60 routes in your browser...</p>';
+    setTimeout(function () {
+      var flip = wind.value === "flip";
+      var r = row(src.value, flip);
+      var gap = r.imagined - r.real;
+      var html = '<table class="sql-table"><thead><tr><th>Scorecard line</th><th>Reads</th><th>What it can see</th></tr></thead><tbody>' +
+        '<tr class="gula5-wh"><td>Warehouse: moves in the log, no missing fields</td><td>3,000</td><td>the pipe, not the policy</td></tr>' +
+        '<tr class="gula5-wh"><td>Warehouse: one-step accuracy on 600 fresh moves</td><td><b>' + pct(r.oneStep) + '</b></td><td>moves like the logged ones</td></tr>' +
+        '<tr><td>The source: cell-and-move pairs never logged</td><td>' + pct(r.unseen) + '</td><td>what the policy never did</td></tr>' +
+        '<tr><td>The identity: what the state leaves out</td><td>wind direction</td><td>' + (flip ? "the yard changed; the state did not" : "harmless while the wind holds") + '</td></tr>' +
+        '<tr><td>The ground truth: routes that really reached the crane</td><td><b>' + pct(r.real) + '</b></td><td>only routes really driven</td></tr>' +
+        '<tr><td>The feedback loop: imagined success on the planner\'s own routes</td><td>' + pct(r.imagined) + ' (gap ' + pts(gap) + ' pts)</td><td>the model\'s optimism</td></tr>' +
+        '<tr><td>The cost of being wrong: routes ending in a collision</td><td><b>' + pct(r.collisions) + '</b></td><td>what it cost</td></tr>' +
+        '</tbody></table>';
+      out.innerHTML = html;
+      var msg;
+      if (src.value === "random" && !flip) {
+        msg = "Both scorecards agree: one-step " + pct(r.oneStep) + ", imagined " + pct(r.imagined) + ", real " + pct(r.real) + ". This is what it looks like when the warehouse number happens to be telling the truth.";
+      } else if (src.value === "habit" && !flip) {
+        msg = "The warehouse lines have not moved: one-step still " + pct(r.oneStep) + ". But " + pct(r.unseen) + " of the yard was never logged, the planner chose routes through the gaps, and it imagined " + pct(r.imagined) + " against " + pct(r.real) + " real.";
+      } else if (src.value === "random" && flip) {
+        msg = "Nothing in the log changed; the world did. One-step still reads " + pct(r.oneStep) + " because \"no gust\" is the likeliest guess either way, while imagined " + pct(r.imagined) + " meets " + pct(r.real) + " real and " + pct(r.collisions) + " of routes collide.";
+      } else {
+        msg = "Two mechanisms at once: a log from one habit and a yard that changed. One-step reads " + pct(r.oneStep) + "; the planner imagines " + pct(r.imagined) + "; the yard delivers " + pct(r.real) + ".";
+      }
+      verdict.textContent = msg;
+    }, 30);
+  }
+  src.addEventListener("change", render);
+  wind.addEventListener("change", render);
+  render();
+  var st = WMX.selfTestResult || WMX.selfTest();
+  self.textContent = st.pass
+    ? "Synthetic and constructed: Gullhaven yard and every logged move are generated (seed 1219); your numbers will differ on another seed. The engine's " + st.checks.length + " self-checks pass in this browser."
+    : "The engine's self-check did not pass in this browser, so nothing above should be believed.";
+})();
+</script>
+<style>
+  #gula5-cards .sql-code { border: 1px solid var(--hairline); border-radius: 8px; max-width: 26rem; width: 100%; margin-bottom: .5rem; }
+  #gula5-cards #gula5-out { overflow-x: auto; }
+  #gula5-cards table.sql-table { margin: .6rem 0 .2rem; font-size: .82rem; }
+  #gula5-cards table.sql-table td:first-child { min-width: 14rem; }
+  #gula5-cards tr.gula5-wh td { background: var(--indigo-50); }
+</style>
+</body>
+</html>
