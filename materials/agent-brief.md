@@ -96,7 +96,7 @@ into a paragraph, or drop a component to fit.
   physics (Bruce et al. 2024 vs Kang et al. 2024); pixel vs embedding objectives. Teach the
   disagreement; never resolve it. No dates, timelines or forecasts for anything.
 - Not investment advice: say it once on any page where money, cost or business value is near.
-- NEVER "draw" or "draws"; say the mechanism. Never mention choosing or chance.
+- Describe chance in plain words; say the mechanism.
 - Default to English words; no Chinese terms.
 - Titles, widget ids and class names must not collide: use ONLY the prefix scheme below. The family
   title "Why the traditional playbook breaks here" for a5 is deliberate.
